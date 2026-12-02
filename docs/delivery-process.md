@@ -111,6 +111,26 @@ To simulate a real product engineering team, every stage transition logs a conci
 
 ---
 
+## 3.1 Git-Driven Branch-Prefix Lifecycle (Automated CI Sync)
+
+All 17 stages — including **Upstream (`Refin` & `Prototype`)** — are synchronized automatically by `.gitlab-ci.yml` (`scripts/ci/sync_kanban.py`) using deterministic Git branch prefixes, Merge Requests, and SemVer tags:
+
+| Git Event | Expected Artifact | Automated Board Move |
+| :--- | :--- | :--- |
+| Push `refin/<id>-<slug>` | `docs/specs/issue-<id>.md` | → `Refin` |
+| Merge `refin/<id>-<slug>` → `main` | Approved spec (`needs-prototype: true` → `ProtBacklog`) | → `ProtBacklog` or `DevBacklog` |
+| Push `proto/<id>-<slug>` | `docs/prototypes/issue-<id>/` | → `Prototype` |
+| Merge `proto/<id>-<slug>` → `main` | Approved prototype | → `DevBacklog` |
+| Push `feature\|fix\|chore/<id>-<slug>` | `src/` & `tests/` | → `Development` |
+| Open Ready (non-Draft) MR | MR with `Closes #<id>` | → `QABacklog` |
+| Merge `feature\|fix\|chore/*` → `main` | Integrated on `main` | → `StagingBacklog` |
+| Push tag `vX.Y.Z-rc.N` | Release Candidate | `StagingValidated` → `PreProdBacklog` |
+| Push tag `vX.Y.Z` | Final Production Release | `PreProdValidated` → `Closed` |
+
+> **Setup Note:** Add a masked GitLab CI/CD variable `KANBAN_BOT_TOKEN` (Project/Personal Access Token with `api` scope) under **Settings → CI/CD → Variables**, and enable local commit checks with `git config core.hooksPath .githooks`.
+
+---
+
 ## 4. Engineering KPIs & Standalone Dashboard
 
 Metrics are extracted directly from GitLab REST API (`issues`, `resource_label_events`, and `merge_requests`) and rendered into a self-contained HTML report (`reports/kanban-kpi.html`) with inline SVG charts — no external server or paid analytics tier required.
