@@ -8,12 +8,12 @@ This document covers local developer onboarding, repository structure, environme
 
 ## 1. Prerequisites
 
-| Tool | Required For | License |
-| :--- | :--- | :--- |
-| **Docker** (Docker Engine / OrbStack / Podman / Rancher Desktop) | 1-command full-stack run | OSS / Free Personal |
-| **.NET 8 SDK** | Local C# build & test | MIT |
-| **Node.js 20 LTS** | Local Angular frontend dev (Phase 4) | MIT |
-| **Git** | Version control | GPL-2.0 |
+| Tool | Phase | Required For | License |
+| :--- | :--- | :--- | :--- |
+| **Docker** (Docker Engine / OrbStack / Podman / Rancher Desktop) | Phase 0 | `postgres:16-alpine` from Phase 1 & 1-command full-stack run | OSS / Free Personal |
+| **.NET 8 SDK** + **`dotnet-ef`** | Phase 0 | Local C# build, test & EF Core migrations | MIT |
+| **Git** + **`glab` CLI** | Phase 0 | Version control, GitLab MRs & 17-stage Kanban workflow | GPL-2.0 / MIT |
+| **Node.js 20 LTS** | Phase 4 | Local Angular frontend dev & Playwright E2E | MIT |
 
 > **Tip:** To avoid commercial desktop licensing concerns on Windows/macOS, contributors can use **Podman Desktop** (Apache-2.0), **Rancher Desktop** (Apache-2.0), or native **Docker Engine on WSL2/Linux** (Apache-2.0).
 
@@ -23,7 +23,7 @@ This document covers local developer onboarding, repository structure, environme
 
 ### Mode 1: Run Everything in Docker (Zero Local SDK Needed)
 ```bash
-git clone https://github.com/<org>/PartnerShip.git
+git clone https://gitlab.com/<org>/PartnerShip.git
 cd PartnerShip
 docker compose up
 ```
