@@ -14,6 +14,7 @@ This directory captures immutable records of significant architectural, tooling,
 | [ADR-002](./002-postgres-and-low-ram-containers.md) | PostgreSQL Alpine & Low-RAM Docker Compose Profiles | Accepted |
 | [ADR-003](./003-gitlab-free-kanban-and-kpis.md) | GitLab Free 17-Stage Kanban & Standalone HTML KPI Dashboard | Accepted |
 | [ADR-004](./004-environments-and-promotion-strategy.md) | Four-Environment Topology (`Dev`, `Staging`, `PreProd`, `Prod`) & `$0` Promotion Strategy | Accepted |
+| [ADR-005](./005-gitlab-ci-cd-alignment.md) | Standardize CI/CD on GitLab CI & GitLab Container Registry | Accepted |
 
 ---
 
