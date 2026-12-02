@@ -1,6 +1,6 @@
 # Containers & Free Infrastructure
 
-> **Parent:** [architecture.md](../architecture.md) · **Related:** [monitoring.md](./monitoring.md)
+> **Parent:** [architecture.md](../architecture.md) · **Related:** [monitoring.md](./monitoring.md), [management.md](./management.md), [delivery-process.md](./delivery-process.md), [ADR-004](./adr/004-environments-and-promotion-strategy.md)
 
 This document defines the container topology, memory budgets, Docker Compose profiles, and `$0` hosting options for running **Partnership** locally or on a public free server.
 
@@ -39,7 +39,29 @@ flowchart LR
 
 ---
 
-## 3. Free Hosting Options (`$0` Hardware / Cloud)
+## 3. Deployment Environments (`Dev`, `Staging`, `PreProd`, `Prod`)
+
+**Partnership** models four distinct environments to mirror a real enterprise release pipeline while staying at **`$0` infrastructure cost** (see [ADR-004](./adr/004-environments-and-promotion-strategy.md)):
+
+```mermaid
+flowchart LR
+    DEV["Dev<br/>(Local Docker / feature/*)<br/>Kanban: Development / QA"] --> STG["Staging<br/>(main branch / Integration)<br/>Kanban: StagingValidation"]
+    STG --> PRE["PreProd<br/>(vX.Y.Z-rc.N / Release Candidate)<br/>Kanban: PreProdValidation"]
+    PRE --> PRD["Prod<br/>(vX.Y.Z / Final Release)<br/>Kanban: Closed"]
+```
+
+| Environment | `ASPNETCORE_ENVIRONMENT` | `$0` Hosting Strategy | Database & Data Isolation | Auth & Secrets | Kanban Stage |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **`Dev`** | `Development` | Local Docker Compose (`lite` / `full` / `ai`) | Ephemeral local PostgreSQL (or SQLite) + dev seed data | Dev JWT signing key + seeded demo user | `Development`, `QA` |
+| **`Staging`** | `Staging` | Isolated Docker Compose stack (`-p partnership-staging`) or Free PaaS/VPS slot | Dedicated `partnership_staging` DB + automated EF Core migrations | Environment-injected secrets (no hardcoded keys) | `StagingBacklog` → `StagingValidated` |
+| **`PreProd`** | `PreProd` | Production-mirror Docker Compose stack (`-p partnership-preprod`) or Free VPS/PaaS slot | Dedicated `partnership_preprod` DB + production-like config (no dev seed users) | Strict production-parity JWT & env vars | `PreProdBacklog` → `PreProdValidated` |
+| **`Prod`** | `Production` | Free PaaS (Option A) or Always-Free VPS (Option B) behind HTTPS | Dedicated `partnership_prod` DB + automated backup/migration gate | Rotated production secrets; Swagger/dev endpoints disabled | `Closed` (Delivered) |
+
+> **Zero-Cost Parity Rule:** Every environment runs the **exact same immutable container image** built in CI — only environment variables (`ASPNETCORE_ENVIRONMENT`, `ConnectionStrings__Default`, `Jwt__SigningKey`, `AI__Provider`) change across `Dev → Staging → PreProd → Prod`.
+
+---
+
+## 4. Free Hosting Options (`$0` Hardware / Cloud)
 
 Because performance is not a requirement for this sample app, choose any of the following **free infrastructure** targets:
 

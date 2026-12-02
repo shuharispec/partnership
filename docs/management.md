@@ -1,6 +1,6 @@
 # Management, Licensing & CI/CD Governance
 
-> **Parent:** [architecture.md](../architecture.md) · **Related:** [ADR-001](./adr/001-foss-stack-and-license-policy.md)
+> **Parent:** [architecture.md](../architecture.md) · **Related:** [ADR-001](./adr/001-foss-stack-and-license-policy.md), [ADR-004](./adr/004-environments-and-promotion-strategy.md), [containers-infra.md](./containers-infra.md), [delivery-process.md](./delivery-process.md)
 
 This document defines repository management, open-source license compliance, dependency hygiene, and automated CI/CD pipelines for keeping **Partnership** safe and effortless as a public repository.
 
@@ -50,3 +50,16 @@ flowchart LR
 * **Semantic Versioning (`SemVer`):** `vMAJOR.MINOR.PATCH` tags aligned with milestones (e.g., `v0.1.0` Phase 1, `v0.2.0` Phase 2, `v0.3.0` Phase 3, `v1.0.0` Phase 4).
 * **Changelog:** Maintained in `CHANGELOG.md` using [Keep a Changelog](https://keepachangelog.com/) format.
 * **GitHub Issues & Templates:** Lightweight templates for `Bug Report`, `Feature / Phase Task`, and `ADR Proposal`.
+
+---
+
+## 5. Environment Promotion & Release Gates
+
+Code promotes sequentially through **`Dev` → `Staging` → `PreProd` → `Prod`** (see [containers-infra.md](./containers-infra.md#3-deployment-environments-dev-staging-preprod-prod) and [ADR-004](./adr/004-environments-and-promotion-strategy.md)):
+
+| Promotion Step | Git Trigger | Mandatory Automated & Manual Gates | Kanban Transition |
+| :--- | :--- | :--- | :--- |
+| **→ `Dev`** | Push on `feature/<id>-<slug>` | Local build, unit tests (`xUnit`), developer verification | `Development` → `QABacklog` → `QA` → `Done` |
+| **→ `Staging`** | Merge to `main` | Full CI (`build`, Unit + `Testcontainers` Integration tests, license/vuln scan, Docker image build) | `StagingBacklog` → `StagingValidation` → `StagingValidated` |
+| **→ `PreProd`** | Pre-release tag `vX.Y.Z-rc.N` | Same immutable image promoted; Playwright E2E smoke suite + release checklist | `PreProdBacklog` → `PreProdValidation` → `PreProdValidated` |
+| **→ `Prod`** | Final SemVer tag `vX.Y.Z` | `PreProdValidated` sign-off; publish container image + release notes; rollback tag retained | `PreProdValidated` → `Closed` |

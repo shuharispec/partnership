@@ -1,6 +1,6 @@
 # Delivery Process, Kanban Workflow & Engineering KPIs
 
-> **Parent:** [architecture.md](../architecture.md) · **Related:** [ADR-003](./adr/003-gitlab-free-kanban-and-kpis.md) · [management.md](./management.md) · [development.md](./development.md)
+> **Parent:** [architecture.md](../architecture.md) · **Related:** [ADR-003](./adr/003-gitlab-free-kanban-and-kpis.md) · [ADR-004](./adr/004-environments-and-promotion-strategy.md) · [containers-infra.md](./containers-infra.md#3-deployment-environments-dev-staging-preprod-prod) · [management.md](./management.md#5-environment-promotion--release-gates) · [development.md](./development.md)
 
 This document defines the management toolchain, continuous Kanban workflow, simulated cross-functional team roles, and engineering KPIs used to plan, build, verify, and deliver **Partnership** with real-team process discipline at **$0 infrastructure cost**.
 
