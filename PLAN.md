@@ -42,10 +42,10 @@ flowchart LR
 - **`Node.js 20 LTS`** (`MIT`), Angular CLI (`MIT`), and `Playwright` (`Apache-2.0`) — only installed/verified when starting Phase 4
 
 ### Deliverables
-- [ ] `dotnet --list-sdks` includes `8.x` and `dotnet ef --version` succeeds
-- [ ] Container runtime is running and `postgres:16-alpine` boots cleanly
-- [ ] `git` and `glab auth status` verified against the GitLab repository
-- [ ] Base `.env.example` and `docker-compose.yml` (`postgres` service) ready for Phase 1
+- [x] `dotnet --list-sdks` includes `8.x` (`8.0.428`) and `dotnet ef --version` (`8.0.34`) succeeds
+- [x] Container runtime (`Docker 29.5.2`) is running and `postgres:16-alpine` (`PostgreSQL 16.16`) boots cleanly
+- [x] `git` and `glab auth status` verified against the GitLab repository (`wladimir_l_com/partnership`)
+- [ ] Base `.env.example` and `docker-compose.yml` (`postgres` service) ready for Phase 1 *(tracked in `#5`)*
 
 ---
 
