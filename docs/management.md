@@ -1,6 +1,6 @@
 # Management, Licensing & CI/CD Governance
 
-> **Parent:** [architecture.md](../architecture.md) · **Related:** [ADR-001](./adr/001-foss-stack-and-license-policy.md), [ADR-004](./adr/004-environments-and-promotion-strategy.md), [containers-infra.md](./containers-infra.md), [delivery-process.md](./delivery-process.md)
+> **Parent:** [architecture.md](../architecture.md) · **Related:** [ADR-001](./adr/001-foss-stack-and-license-policy.md), [ADR-004](./adr/004-environments-and-promotion-strategy.md), [ADR-005](./adr/005-gitlab-ci-cd-alignment.md), [containers-infra.md](./containers-infra.md), [delivery-process.md](./delivery-process.md)
 
 This document defines repository management, open-source license compliance, dependency hygiene, and automated CI/CD pipelines for keeping **Partnership** safe and effortless as a public repository.
 
@@ -18,30 +18,34 @@ This document defines repository management, open-source license compliance, dep
 
 ---
 
-## 2. CI/CD Pipelines (GitHub Actions — Free for Public Repos)
+## 2. CI/CD Pipelines (GitLab CI — Free Tier)
+
+Per [ADR-005](./adr/005-gitlab-ci-cd-alignment.md), all pipelines run natively in **`.gitlab-ci.yml`** on GitLab Free (`wladimir_l_com/partnership`):
 
 ```mermaid
 flowchart LR
-    PR["Push / Pull Request"] --> BUILD["Build & Format Check<br/>(dotnet build · ng build)"]
+    MR["Push / Merge Request"] --> SYNC["kanban:sync<br/>(Branch/MR/Tag -> Board)"]
+    SYNC --> BUILD["Build & Format Check<br/>(dotnet build · ng build)"]
     BUILD --> TEST["Unit + Integration Tests<br/>(xUnit + Testcontainers)"]
     TEST --> SEC["License & Security Scan<br/>(dotnet list --vulnerable)"]
     SEC --> DOCKER["Docker Image Build<br/>(Verify Multi-stage Dockerfile)"]
     DOCKER --> E2E["Playwright E2E<br/>(Phase 4)"]
 ```
 
-| Workflow File | Trigger | Responsibilities |
+| Pipeline Stage / Job | Trigger | Responsibilities |
 | :--- | :--- | :--- |
-| `.github/workflows/ci.yml` | PR & push to `main` | Restore, build, unit tests, integration tests, vulnerability & license audit, Docker build smoke test |
-| `.github/workflows/e2e.yml` | PR & push to `main` (Phase 4) | Spin up `docker compose up -d`, wait for `/health/ready`, run Playwright suite |
-| `.github/workflows/release.yml` | Git tag `v*.*.*` | Publish container images to **GitHub Container Registry (`ghcr.io`, free for public repos)** + create GitHub Release |
+| `kanban:sync` | `refin/*`, `proto/*`, `feature\|fix\|chore/*`, MRs, `main`, SemVer tags | Automatically synchronizes the 17-stage GitLab Kanban board (`scripts/ci/sync_kanban.py`) |
+| `build` & `test` | MR & push to `main` | Restore, build, unit tests (`xUnit`), integration tests (`Testcontainers`), vulnerability & license audit |
+| `e2e` | MR & push to `main` (Phase 4) | Spin up `docker compose up -d`, wait for `/health/ready`, run Playwright suite |
+| `release` | Git tag `v*.*.*` / `v*.*.*-rc.*` | Publish immutable container images to **GitLab Container Registry (`registry.gitlab.com`)** + create GitLab Release |
 
 ---
 
 ## 3. Dependency & Security Hygiene
 
-* **Dependabot** (`.github/dependabot.yml` — free on GitHub) opens weekly PRs for NuGet, npm, Docker base images, and GitHub Actions updates.
-* **Secret Scanning & Push Protection** enabled in GitHub repository settings so no API keys or signing secrets can ever be committed.
-* **Zero Required Secrets:** Forks and contributors must be able to run the full CI pipeline without configuring external cloud credentials.
+* **Dependency Updates:** Scheduled GitLab CI check (or Renovate OSS) flags outdated NuGet, npm, and Docker base images.
+* **Secret Hygiene:** Local credentials live in gitignored `.env`; CI secrets (such as optional masked `KANBAN_BOT_TOKEN`) are configured in **GitLab → Settings → CI/CD → Variables**.
+* **Zero Required Secrets for Core CI:** Contributors and forks can run build, unit tests, and vulnerability scans with zero external cloud credentials.
 
 ---
 
@@ -49,7 +53,7 @@ flowchart LR
 
 * **Semantic Versioning (`SemVer`):** `vMAJOR.MINOR.PATCH` tags aligned with milestones (e.g., `v0.1.0` Phase 1, `v0.2.0` Phase 2, `v0.3.0` Phase 3, `v1.0.0` Phase 4).
 * **Changelog:** Maintained in `CHANGELOG.md` using [Keep a Changelog](https://keepachangelog.com/) format.
-* **GitHub Issues & Templates:** Lightweight templates for `Bug Report`, `Feature / Phase Task`, and `ADR Proposal`.
+* **GitLab Issues & Templates:** Standardized templates in `.gitlab/issue_templates/` (`Feature.md`, `Bug.md`, `Chore.md`) feeding the 17-stage Kanban board ([delivery-process.md](./delivery-process.md)).
 
 ---
 

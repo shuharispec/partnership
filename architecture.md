@@ -48,7 +48,7 @@ flowchart TB
 | **AI Integration** | `Microsoft.Extensions.AI` + Mock / `Ollama` | MIT | Works offline with `$0` cost; pluggable for local or free-tier LLMs |
 | **Frontend** | `Angular` + `TypeScript` | MIT / Apache-2.0 | Enterprise-standard SPA, free static hosting |
 | **Testing** | `xUnit`, `Shouldly`, `NSubstitute`, `Testcontainers`, `Playwright` | Apache-2.0 / BSD | Replaces commercial-licensed `FluentAssertions` v8+ |
-| **CI/CD** | `GitHub Actions` | Free for Public Repos | Unlimited standard runners for public open-source repositories |
+| **CI/CD** | `GitLab CI` + `GitLab Container Registry` | Free Tier | Unified Git, MRs, Kanban sync, CI/CD pipelines & container registry on one `$0` platform ([ADR-005](./docs/adr/005-gitlab-ci-cd-alignment.md)) |
 | **Project Management & KPIs** | `GitLab Free` + `glab` CLI + Python stdlib HTML KPI Engine | Free Tier / MIT | 17-stage Kanban board & zero-cost Flow/Cycle Time analytics (replaces paid Jira / Value Stream Analytics) |
 
 ---
@@ -76,7 +76,7 @@ flowchart TD
 | [Containers & Infrastructure](./docs/containers-infra.md) | Dockerfiles, `docker-compose.yml` (`lite` vs `full` profiles), RAM budget, and `$0` cloud deployment options | DevOps & Contributors |
 | [Application Development](./docs/development.md) | Prerequisites, 1-command quickstart, repo layout, coding standards, environment variables, Git workflow | All Developers |
 | [Automated Testing](./docs/testing.md) | Testing pyramid, FOSS test tools (`xUnit`, `Shouldly`, `NSubstitute`, `Testcontainers`, `Playwright`) & commands | Devs & QA |
-| [Management & Governance](./docs/management.md) | Public repo hygiene, MIT license enforcement, dependency rules, GitHub Actions CI/CD, versioning | Maintainers |
+| [Management & Governance](./docs/management.md) | Public repo hygiene, MIT license enforcement, dependency rules, GitLab CI/CD, promotion gates & versioning | Maintainers |
 | [Monitoring & Observability](./docs/monitoring.md) | OpenTelemetry instrumentation, `.NET Aspire Dashboard`, structured logging, `/health` endpoints & resilience signals | Devs & Operators |
 | [Delivery Process & KPIs](./docs/delivery-process.md) | GitLab Free 17-stage Kanban flow, simulated team roles (`[PO]`→`[Release]`), DoR/DoD, and standalone HTML KPI dashboard | Team, PO & Maintainers |
 | [Architecture Decision Records](./docs/adr/README.md) | Immutable log of *why* key technical, process, and licensing decisions were made | Reviewers & Architects |
