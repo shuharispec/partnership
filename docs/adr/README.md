@@ -1,0 +1,40 @@
+# Architecture Decision Records (ADRs)
+
+> **Parent:** [architecture.md](../../architecture.md)
+
+This directory captures immutable records of significant architectural, tooling, and licensing decisions made in **Partnership**.
+
+---
+
+## Index
+
+| ADR | Title | Status |
+| :--- | :--- | :--- |
+| [ADR-001](./001-foss-stack-and-license-policy.md) | 100% Permissive FOSS Stack & License Policy | Accepted |
+| [ADR-002](./002-postgres-and-low-ram-containers.md) | PostgreSQL Alpine & Low-RAM Docker Compose Profiles | Accepted |
+
+---
+
+## ADR Template
+
+When proposing a new decision, copy this template as `NNN-short-title.md`:
+
+```markdown
+# ADR-NNN: [Title]
+
+## Status
+Proposed | Accepted | Deprecated | Superseded by ADR-XXX
+
+## Context
+What problem or constraint prompted this decision?
+
+## Decision
+What did we decide to do?
+
+## Consequences
+### Positive
+- ...
+
+### Negative / Trade-offs
+- ...
+```

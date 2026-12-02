@@ -1,0 +1,52 @@
+# Management, Licensing & CI/CD Governance
+
+> **Parent:** [architecture.md](../architecture.md) · **Related:** [ADR-001](./adr/001-foss-stack-and-license-policy.md)
+
+This document defines repository management, open-source license compliance, dependency hygiene, and automated CI/CD pipelines for keeping **Partnership** safe and effortless as a public repository.
+
+---
+
+## 1. Public Repository License & Compliance Policy
+
+* **Project License:** **MIT License** (root `LICENSE` file).
+* **Dependency License Allowlist:** Only permissive open-source licenses are allowed:
+  * `MIT`, `Apache-2.0`, `BSD-2-Clause`, `BSD-3-Clause`, `ISC`, `PostgreSQL`, `MPL-2.0`, `Unlicense` / `Public Domain`.
+* **Explicitly Prohibited:**
+  * Proprietary runtime dependencies (e.g., `SQL Server`, closed-source cloud SDKs requiring paid accounts).
+  * Commercial/source-available NuGet packages that restrict commercial or enterprise reuse (e.g., `FluentAssertions` v8+, commercial `MediatR` / `MassTransit` tiers).
+* **Automated License Audit:** CI runs a NuGet/npm license check (e.g., `dotnet-project-licenses` or `license-checker`) to prevent accidental introduction of non-compliant packages.
+
+---
+
+## 2. CI/CD Pipelines (GitHub Actions — Free for Public Repos)
+
+```mermaid
+flowchart LR
+    PR["Push / Pull Request"] --> BUILD["Build & Format Check<br/>(dotnet build · ng build)"]
+    BUILD --> TEST["Unit + Integration Tests<br/>(xUnit + Testcontainers)"]
+    TEST --> SEC["License & Security Scan<br/>(dotnet list --vulnerable)"]
+    SEC --> DOCKER["Docker Image Build<br/>(Verify Multi-stage Dockerfile)"]
+    DOCKER --> E2E["Playwright E2E<br/>(Phase 4)"]
+```
+
+| Workflow File | Trigger | Responsibilities |
+| :--- | :--- | :--- |
+| `.github/workflows/ci.yml` | PR & push to `main` | Restore, build, unit tests, integration tests, vulnerability & license audit, Docker build smoke test |
+| `.github/workflows/e2e.yml` | PR & push to `main` (Phase 4) | Spin up `docker compose up -d`, wait for `/health/ready`, run Playwright suite |
+| `.github/workflows/release.yml` | Git tag `v*.*.*` | Publish container images to **GitHub Container Registry (`ghcr.io`, free for public repos)** + create GitHub Release |
+
+---
+
+## 3. Dependency & Security Hygiene
+
+* **Dependabot** (`.github/dependabot.yml` — free on GitHub) opens weekly PRs for NuGet, npm, Docker base images, and GitHub Actions updates.
+* **Secret Scanning & Push Protection** enabled in GitHub repository settings so no API keys or signing secrets can ever be committed.
+* **Zero Required Secrets:** Forks and contributors must be able to run the full CI pipeline without configuring external cloud credentials.
+
+---
+
+## 4. Versioning & Issue Management
+
+* **Semantic Versioning (`SemVer`):** `vMAJOR.MINOR.PATCH` tags aligned with milestones (e.g., `v0.1.0` Phase 1, `v0.2.0` Phase 2, `v0.3.0` Phase 3, `v1.0.0` Phase 4).
+* **Changelog:** Maintained in `CHANGELOG.md` using [Keep a Changelog](https://keepachangelog.com/) format.
+* **GitHub Issues & Templates:** Lightweight templates for `Bug Report`, `Feature / Phase Task`, and `ADR Proposal`.
