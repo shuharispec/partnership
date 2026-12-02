@@ -1,6 +1,6 @@
 # Partnership — Incremental Senior .NET 8 Engineering Plan (100% FOSS)
 
-> **Objective:** Build **Partnership** (a Partner Management & Onboarding platform) from scratch using an **incremental, production-style architecture** built on a **100% Free and Open-Source Software (FOSS)** stack (`C#`, `.NET 8`, `PostgreSQL`, `Docker`, `RabbitMQ` / `PostgreSQL Outbox`, `OpenTelemetry`, `Angular`, `TypeScript`, and `GitHub Actions`).
+> **Objective:** Build **Partnership** (a Partner Management & Onboarding platform) from scratch using an **incremental, production-style architecture** built on a **100% Free and Open-Source Software (FOSS)** stack (`C#`, `.NET 8`, `PostgreSQL`, `Docker`, `RabbitMQ` / `PostgreSQL Outbox`, `OpenTelemetry`, `Angular`, `TypeScript`, and `GitLab CI`).
 >
 > **Core Constraints:**
 > - **Public & License-Clean:** Permissive OSS licenses only (`MIT`, `Apache-2.0`, `BSD`, `PostgreSQL License`) — zero commercial/proprietary license traps.
@@ -21,10 +21,31 @@ A clean, realistic B2B domain that starts simple and scales naturally into event
 
 ```mermaid
 flowchart LR
-    P1["Phase 1: Lean Core API<br/>.NET 8 + PostgreSQL/SQLite + EF Core + Dapper + xUnit"] --> P2["Phase 2: Clean Architecture<br/>Domain / App / Infra / API + CQRS"]
+    P0["Phase 0: Workstation & Bootstrap<br/>.NET 8 SDK + Docker/Postgres + glab"] --> P1["Phase 1: Lean Core API<br/>.NET 8 + PostgreSQL + EF Core + Dapper + xUnit"]
+    P1 --> P2["Phase 2: Clean Architecture<br/>Domain / App / Infra / API + CQRS"]
     P2 --> P3["Phase 3: Event-Driven & Docker<br/>Docker Compose + Wolverine/RabbitMQ + Polly"]
     P3 --> P4["Phase 4: Observability, AI & Frontend<br/>OTel + Aspire Dashboard + JWT + Angular + Playwright"]
 ```
+
+---
+
+## Phase 0 — Workstation Setup & Bootstrap (Pre-Flight)
+
+**Goal:** Prepare a clean, 100% FOSS local workstation with `.NET 8`, `PostgreSQL 16` via containers, and `GitLab` CLI tooling ready from Day 1 — eliminating SQLite-to-PostgreSQL rework while deferring frontend tooling until Phase 4.
+
+### Core Prerequisites (Required Before Phase 1)
+- **`.NET 8 SDK`** (`MIT`) + **`dotnet-ef`** global tool (`MIT`) for local build, test, and EF Core migrations
+- **Container Runtime (FOSS-safe):** `Docker Engine` on WSL2/Linux (`Apache-2.0`), `Rancher Desktop` (`Apache-2.0`), or `Podman Desktop` (`Apache-2.0`) — runs `postgres:16-alpine` from Phase 1
+- **`Git`** (`GPL-2.0`) + **`glab` CLI** (`MIT`) authenticated against GitLab Free for MRs and the 17-stage Kanban workflow
+
+### Deferred Prerequisites (Phase 4 Gate)
+- **`Node.js 20 LTS`** (`MIT`), Angular CLI (`MIT`), and `Playwright` (`Apache-2.0`) — only installed/verified when starting Phase 4
+
+### Deliverables
+- [x] `dotnet --list-sdks` includes `8.x` (`8.0.428`) and `dotnet ef --version` (`8.0.34`) succeeds
+- [x] Container runtime (`Docker 29.5.2`) is running and `postgres:16-alpine` (`PostgreSQL 16.16`) boots cleanly
+- [x] `git` and `glab auth status` verified against the GitLab repository (`wladimir_l_com/partnership`)
+- [ ] Base `.env.example` and `docker-compose.yml` (`postgres` service) ready for Phase 1 *(tracked in `#5`)*
 
 ---
 
@@ -34,7 +55,7 @@ flowchart LR
 
 ### Stack (100% FOSS)
 - **Runtime:** `.NET 8` (`ASP.NET Core Web API`, MIT)
-- **Database:** `PostgreSQL 16` (`postgres:16-alpine` via Docker, PostgreSQL License) or `SQLite` (Public Domain) for zero-container quickstart
+- **Database:** `PostgreSQL 16` (`postgres:16-alpine` via Docker, PostgreSQL License — primary from Day 1 per Phase 0; `SQLite` optional only as a zero-container fallback)
 - **Data Access (CQRS-lite):**
   - **EF Core + Npgsql** for writes (`POST`, `PUT`, `DELETE`) + Migrations
   - **Dapper** for reads (`GET /partners`, `GET /partners/{id}`) with raw SQL
@@ -98,8 +119,8 @@ flowchart LR
 - **AI in .NET:** `Microsoft.Extensions.AI` (MIT) / `Semantic Kernel` (MIT) behind an `IPartnerFitEvaluator` interface:
   - Default: **Rule-based / Mock provider** (works offline with `$0` and zero API keys)
   - Optional: **Ollama** (MIT, local container) or free-tier external API via env var
-- **Frontend & E2E:** `Angular` (MIT) + `TypeScript` (Apache-2.0) dashboard + `Playwright` (Apache-2.0) E2E test suite
-- **CI/CD & Free Hosting:** `GitHub Actions` running `dotnet build`, `dotnet test`, Docker build, and `Playwright`; deployable to free-tier PaaS (Render/Koyeb + Neon + Cloudflare Pages) or Oracle Cloud Always Free
+- **Frontend & E2E (Phase 4 Prerequisites Gate: `Node.js 20 LTS` + Angular CLI + Playwright):** `Angular` (MIT) + `TypeScript` (Apache-2.0) dashboard + `Playwright` (Apache-2.0) E2E test suite
+- **CI/CD & Free Hosting:** `GitLab CI` + `GitLab Container Registry` ([ADR-005](./docs/adr/005-gitlab-ci-cd-alignment.md)) running `dotnet build`, `dotnet test`, Docker build, and `Playwright`; deployable to free-tier PaaS (Render/Koyeb + Neon + Cloudflare Pages) or Oracle Cloud Always Free
 
 ### Deliverables
 - [ ] Automated CI/CD pipeline green on `main`
