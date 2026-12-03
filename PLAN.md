@@ -107,7 +107,7 @@ flowchart LR
 - **E2E & CI:** `Playwright` (Apache-2.0) end-to-end test suite covering auth + Partner CRUD flows, integrated into GitLab CI (`build` + `lint` + `test` + `e2e`).
 
 ### Deliverables
-- [ ] JWT authentication protecting Partner API endpoints with unit/integration tests
+- [x] JWT authentication protecting Partner API endpoints with unit/integration tests *(delivered in `#14`)*
 - [ ] Angular SPA workspace (`src/frontend/`) integrated with `Partnership.Api`
 - [ ] Full Partner CRUD + filtering/pagination + login flow working end-to-end in the browser
 - [ ] `Playwright` E2E smoke suite green locally and in GitLab CI

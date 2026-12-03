@@ -92,6 +92,9 @@ public sealed class HealthEndpointsTests
                 builder.UseSetting(
                     "ConnectionStrings:Default",
                     "Host=localhost;Port=5432;Database=partnership_test;Username=postgres;Password=postgres");
+                builder.UseSetting(
+                    "Jwt:SigningKey",
+                    "test-only-partnership-jwt-signing-key-32-chars!");
 
                 builder.ConfigureServices(services =>
                 {

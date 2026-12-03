@@ -1,9 +1,13 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Partnership.Domain.Partners;
+using Partnership.Infrastructure.Auth;
 
 namespace Partnership.Infrastructure.Persistence;
 
-public sealed class PartnershipDbContext(DbContextOptions<PartnershipDbContext> options) : DbContext(options)
+public sealed class PartnershipDbContext(DbContextOptions<PartnershipDbContext> options)
+    : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options)
 {
     public DbSet<Partner> Partners => Set<Partner>();
 
