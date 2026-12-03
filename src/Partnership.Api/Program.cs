@@ -1,10 +1,16 @@
+using System.Text;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
 using Partnership.Api.Endpoints;
 using Partnership.Api.Middleware;
 using Partnership.Application;
+using Partnership.Application.Auth;
 using Partnership.Infrastructure;
+using Partnership.Infrastructure.Auth;
 using Partnership.Infrastructure.Health;
 using Scalar.AspNetCore;
 
@@ -17,10 +23,50 @@ if (string.IsNullOrWhiteSpace(connectionString))
         "Database connection string 'ConnectionStrings__Default' is missing or empty.");
 }
 
-// Composition Root: Application (CQRS + FluentValidation) & Infrastructure (EF Core + Dapper + Npgsql)
+var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
+jwtOptions.Validate();
+
+// Composition Root: Application (CQRS + FluentValidation) & Infrastructure (EF Core + Identity + Dapper + Npgsql)
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddApplication();
-builder.Services.AddInfrastructure(connectionString);
+builder.Services.AddInfrastructure(connectionString, jwtOptions);
+
+// JWT Bearer Authentication & Role-Based Authorization
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtOptions.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwtOptions.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SigningKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30)
+        };
+    });
+
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(AuthPolicies.PartnerReadWrite, policy => policy.RequireRole(AppRoles.Admin, AppRoles.Operator))
+    .AddPolicy(AuthPolicies.PartnerAdmin, policy => policy.RequireRole(AppRoles.Admin));
+
+// CORS for Angular SPA
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Frontend", policy =>
+    {
+        if (allowedOrigins.Length > 0)
+        {
+            policy.WithOrigins(allowedOrigins)
+                .AllowAnyHeader()
+                .AllowAnyMethod();
+        }
+    });
+});
 
 // JSON string enum serialization for Minimal APIs & OpenAPI schemas
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -36,18 +82,57 @@ builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks()
     .AddCheck<PostgresReadinessHealthCheck>("postgresql", tags: ["ready"]);
 
-// OpenAPI + Scalar interactive documentation
+// OpenAPI + Scalar interactive documentation with Bearer JWT support
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "Partnership API",
+        Version = "v1"
+    });
+
+    var bearerScheme = new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Description = "Enter a valid JWT Bearer token.",
+        In = ParameterLocation.Header,
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Reference = new OpenApiReference
+        {
+            Id = JwtBearerDefaults.AuthenticationScheme,
+            Type = ReferenceType.SecurityScheme
+        }
+    };
+
+    options.AddSecurityDefinition(JwtBearerDefaults.AuthenticationScheme, bearerScheme);
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        [bearerScheme] = []
+    });
+});
 
 var app = builder.Build();
 
 if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
 {
     await app.Services.ApplyMigrationsAsync();
+
+    var allowDemoSeeding = (app.Environment.IsDevelopment() || app.Environment.IsStaging())
+        && app.Configuration.GetValue<bool>("Auth:SeedDemoUsers");
+
+    await app.Services.SeedIdentityAsync(
+        seedDemoUsers: allowDemoSeeding,
+        demoAdminPassword: app.Configuration["Auth:DemoAdminPassword"],
+        demoOperatorPassword: app.Configuration["Auth:DemoOperatorPassword"]);
 }
 
 app.UseExceptionHandler();
+app.UseCors("Frontend");
+app.UseAuthentication();
+app.UseAuthorization();
 
 if (app.Environment.IsDevelopment() || app.Environment.IsStaging())
 {
@@ -64,13 +149,14 @@ if (app.Environment.IsDevelopment() || app.Environment.IsStaging())
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate = _ => false
-});
+}).AllowAnonymous();
 
 app.MapHealthChecks("/health/ready", new HealthCheckOptions
 {
     Predicate = check => check.Tags.Contains("ready")
-});
+}).AllowAnonymous();
 
+app.MapAuthEndpoints();
 app.MapPartnerEndpoints();
 
 app.Run();

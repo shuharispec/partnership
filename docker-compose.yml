@@ -32,6 +32,9 @@ services:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
       ConnectionStrings__Default: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-partnership};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}"
       Database__ApplyMigrationsOnStartup: ${DATABASE_APPLY_MIGRATIONS:-true}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:-dev-only-partnership-jwt-signing-key-min-32-chars!}
+      Auth__SeedDemoUsers: ${AUTH_SEED_DEMO_USERS:-false}
+      Cors__AllowedOrigins__0: ${CORS_ALLOWED_ORIGIN:-http://localhost:4200}
       Messaging__Transport: ${MESSAGING_TRANSPORT:-Postgres}
       AI__Provider: ${AI_PROVIDER:-Mock}
     ports:

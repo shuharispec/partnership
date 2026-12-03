@@ -1,8 +1,12 @@
 using System.Data;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Npgsql;
+using Partnership.Application.Auth;
 using Partnership.Application.Partners.Ports;
+using Partnership.Infrastructure.Auth;
 using Partnership.Infrastructure.Persistence;
 using Partnership.Infrastructure.Persistence.Repositories;
 
@@ -12,9 +16,20 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services,
-        string connectionString)
+        string connectionString,
+        JwtOptions jwtOptions)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+        ArgumentNullException.ThrowIfNull(jwtOptions);
+        jwtOptions.Validate();
+
+        services.Configure<JwtOptions>(options =>
+        {
+            options.Issuer = jwtOptions.Issuer;
+            options.Audience = jwtOptions.Audience;
+            options.SigningKey = jwtOptions.SigningKey;
+            options.ExpirationMinutes = jwtOptions.ExpirationMinutes;
+        });
 
         services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
         services.AddDbContext<PartnershipDbContext>((serviceProvider, options) =>
@@ -22,8 +37,22 @@ public static class DependencyInjection
         services.AddScoped<IDbConnection>(serviceProvider =>
             serviceProvider.GetRequiredService<NpgsqlDataSource>().CreateConnection());
 
+        services.AddIdentityCore<ApplicationUser>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+                options.Password.RequiredLength = RegisterRequestValidator.MinPasswordLength;
+                options.Password.RequireDigit = true;
+                options.Password.RequireLowercase = true;
+                options.Password.RequireUppercase = true;
+                options.Password.RequireNonAlphanumeric = false;
+            })
+            .AddRoles<IdentityRole<Guid>>()
+            .AddEntityFrameworkStores<PartnershipDbContext>();
+
         services.AddScoped<IPartnerRepository, EfPartnerRepository>();
         services.AddScoped<IPartnerReadRepository, DapperPartnerReadRepository>();
+        services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
+        services.AddScoped<IAuthService, IdentityAuthService>();
 
         return services;
     }
@@ -35,5 +64,25 @@ public static class DependencyInjection
         await using var scope = services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<PartnershipDbContext>();
         await dbContext.Database.MigrateAsync(cancellationToken);
+    }
+
+    public static async Task SeedIdentityAsync(
+        this IServiceProvider services,
+        bool seedDemoUsers,
+        string? demoAdminPassword,
+        string? demoOperatorPassword)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("IdentitySeeder");
+
+        await IdentitySeeder.SeedAsync(
+            roleManager,
+            userManager,
+            logger,
+            seedDemoUsers,
+            demoAdminPassword,
+            demoOperatorPassword);
     }
 }

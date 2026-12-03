@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Partnership.Api.Contracts;
+using Partnership.Application.Auth;
 using Partnership.Application.Common.CQRS;
 using Partnership.Application.Common.Models;
 using Partnership.Application.Common.Validation;
@@ -22,38 +23,53 @@ public static class PartnerEndpoints
             .WithTags("Partners");
 
         group.MapPost("/", CreatePartnerAsync)
+            .RequireAuthorization(AuthPolicies.PartnerReadWrite)
             .WithName("CreatePartner")
             .WithSummary("Register a new partner")
             .Produces<PartnerResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
         group.MapGet("/", GetPartnersAsync)
+            .RequireAuthorization(AuthPolicies.PartnerReadWrite)
             .WithName("GetPartners")
             .WithSummary("List partners with optional filtering and pagination")
             .Produces<PagedResponse<PartnerResponse>>(StatusCodes.Status200OK)
-            .ProducesValidationProblem(StatusCodes.Status400BadRequest);
+            .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
 
         group.MapGet("/{id:guid}", GetPartnerByIdAsync)
+            .RequireAuthorization(AuthPolicies.PartnerReadWrite)
             .WithName("GetPartnerById")
             .WithSummary("Get an active partner by ID")
             .Produces<PartnerResponse>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPut("/{id:guid}", UpdatePartnerAsync)
+            .RequireAuthorization(AuthPolicies.PartnerReadWrite)
             .WithName("UpdatePartner")
             .WithSummary("Update an existing partner")
             .Produces<PartnerResponse>(StatusCodes.Status200OK)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
         group.MapDelete("/{id:guid}", DeletePartnerAsync)
+            .RequireAuthorization(AuthPolicies.PartnerAdmin)
             .WithName("DeletePartner")
-            .WithSummary("Soft-delete an active partner")
+            .WithSummary("Soft-delete an active partner (Admin only)")
             .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         return group;
