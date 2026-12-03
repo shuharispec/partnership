@@ -8,7 +8,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 using NSubstitute;
-using Partnership.Api.Data;
+using Partnership.Infrastructure.Persistence;
 using Partnership.Api.Middleware;
 using Shouldly;
 using Xunit;

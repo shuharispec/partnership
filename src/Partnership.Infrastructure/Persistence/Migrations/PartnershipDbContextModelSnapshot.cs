@@ -4,11 +4,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
-using Partnership.Api.Data;
+using Partnership.Infrastructure.Persistence;
 
 #nullable disable
 
-namespace Partnership.Api.Data.Migrations
+namespace Partnership.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(PartnershipDbContext))]
     partial class PartnershipDbContextModelSnapshot : ModelSnapshot
@@ -22,7 +22,7 @@ namespace Partnership.Api.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("Partnership.Api.Domain.Partner", b =>
+            modelBuilder.Entity("Partnership.Domain.Partners.Partner", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")

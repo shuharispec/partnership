@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Partnership.Api.Data.Migrations;
+namespace Partnership.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
 public partial class InitialPartners : Migration

@@ -15,6 +15,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Partnership.Domain", "src\P
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Partnership.Application", "src\Partnership.Application\Partnership.Application.csproj", "{817BD746-60B5-4414-8CCD-9247B0BE9141}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Partnership.Infrastructure", "src\Partnership.Infrastructure\Partnership.Infrastructure.csproj", "{D6489F25-7C98-4A66-BD04-C0C95F12A699}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -73,6 +75,18 @@ Global
 		{817BD746-60B5-4414-8CCD-9247B0BE9141}.Release|x64.Build.0 = Release|Any CPU
 		{817BD746-60B5-4414-8CCD-9247B0BE9141}.Release|x86.ActiveCfg = Release|Any CPU
 		{817BD746-60B5-4414-8CCD-9247B0BE9141}.Release|x86.Build.0 = Release|Any CPU
+		{D6489F25-7C98-4A66-BD04-C0C95F12A699}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D6489F25-7C98-4A66-BD04-C0C95F12A699}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D6489F25-7C98-4A66-BD04-C0C95F12A699}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{D6489F25-7C98-4A66-BD04-C0C95F12A699}.Debug|x64.Build.0 = Debug|Any CPU
+		{D6489F25-7C98-4A66-BD04-C0C95F12A699}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{D6489F25-7C98-4A66-BD04-C0C95F12A699}.Debug|x86.Build.0 = Debug|Any CPU
+		{D6489F25-7C98-4A66-BD04-C0C95F12A699}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D6489F25-7C98-4A66-BD04-C0C95F12A699}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D6489F25-7C98-4A66-BD04-C0C95F12A699}.Release|x64.ActiveCfg = Release|Any CPU
+		{D6489F25-7C98-4A66-BD04-C0C95F12A699}.Release|x64.Build.0 = Release|Any CPU
+		{D6489F25-7C98-4A66-BD04-C0C95F12A699}.Release|x86.ActiveCfg = Release|Any CPU
+		{D6489F25-7C98-4A66-BD04-C0C95F12A699}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -82,5 +96,6 @@ Global
 		{821C3E82-0F0F-4348-B933-7C12E0083AF9} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{0BEF8981-0561-4BB6-B08B-7100E186A4F6} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{817BD746-60B5-4414-8CCD-9247B0BE9141} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{D6489F25-7C98-4A66-BD04-C0C95F12A699} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal

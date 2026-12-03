@@ -1,16 +1,11 @@
-using System.Data;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Npgsql;
-using Partnership.Api.Data;
-using Partnership.Api.Data.Repositories;
 using Partnership.Api.Endpoints;
-using Partnership.Api.Health;
 using Partnership.Api.Middleware;
 using Partnership.Application;
-using Partnership.Application.Partners.Ports;
+using Partnership.Infrastructure;
+using Partnership.Infrastructure.Health;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -22,18 +17,10 @@ if (string.IsNullOrWhiteSpace(connectionString))
         "Database connection string 'ConnectionStrings__Default' is missing or empty.");
 }
 
-// Shared NpgsqlDataSource + scoped persistence services: EF Core for writes, Dapper IDbConnection for reads
-builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
-builder.Services.AddDbContext<PartnershipDbContext>((serviceProvider, options) =>
-    options.UseNpgsql(serviceProvider.GetRequiredService<NpgsqlDataSource>()));
-builder.Services.AddScoped<IDbConnection>(serviceProvider =>
-    serviceProvider.GetRequiredService<NpgsqlDataSource>().CreateConnection());
-
-// Application CQRS handlers, FluentValidation validators & persistence ports
+// Composition Root: Application (CQRS + FluentValidation) & Infrastructure (EF Core + Dapper + Npgsql)
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddApplication();
-builder.Services.AddScoped<IPartnerRepository, EfPartnerRepository>();
-builder.Services.AddScoped<IPartnerReadRepository, DapperPartnerReadRepository>();
+builder.Services.AddInfrastructure(connectionString);
 
 // JSON string enum serialization for Minimal APIs & OpenAPI schemas
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -57,9 +44,7 @@ var app = builder.Build();
 
 if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
 {
-    await using var scope = app.Services.CreateAsyncScope();
-    var dbContext = scope.ServiceProvider.GetRequiredService<PartnershipDbContext>();
-    await dbContext.Database.MigrateAsync();
+    await app.Services.ApplyMigrationsAsync();
 }
 
 app.UseExceptionHandler();

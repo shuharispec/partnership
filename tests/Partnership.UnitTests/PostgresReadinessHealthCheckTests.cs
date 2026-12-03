@@ -3,7 +3,7 @@ using System.Data.Common;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
-using Partnership.Api.Health;
+using Partnership.Infrastructure.Health;
 using Shouldly;
 using Xunit;
 

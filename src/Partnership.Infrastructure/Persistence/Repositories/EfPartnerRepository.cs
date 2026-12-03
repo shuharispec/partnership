@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using Partnership.Application.Common.Exceptions;
 using Partnership.Application.Partners.Ports;
 using Partnership.Domain.Partners;
 using Partnership.Domain.ValueObjects;
 
-namespace Partnership.Api.Data.Repositories;
+namespace Partnership.Infrastructure.Persistence.Repositories;
 
 public sealed class EfPartnerRepository(PartnershipDbContext dbContext) : IPartnerRepository
 {
@@ -31,8 +33,15 @@ public sealed class EfPartnerRepository(PartnershipDbContext dbContext) : IPartn
         dbContext.Partners.Add(partner);
     }
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken)
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
     {
-        return dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            throw new PartnerConflictException("A partner with the same taxId or email already exists.");
+        }
     }
 }

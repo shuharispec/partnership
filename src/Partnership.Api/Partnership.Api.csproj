@@ -5,20 +5,18 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Dapper" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Npgsql" />
-    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Scalar.AspNetCore" />
     <PackageReference Include="Swashbuckle.AspNetCore" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Partnership.Domain\Partnership.Domain.csproj" />
     <ProjectReference Include="..\Partnership.Application\Partnership.Application.csproj" />
+    <ProjectReference Include="..\Partnership.Domain\Partnership.Domain.csproj" />
+    <ProjectReference Include="..\Partnership.Infrastructure\Partnership.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

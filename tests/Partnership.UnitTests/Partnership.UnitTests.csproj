@@ -21,6 +21,7 @@
     <ProjectReference Include="..\..\src\Partnership.Api\Partnership.Api.csproj" />
     <ProjectReference Include="..\..\src\Partnership.Domain\Partnership.Domain.csproj" />
     <ProjectReference Include="..\..\src\Partnership.Application\Partnership.Application.csproj" />
+    <ProjectReference Include="..\..\src\Partnership.Infrastructure\Partnership.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>
