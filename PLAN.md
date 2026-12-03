@@ -69,7 +69,7 @@ flowchart LR
 - [x] CRUD endpoints working end-to-end with OpenAPI / Scalar or Swagger UI *(delivered in `#6`)*
 - [x] `dotnet test` passing all `xUnit` tests + Health Endpoints *(delivered in `#7` & `#10`)*
 - [x] Automated CI Pipeline (Build, Test, License & Vulnerability Scan + 4-Environment Gates) *(delivered in `#8`)*
-- [ ] Phase 1.5 (Infra Bridge): Multi-stage API `Dockerfile`, GitLab Container Registry & 4 Docker Environments wired to CI *(tracked in `#17`)*
+- [x] Phase 1.5 (Infra Bridge): Multi-stage API `Dockerfile`, GitLab Container Registry & 4 Docker Environments wired to CI *(delivered in `#17`)*
 
 ---
 
