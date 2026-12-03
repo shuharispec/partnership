@@ -1,0 +1,9 @@
+{
+  "name": "partnership-workspace",
+  "private": true,
+  "scripts": {
+    "start": "npm --prefix src/frontend start",
+    "build:web": "npm --prefix src/frontend run build",
+    "test:web": "npm --prefix src/frontend test"
+  }
+}
