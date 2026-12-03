@@ -9,11 +9,13 @@ To simulate a real-world enterprise delivery lifecycle — and match the 17-stag
 However, Partnership is governed by strict **100% FOSS** and **Zero-Cost (`$0`)** principles. Provisioning four paid cloud clusters would violate the zero-cost constraint, while collapsing everything into a single environment would break release-gate realism and Kanban release-time KPIs.
 
 ## Decision
-1. **Define 4 logical environments with strict config and database isolation:**
-   - **`Dev` (`ASPNETCORE_ENVIRONMENT=Development`):** Local developer machine via Docker Compose (`lite`/`full`/`ai` profiles) with dev seed data.
-   - **`Staging` (`ASPNETCORE_ENVIRONMENT=Staging`):** Triggered on merge to `main`; runs automated integration validation against an isolated `partnership_staging` database.
-   - **`PreProd` (`ASPNETCORE_ENVIRONMENT=PreProd`):** Triggered by release-candidate tags (`vX.Y.Z-rc.N`); production-parity configuration (no dev seed users) for Playwright E2E and final release sign-off.
-   - **`Prod` (`ASPNETCORE_ENVIRONMENT=Production`):** Triggered by final SemVer tags (`vX.Y.Z`); serves the promoted immutable container image with rotated secrets and dev endpoints disabled.
+1. **Define 4 logical environments with strict config and database isolation, aligned to the post-`Development` Kanban flow:**
+   - **`Dev` (`ASPNETCORE_ENVIRONMENT=Development`):** Local developer machine via Docker Compose (`lite`/`full`/`ai` profiles) plus the **post-merge `deploy:dev` CI gate on `main`** triggered automatically after `Development` merges with passing build, tests, and compliance checks.
+   - **`Staging` (`ASPNETCORE_ENVIRONMENT=Staging`):** Triggered via **manual promotion gate (`deploy:staging`) on `main`** for new features or batches of stories that require extended homologation (`StagingBacklog` → `StagingValidation` → `StagingValidated`) against an isolated `partnership_staging` database.
+   - **`PreProd` (`ASPNETCORE_ENVIRONMENT=PreProd`):** Supports **two entry paths** with production-parity configuration (no dev seed users) for final release sign-off (`PreProdBacklog` → `PreProdValidation` → `PreProdValidated`):
+     - *Standard path:* Release-candidate tags (`vX.Y.Z-rc.N`) promoting `StagingValidated` demands.
+     - *Urgent fast-lane (`hotfix/<id>-*`):* Urgent fixes cut from the latest production tag (`vX.Y.Z`) pass full CI (`build` + `test` + `compliance`) and promote **directly to `PreProd`**, bypassing `Staging` so unfinished features in `Staging` are never leaked (with mandatory back-merge to `main` afterward).
+   - **`Prod` (`ASPNETCORE_ENVIRONMENT=Production`):** Triggered by final SemVer tags (`vX.Y.Z`); promotes all `PreProdValidated` demands using the same immutable container image with rotated secrets and dev endpoints disabled (`Closed`).
 2. **Enforce Build-Once, Promote-Everywhere:** The exact same Docker image built in CI is promoted from `Staging` → `PreProd` → `Prod` using environment variables only.
 3. **Keep Hosting `$0` Flexible:** `Staging`, `PreProd`, and `Prod` can run either as isolated Docker Compose stacks (`-p partnership-staging`, `-p partnership-preprod`, `-p partnership-prod`) on a single Always-Free VPS / local host, or across free-tier PaaS slots (Render/Koyeb + Neon/Supabase + Cloudflare Pages).
 
