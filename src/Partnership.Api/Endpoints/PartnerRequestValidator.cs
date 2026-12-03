@@ -1,14 +1,14 @@
-using System.Net.Mail;
 using Partnership.Api.Contracts;
-using Partnership.Api.Domain;
+using Partnership.Domain.Partners;
+using Partnership.Domain.ValueObjects;
 
 namespace Partnership.Api.Endpoints;
 
 public static class PartnerRequestValidator
 {
-    public const int MaxNameLength = 200;
-    public const int MaxTaxIdLength = 32;
-    public const int MaxEmailLength = 254;
+    public const int MaxNameLength = Partner.MaxNameLength;
+    public const int MaxTaxIdLength = TaxId.MaxLength;
+    public const int MaxEmailLength = Email.MaxLength;
     public const int MaxPageSize = 100;
 
     public static Dictionary<string, string[]> ValidateCreate(CreatePartnerRequest request)
@@ -117,7 +117,7 @@ public static class PartnerRequestValidator
             errors["name"] = [$"Name must not exceed {MaxNameLength} characters."];
         }
 
-        var normalizedTaxId = Partner.NormalizeTaxId(taxId);
+        var normalizedTaxId = TaxId.Normalize(taxId);
         if (normalizedTaxId.Length == 0)
         {
             errors["taxId"] = ["TaxId is required and must contain alphanumeric characters."];
@@ -127,12 +127,12 @@ public static class PartnerRequestValidator
             errors["taxId"] = [$"TaxId must not exceed {MaxTaxIdLength} alphanumeric characters."];
         }
 
-        var normalizedEmail = Partner.NormalizeEmail(email);
+        var normalizedEmail = Email.Normalize(email);
         if (normalizedEmail.Length == 0)
         {
             errors["email"] = ["Email is required."];
         }
-        else if (normalizedEmail.Length > MaxEmailLength || !IsValidEmail(normalizedEmail))
+        else if (normalizedEmail.Length > MaxEmailLength || !Email.IsValid(normalizedEmail))
         {
             errors["email"] = [$"Email must be a valid email address up to {MaxEmailLength} characters."];
         }
@@ -143,23 +143,5 @@ public static class PartnerRequestValidator
         }
 
         return errors;
-    }
-
-    private static bool IsValidEmail(string email)
-    {
-        if (email.Any(char.IsWhiteSpace))
-        {
-            return false;
-        }
-
-        if (!MailAddress.TryCreate(email, out var address))
-        {
-            return false;
-        }
-
-        var atIndex = address.Address.IndexOf('@', StringComparison.Ordinal);
-        return string.Equals(address.Address, email, StringComparison.Ordinal)
-            && atIndex > 0
-            && address.Address.IndexOf('.', atIndex) > atIndex + 1;
     }
 }

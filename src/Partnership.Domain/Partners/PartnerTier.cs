@@ -1,4 +1,4 @@
-namespace Partnership.Api.Domain;
+namespace Partnership.Domain.Partners;
 
 public enum PartnerTier
 {

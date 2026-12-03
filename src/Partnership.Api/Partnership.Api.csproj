@@ -16,4 +16,8 @@
     <PackageReference Include="Swashbuckle.AspNetCore" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Partnership.Domain\Partnership.Domain.csproj" />
+  </ItemGroup>
+
 </Project>

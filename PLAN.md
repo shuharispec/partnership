@@ -86,7 +86,7 @@ flowchart LR
 - **CQRS & Validation:** Lightweight in-process handlers (zero commercial license dependency) or `Wolverine` (MIT) + `FluentValidation` (Apache-2.0)
 
 ### Deliverables
-- [ ] Zero infrastructure dependencies inside `Partnership.Domain`
+- [x] Zero infrastructure dependencies inside `Partnership.Domain` *(delivered in `#11`)*
 - [ ] Input validation returning standardized `400 Bad Request` (`ValidationProblemDetails`)
 - [ ] Unit tests covering Domain invariants and Application handlers
 

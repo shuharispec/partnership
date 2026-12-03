@@ -3,7 +3,7 @@ using System.Data.Common;
 using System.Text;
 using Dapper;
 using Partnership.Api.Contracts;
-using Partnership.Api.Domain;
+using Partnership.Domain.Partners;
 
 namespace Partnership.Api.Services;
 

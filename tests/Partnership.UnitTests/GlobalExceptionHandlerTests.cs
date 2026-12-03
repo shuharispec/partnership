@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using NSubstitute;
 using Partnership.Api.Middleware;
 using Partnership.Api.Services;
+using Partnership.Domain.Common;
 using Shouldly;
 using Xunit;
 
@@ -13,6 +14,32 @@ namespace Partnership.UnitTests;
 
 public sealed class GlobalExceptionHandlerTests
 {
+    [Fact]
+    public async Task TryHandleAsync_ShouldReturn422ProblemDetails_ForDomainException()
+    {
+        var logger = Substitute.For<ILogger<GlobalExceptionHandler>>();
+        var environment = Substitute.For<IHostEnvironment>();
+        environment.EnvironmentName.Returns(Environments.Production);
+        var handler = new GlobalExceptionHandler(logger, environment);
+
+        var (context, bodyStream) = CreateHttpContext("/api/v1/partners/123");
+        var exception = new DomainException("partner.invalid_status_transition", "Cannot transition partner status.");
+
+        var handled = await handler.TryHandleAsync(context, exception, CancellationToken.None);
+
+        handled.ShouldBeTrue();
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status422UnprocessableEntity);
+        context.Response.ContentType.ShouldStartWith("application/problem+json");
+
+        var problem = await DeserializeProblemDetailsAsync(bodyStream);
+        problem.Status.ShouldBe(StatusCodes.Status422UnprocessableEntity);
+        problem.Title.ShouldBe("Unprocessable Entity");
+        problem.Detail.ShouldBe("Cannot transition partner status.");
+        problem.Extensions.ShouldContainKey("code");
+        problem.Extensions["code"]?.ToString().ShouldBe("partner.invalid_status_transition");
+        problem.Extensions.ShouldContainKey("traceId");
+    }
+
     [Fact]
     public async Task TryHandleAsync_ShouldReturn409ProblemDetails_ForPartnerConflictException()
     {
