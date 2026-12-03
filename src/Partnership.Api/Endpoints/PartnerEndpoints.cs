@@ -48,7 +48,7 @@ public static class PartnerEndpoints
         return group;
     }
 
-    private static async Task<Results<Created<PartnerResponse>, ValidationProblem>> CreatePartnerAsync(
+    internal static async Task<Results<Created<PartnerResponse>, ValidationProblem>> CreatePartnerAsync(
         CreatePartnerRequest request,
         IPartnerWriteService writeService,
         CancellationToken cancellationToken)
@@ -63,7 +63,7 @@ public static class PartnerEndpoints
         return TypedResults.Created($"/api/v1/partners/{created.Id}", created);
     }
 
-    private static async Task<Results<Ok<PagedResponse<PartnerResponse>>, ValidationProblem>> GetPartnersAsync(
+    internal static async Task<Results<Ok<PagedResponse<PartnerResponse>>, ValidationProblem>> GetPartnersAsync(
         [FromQuery] string? search,
         [FromQuery] string? tier,
         [FromQuery] string? status,
@@ -82,7 +82,7 @@ public static class PartnerEndpoints
         return TypedResults.Ok(result);
     }
 
-    private static async Task<Results<Ok<PartnerResponse>, ProblemHttpResult>> GetPartnerByIdAsync(
+    internal static async Task<Results<Ok<PartnerResponse>, ProblemHttpResult>> GetPartnerByIdAsync(
         Guid id,
         IPartnerReadService readService,
         CancellationToken cancellationToken)
@@ -96,7 +96,7 @@ public static class PartnerEndpoints
         return TypedResults.Ok(partner);
     }
 
-    private static async Task<Results<Ok<PartnerResponse>, ValidationProblem, ProblemHttpResult>> UpdatePartnerAsync(
+    internal static async Task<Results<Ok<PartnerResponse>, ValidationProblem, ProblemHttpResult>> UpdatePartnerAsync(
         Guid id,
         UpdatePartnerRequest request,
         IPartnerWriteService writeService,
@@ -117,7 +117,7 @@ public static class PartnerEndpoints
         return TypedResults.Ok(updated);
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> DeletePartnerAsync(
+    internal static async Task<Results<NoContent, ProblemHttpResult>> DeletePartnerAsync(
         Guid id,
         IPartnerWriteService writeService,
         CancellationToken cancellationToken)

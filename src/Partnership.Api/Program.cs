@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Partnership.Api.Data;
 using Partnership.Api.Endpoints;
+using Partnership.Api.Health;
 using Partnership.Api.Middleware;
 using Partnership.Api.Services;
 using Scalar.AspNetCore;
@@ -19,10 +20,12 @@ if (string.IsNullOrWhiteSpace(connectionString))
         "Database connection string 'ConnectionStrings__Default' is missing or empty.");
 }
 
-// Scoped persistence services: EF Core for writes, Dapper IDbConnection for reads
-builder.Services.AddDbContext<PartnershipDbContext>(options =>
-    options.UseNpgsql(connectionString));
-builder.Services.AddScoped<IDbConnection>(_ => new NpgsqlConnection(connectionString));
+// Shared NpgsqlDataSource + scoped persistence services: EF Core for writes, Dapper IDbConnection for reads
+builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
+builder.Services.AddDbContext<PartnershipDbContext>((serviceProvider, options) =>
+    options.UseNpgsql(serviceProvider.GetRequiredService<NpgsqlDataSource>()));
+builder.Services.AddScoped<IDbConnection>(serviceProvider =>
+    serviceProvider.GetRequiredService<NpgsqlDataSource>().CreateConnection());
 
 // CQRS-lite Partner services
 builder.Services.AddSingleton(TimeProvider.System);
@@ -39,9 +42,9 @@ builder.Services.Configure<JsonOptions>(options =>
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
-// Health checks (/health/live and /health/ready)
+// Health checks (/health/live and /health/ready) - native pipeline, zero external dependencies
 builder.Services.AddHealthChecks()
-    .AddNpgSql(connectionString, name: "postgresql", tags: ["ready"]);
+    .AddCheck<PostgresReadinessHealthCheck>("postgresql", tags: ["ready"]);
 
 // OpenAPI + Scalar interactive documentation
 builder.Services.AddEndpointsApiExplorer();
