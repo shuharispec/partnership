@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Partnership.Api.Services;
+using Partnership.Domain.Common;
 
 namespace Partnership.Api.Middleware;
 
@@ -15,7 +16,7 @@ public sealed class GlobalExceptionHandler(
         Exception exception,
         CancellationToken cancellationToken)
     {
-        var (statusCode, title, detail) = MapException(exception);
+        var (statusCode, title, detail, errorCode) = MapException(exception);
 
         if (statusCode >= StatusCodes.Status500InternalServerError)
         {
@@ -39,6 +40,10 @@ public sealed class GlobalExceptionHandler(
             Instance = httpContext.Request.Path
         };
         problemDetails.Extensions["traceId"] = httpContext.TraceIdentifier;
+        if (errorCode is not null)
+        {
+            problemDetails.Extensions["code"] = errorCode;
+        }
 
         httpContext.Response.StatusCode = statusCode;
         await httpContext.Response.WriteAsJsonAsync(
@@ -50,11 +55,20 @@ public sealed class GlobalExceptionHandler(
         return true;
     }
 
-    private (int StatusCode, string Title, string Detail) MapException(Exception exception)
+    private (int StatusCode, string Title, string Detail, string? ErrorCode) MapException(Exception exception)
     {
+        if (exception is DomainException domainException)
+        {
+            return (
+                StatusCodes.Status422UnprocessableEntity,
+                "Unprocessable Entity",
+                domainException.Message,
+                domainException.Code);
+        }
+
         if (exception is PartnerConflictException conflictException)
         {
-            return (StatusCodes.Status409Conflict, "Conflict", conflictException.Message);
+            return (StatusCodes.Status409Conflict, "Conflict", conflictException.Message, null);
         }
 
         if (exception is DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } })
@@ -62,7 +76,8 @@ public sealed class GlobalExceptionHandler(
             return (
                 StatusCodes.Status409Conflict,
                 "Conflict",
-                "A partner with the same taxId or email already exists.");
+                "A partner with the same taxId or email already exists.",
+                null);
         }
 
         if (exception is BadHttpRequestException badRequestException)
@@ -72,7 +87,8 @@ public sealed class GlobalExceptionHandler(
                 "Bad Request",
                 environment.IsDevelopment()
                     ? badRequestException.Message
-                    : "The request payload is invalid.");
+                    : "The request payload is invalid.",
+                null);
         }
 
         return (
@@ -80,6 +96,7 @@ public sealed class GlobalExceptionHandler(
             "Internal Server Error",
             environment.IsDevelopment()
                 ? exception.Message
-                : "An unexpected error occurred. Please contact support with the traceId.");
+                : "An unexpected error occurred. Please contact support with the traceId.",
+            null);
     }
 }

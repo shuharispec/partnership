@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using NSubstitute;
 using Partnership.Api.Contracts;
-using Partnership.Api.Domain;
+using Partnership.Domain.Partners;
 using Partnership.Api.Endpoints;
 using Partnership.Api.Services;
 using Partnership.UnitTests.Builders;

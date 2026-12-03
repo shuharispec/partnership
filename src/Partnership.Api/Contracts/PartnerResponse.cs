@@ -1,4 +1,4 @@
-using Partnership.Api.Domain;
+using Partnership.Domain.Partners;
 
 namespace Partnership.Api.Contracts;
 
@@ -15,8 +15,8 @@ public sealed record PartnerResponse(
     public static PartnerResponse FromEntity(Partner partner) => new(
         partner.Id,
         partner.Name,
-        partner.TaxId,
-        partner.Email,
+        partner.TaxId.Value,
+        partner.Email.Value,
         partner.Tier,
         partner.Status,
         partner.CreatedAt,

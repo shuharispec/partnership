@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Partnership.Api.Domain;
+using Partnership.Domain.Partners;
+using Partnership.Domain.ValueObjects;
 
 namespace Partnership.Api.Data.Configurations;
 
@@ -20,23 +21,32 @@ public sealed class PartnerConfiguration : IEntityTypeConfiguration<Partner>
 
         builder.HasKey(partner => partner.Id);
 
+        builder.Ignore(partner => partner.DomainEvents);
+        builder.Ignore(partner => partner.IsDeleted);
+
         builder.Property(partner => partner.Id)
             .HasColumnName("id")
             .ValueGeneratedNever();
 
         builder.Property(partner => partner.Name)
             .HasColumnName("name")
-            .HasMaxLength(200)
+            .HasMaxLength(Partner.MaxNameLength)
             .IsRequired();
 
         builder.Property(partner => partner.TaxId)
             .HasColumnName("tax_id")
-            .HasMaxLength(32)
+            .HasConversion(
+                taxId => taxId.Value,
+                value => TaxId.Create(value))
+            .HasMaxLength(TaxId.MaxLength)
             .IsRequired();
 
         builder.Property(partner => partner.Email)
             .HasColumnName("email")
-            .HasMaxLength(254)
+            .HasConversion(
+                email => email.Value,
+                value => Email.Create(value))
+            .HasMaxLength(Email.MaxLength)
             .IsRequired();
 
         builder.Property(partner => partner.Tier)

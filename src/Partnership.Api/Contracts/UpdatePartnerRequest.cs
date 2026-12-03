@@ -1,4 +1,4 @@
-using Partnership.Api.Domain;
+using Partnership.Domain.Partners;
 
 namespace Partnership.Api.Contracts;
 

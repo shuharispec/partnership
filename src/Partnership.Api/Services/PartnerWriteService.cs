@@ -1,7 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Partnership.Api.Contracts;
 using Partnership.Api.Data;
-using Partnership.Api.Domain;
+using Partnership.Domain.Partners;
+using Partnership.Domain.ValueObjects;
 
 namespace Partnership.Api.Services;
 
@@ -13,23 +14,19 @@ public sealed class PartnerWriteService(
         CreatePartnerRequest request,
         CancellationToken cancellationToken)
     {
-        var normalizedTaxId = Partner.NormalizeTaxId(request.TaxId);
-        var normalizedEmail = Partner.NormalizeEmail(request.Email);
+        var taxId = TaxId.Create(request.TaxId);
+        var email = Email.Create(request.Email);
 
-        await EnsureUniqueAsync(normalizedTaxId, normalizedEmail, excludeId: null, cancellationToken);
+        await EnsureUniqueAsync(taxId, email, excludeId: null, cancellationToken);
 
         var now = timeProvider.GetUtcNow();
-        var partner = new Partner
-        {
-            Id = Guid.NewGuid(),
-            Name = request.Name.Trim(),
-            TaxId = normalizedTaxId,
-            Email = normalizedEmail,
-            Tier = request.Tier,
-            Status = request.Status ?? PartnerStatus.Pending,
-            CreatedAt = now,
-            UpdatedAt = now
-        };
+        var partner = Partner.Create(
+            name: request.Name,
+            taxId: taxId,
+            email: email,
+            tier: request.Tier,
+            utcNow: now,
+            status: request.Status ?? PartnerStatus.Pending);
 
         dbContext.Partners.Add(partner);
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -50,17 +47,15 @@ public sealed class PartnerWriteService(
             return null;
         }
 
-        var normalizedTaxId = Partner.NormalizeTaxId(request.TaxId);
-        var normalizedEmail = Partner.NormalizeEmail(request.Email);
+        var taxId = TaxId.Create(request.TaxId);
+        var email = Email.Create(request.Email);
 
-        await EnsureUniqueAsync(normalizedTaxId, normalizedEmail, excludeId: id, cancellationToken);
+        await EnsureUniqueAsync(taxId, email, excludeId: id, cancellationToken);
 
-        partner.Name = request.Name.Trim();
-        partner.TaxId = normalizedTaxId;
-        partner.Email = normalizedEmail;
-        partner.Tier = request.Tier;
-        partner.Status = request.Status;
-        partner.UpdatedAt = timeProvider.GetUtcNow();
+        var now = timeProvider.GetUtcNow();
+        partner.UpdateDetails(request.Name, taxId, email, now);
+        partner.ChangeTier(request.Tier, now);
+        partner.ChangeStatus(request.Status, now);
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
@@ -77,26 +72,22 @@ public sealed class PartnerWriteService(
             return false;
         }
 
-        var now = timeProvider.GetUtcNow();
-        partner.DeletedAt = now;
-        partner.UpdatedAt = now;
+        partner.SoftDelete(timeProvider.GetUtcNow());
 
         await dbContext.SaveChangesAsync(cancellationToken);
         return true;
     }
 
     private async Task EnsureUniqueAsync(
-        string normalizedTaxId,
-        string normalizedEmail,
+        TaxId taxId,
+        Email email,
         Guid? excludeId,
         CancellationToken cancellationToken)
     {
-        var lowerEmail = normalizedEmail.ToLowerInvariant();
-
         var conflict = await dbContext.Partners
             .AsNoTracking()
             .Where(p => excludeId == null || p.Id != excludeId.Value)
-            .Where(p => p.TaxId == normalizedTaxId || p.Email.ToLower() == lowerEmail)
+            .Where(p => p.TaxId == taxId || p.Email == email)
             .Select(p => new { p.TaxId, p.Email })
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -105,11 +96,11 @@ public sealed class PartnerWriteService(
             return;
         }
 
-        if (string.Equals(conflict.TaxId, normalizedTaxId, StringComparison.Ordinal))
+        if (conflict.TaxId == taxId)
         {
-            throw new PartnerConflictException($"An active partner with taxId '{normalizedTaxId}' already exists.");
+            throw new PartnerConflictException($"An active partner with taxId '{taxId.Value}' already exists.");
         }
 
-        throw new PartnerConflictException($"An active partner with email '{normalizedEmail}' already exists.");
+        throw new PartnerConflictException($"An active partner with email '{email.Value}' already exists.");
     }
 }

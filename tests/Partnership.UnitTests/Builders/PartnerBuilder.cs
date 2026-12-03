@@ -1,5 +1,6 @@
 using Partnership.Api.Contracts;
-using Partnership.Api.Domain;
+using Partnership.Domain.Partners;
+using Partnership.Domain.ValueObjects;
 
 namespace Partnership.UnitTests.Builders;
 
@@ -12,7 +13,6 @@ public sealed class PartnerBuilder
     private PartnerTier _tier = PartnerTier.Silver;
     private PartnerStatus? _status = PartnerStatus.Active;
     private DateTimeOffset _createdAt = new(2026, 1, 15, 10, 0, 0, TimeSpan.Zero);
-    private DateTimeOffset _updatedAt = new(2026, 1, 15, 10, 0, 0, TimeSpan.Zero);
     private DateTimeOffset? _deletedAt;
 
     public static PartnerBuilder Default() => new();
@@ -53,10 +53,9 @@ public sealed class PartnerBuilder
         return this;
     }
 
-    public PartnerBuilder WithTimestamps(DateTimeOffset createdAt, DateTimeOffset updatedAt)
+    public PartnerBuilder WithCreatedAt(DateTimeOffset createdAt)
     {
         _createdAt = createdAt;
-        _updatedAt = updatedAt;
         return this;
     }
 
@@ -66,18 +65,24 @@ public sealed class PartnerBuilder
         return this;
     }
 
-    public Partner Build() => new()
+    public Partner Build()
     {
-        Id = _id,
-        Name = _name.Trim(),
-        TaxId = Partner.NormalizeTaxId(_taxId),
-        Email = Partner.NormalizeEmail(_email),
-        Tier = _tier,
-        Status = _status ?? PartnerStatus.Pending,
-        CreatedAt = _createdAt,
-        UpdatedAt = _updatedAt,
-        DeletedAt = _deletedAt
-    };
+        var partner = Partner.Create(
+            name: _name,
+            taxId: TaxId.Create(_taxId),
+            email: Email.Create(_email),
+            tier: _tier,
+            utcNow: _createdAt,
+            status: _status ?? PartnerStatus.Pending,
+            id: _id);
+
+        if (_deletedAt.HasValue)
+        {
+            partner.SoftDelete(_deletedAt.Value);
+        }
+
+        return partner;
+    }
 
     public CreatePartnerRequest BuildCreateRequest() => new(
         Name: _name,

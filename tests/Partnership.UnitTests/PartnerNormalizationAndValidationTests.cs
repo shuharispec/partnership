@@ -1,6 +1,7 @@
 using Partnership.Api.Contracts;
-using Partnership.Api.Domain;
 using Partnership.Api.Endpoints;
+using Partnership.Domain.Partners;
+using Partnership.Domain.ValueObjects;
 using Shouldly;
 using Xunit;
 
@@ -15,7 +16,7 @@ public sealed class PartnerNormalizationAndValidationTests
     [InlineData(null, "")]
     public void NormalizeTaxId_ShouldStripNonAlphanumericCharacters(string? input, string expected)
     {
-        Partner.NormalizeTaxId(input).ShouldBe(expected);
+        TaxId.Normalize(input).ShouldBe(expected);
     }
 
     [Fact]
