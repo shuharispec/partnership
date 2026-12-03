@@ -14,6 +14,7 @@ stages:
   - build
   - test
   - compliance
+  - package
   - deploy-dev
   - deploy-staging
   - deploy-preprod
@@ -23,6 +24,8 @@ variables:
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "true"
   NUGET_PACKAGES: "$CI_PROJECT_DIR/.nuget/packages"
+  API_IMAGE_REPO: "$CI_REGISTRY_IMAGE/api"
+  API_IMMUTABLE_TAG: "sha-$CI_COMMIT_SHORT_SHA"
 
 .nuget-cache:
   cache:
@@ -38,6 +41,13 @@ variables:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
     - if: '$CI_COMMIT_BRANCH =~ /^(feature|fix|chore|hotfix)\/\d+/'
     - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+(-rc\.\d+)?$/'
+
+.docker-dind:
+  image: docker:27
+  services:
+    - docker:27-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
 
 dotnet:build:
   stage: build
@@ -98,30 +108,65 @@ dotnet:compliance:
     - python3 scripts/ci/check_compliance.py --repo-root "$CI_PROJECT_DIR" --packages-dir "$NUGET_PACKAGES" --vuln-json .ci-artifacts/vulnerable-packages.json
 
 # ==============================================================================
-# Four-Environment Promotion Pipeline (ADR-004)
-#   Dev (post-merge on main) -> Staging (manual batch UAT)
-#   -> PreProd (RC tag from Staging OR hotfix/* urgent fast-lane)
-#   -> Prod (final SemVer tag promoting all PreProdValidated items)
+# Container Build & Immutable GitLab Container Registry Publishing (ADR-005)
 # ==============================================================================
 
-deploy:dev:
-  stage: deploy-dev
-  image: alpine:3.20
+docker:build-verify:
+  stage: package
+  extends:
+    - .docker-dind
   needs:
     - dotnet:test
     - ci:scripts-test
     - dotnet:compliance
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  script:
+    - docker build -f src/Partnership.Api/Dockerfile -t "partnership-api:mr-$CI_COMMIT_SHORT_SHA" .
+
+docker:publish:
+  stage: package
+  extends:
+    - .docker-dind
+  needs:
+    - dotnet:test
+    - ci:scripts-test
+    - dotnet:compliance
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_COMMIT_BRANCH =~ /^hotfix\/\d+/'
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+(-rc\.\d+)?$/'
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker build -f src/Partnership.Api/Dockerfile -t "$API_IMAGE_REPO:$API_IMMUTABLE_TAG" .
+    - docker push "$API_IMAGE_REPO:$API_IMMUTABLE_TAG"
+
+# ==============================================================================
+# Four-Environment Promotion Pipeline (ADR-004 — Build-Once, Promote-Everywhere)
+#   Dev (post-merge on main) -> Staging (manual batch UAT)
+#   -> PreProd (RC tag from Staging OR hotfix/* urgent fast-lane)
+#   -> Prod (final SemVer tag promoting all PreProdValidated items)
+#   Uses daemonless `docker buildx imagetools create` to retag the exact immutable
+#   OCI manifest in GitLab Container Registry with zero rebuilds.
+# ==============================================================================
+
+deploy:dev:
+  stage: deploy-dev
+  image: docker:27
+  needs:
+    - docker:publish
   environment:
     name: dev
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
   script:
-    - echo "[Dev] Post-merge validation passed for commit $CI_COMMIT_SHORT_SHA on $CI_COMMIT_BRANCH."
-    - echo "[Dev] Phase 1 promotion gate recorded (container deployment hooks attach in Phases 4-5)."
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker buildx imagetools create --tag "$API_IMAGE_REPO:dev" "$API_IMAGE_REPO:$API_IMMUTABLE_TAG"
+    - echo "[Dev] Promoted immutable image $API_IMAGE_REPO:$API_IMMUTABLE_TAG -> :dev"
 
 deploy:staging:
   stage: deploy-staging
-  image: alpine:3.20
+  image: docker:27
   needs:
     - deploy:dev
   environment:
@@ -131,16 +176,15 @@ deploy:staging:
       when: manual
       allow_failure: true
   script:
-    - echo "[Staging] Promoted commit $CI_COMMIT_SHORT_SHA to Staging for feature/batch homologation."
-    - echo "[Staging] Ensure issues are tracked under StagingBacklog -> StagingValidation -> StagingValidated."
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker buildx imagetools create --tag "$API_IMAGE_REPO:staging" "$API_IMAGE_REPO:$API_IMMUTABLE_TAG"
+    - echo "[Staging] Promoted immutable image $API_IMAGE_REPO:$API_IMMUTABLE_TAG -> :staging"
 
 deploy:preprod:
   stage: deploy-preprod
-  image: alpine:3.20
+  image: docker:27
   needs:
-    - dotnet:test
-    - ci:scripts-test
-    - dotnet:compliance
+    - docker:publish
   environment:
     name: preprod
   rules:
@@ -150,25 +194,27 @@ deploy:preprod:
       when: manual
       allow_failure: true
   script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
     - |
       if [ -n "$CI_COMMIT_TAG" ]; then
-        echo "[PreProd] Standard promotion via RC tag $CI_COMMIT_TAG (StagingValidated -> PreProdBacklog)."
+        docker buildx imagetools create --tag "$API_IMAGE_REPO:preprod" --tag "$API_IMAGE_REPO:$CI_COMMIT_TAG" "$API_IMAGE_REPO:$API_IMMUTABLE_TAG"
+        echo "[PreProd] Promoted RC tag $CI_COMMIT_TAG ($API_IMMUTABLE_TAG) -> :preprod & :$CI_COMMIT_TAG"
       else
-        echo "[PreProd] Urgent fast-lane promotion from $CI_COMMIT_BRANCH ($CI_COMMIT_SHORT_SHA) bypassing Staging."
+        docker buildx imagetools create --tag "$API_IMAGE_REPO:preprod" "$API_IMAGE_REPO:$API_IMMUTABLE_TAG"
+        echo "[PreProd] Urgent fast-lane promotion from $CI_COMMIT_BRANCH ($API_IMMUTABLE_TAG) -> :preprod"
       fi
 
 deploy:prod:
   stage: deploy-prod
-  image: alpine:3.20
+  image: docker:27
   needs:
-    - dotnet:test
-    - ci:scripts-test
-    - dotnet:compliance
+    - docker:publish
   environment:
     name: production
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/'
       when: on_success
   script:
-    - echo "[Prod] Production release $CI_COMMIT_TAG promoted from PreProdValidated -> Closed."
-    - echo "[Prod] Phase 1 release gate recorded (immutable registry image promotion attaches in Phases 4-5)."
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker buildx imagetools create --tag "$API_IMAGE_REPO:prod" --tag "$API_IMAGE_REPO:$CI_COMMIT_TAG" --tag "$API_IMAGE_REPO:latest" "$API_IMAGE_REPO:$API_IMMUTABLE_TAG"
+    - echo "[Prod] Promoted production release $CI_COMMIT_TAG ($API_IMMUTABLE_TAG) -> :prod, :$CI_COMMIT_TAG & :latest"

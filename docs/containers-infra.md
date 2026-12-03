@@ -50,14 +50,30 @@ flowchart LR
     PRE --> PRD["Prod<br/>(vX.Y.Z / Final Release)<br/>Kanban: Closed"]
 ```
 
-| Environment | `ASPNETCORE_ENVIRONMENT` | `$0` Hosting Strategy | Database & Data Isolation | Auth & Secrets | Kanban Stage |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **`Dev`** | `Development` | Local Docker Compose (`lite` / `full` / `ai`) | Ephemeral local PostgreSQL (or SQLite) + dev seed data | Dev JWT signing key + seeded demo user | `Development`, `QA` |
-| **`Staging`** | `Staging` | Isolated Docker Compose stack (`-p partnership-staging`) or Free PaaS/VPS slot | Dedicated `partnership_staging` DB + automated EF Core migrations | Environment-injected secrets (no hardcoded keys) | `StagingBacklog` → `StagingValidated` |
-| **`PreProd`** | `PreProd` | Production-mirror Docker Compose stack (`-p partnership-preprod`) or Free VPS/PaaS slot | Dedicated `partnership_preprod` DB + production-like config (no dev seed users) | Strict production-parity JWT & env vars | `PreProdBacklog` → `PreProdValidated` |
-| **`Prod`** | `Production` | Free PaaS (Option A) or Always-Free VPS (Option B) behind HTTPS | Dedicated `partnership_prod` DB + automated backup/migration gate | Rotated production secrets; Swagger/dev endpoints disabled | `Closed` (Delivered) |
+| Environment | Compose Project | `ASPNETCORE_ENVIRONMENT` | API / PG Ports | Database & Data Isolation | Registry Tag | OpenAPI/Scalar | Auto-Migrate | Kanban Stage |
+| :--- | :--- | :--- | :---: | :--- | :--- | :---: | :---: | :--- |
+| **`Dev`** | `partnership-dev` | `Development` | `8081` / `5433` | Dedicated `partnership_dev` DB | `:dev` | Enabled | `true` | Post-merge (`main`) |
+| **`Staging`** | `partnership-staging` | `Staging` | `8082` / `5434` | Dedicated `partnership_staging` DB | `:staging` | Enabled | `true` | `StagingBacklog` → `StagingValidated` |
+| **`PreProd`** | `partnership-preprod` | `PreProd` | `8083` / `5435` | Dedicated `partnership_preprod` DB (prod-parity) | `:preprod` / `:vX.Y.Z-rc.N` | Disabled | `true` | `PreProdBacklog` → `PreProdValidated` *(RC or `hotfix/*`)* |
+| **`Prod`** | `partnership-prod` | `Production` | `8084` / `5436` | Dedicated `partnership_prod` DB | `:prod` / `:vX.Y.Z` / `:latest` | Disabled | `false` | `Closed` (Delivered) |
 
-> **Zero-Cost Parity Rule:** Every environment runs the **exact same immutable container image** built in CI — only environment variables (`ASPNETCORE_ENVIRONMENT`, `ConnectionStrings__Default`, `Jwt__SigningKey`, `AI__Provider`) change across `Dev → Staging → PreProd → Prod`.
+> **Zero-Cost Parity Rule:** Every environment runs the **exact same immutable container image** (`registry.gitlab.com/wladimir_l_com/partnership/api:sha-<commit>`) built once in CI and promoted across tags via OCI manifest retagging — only environment variables (`ASPNETCORE_ENVIRONMENT`, `ConnectionStrings__Default`, `Database__ApplyMigrationsOnStartup`, `AI__Provider`) change across `Dev → Staging → PreProd → Prod`.
+
+### Running Isolated Environments Locally or on a Single VPS
+Use the cross-platform helper (`scripts/deploy/env_up.py`) with the templates under `deploy/env/*.env.example` (copy to `deploy/env/<env>.env` to override secrets locally):
+
+```bash
+# Build local image & boot isolated Dev stack (:8081 / Postgres :5433)
+python scripts/deploy/env_up.py dev --build
+
+# Pull promoted immutable Staging image from GitLab Container Registry (:8082 / Postgres :5434)
+python scripts/deploy/env_up.py staging --pull
+
+# Boot PreProd (:8083) or check status / tear down
+python scripts/deploy/env_up.py preprod --pull
+python scripts/deploy/env_up.py dev status
+python scripts/deploy/env_up.py dev down
+```
 
 ---
 
