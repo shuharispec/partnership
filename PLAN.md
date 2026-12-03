@@ -89,6 +89,7 @@ flowchart LR
 - [x] Zero infrastructure dependencies inside `Partnership.Domain` *(delivered in `#11`)*
 - [x] Input validation returning standardized `400 Bad Request` (`ValidationProblemDetails`) *(delivered in `#12`)*
 - [x] Unit tests covering Domain invariants and Application handlers *(delivered in `#11` & `#12`)*
+- [x] Clean Architecture 4-project separation (`Domain`, `Application`, `Infrastructure`, thin `Api`) *(delivered in `#13`)*
 
 ---
 

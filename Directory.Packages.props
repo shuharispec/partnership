@@ -4,11 +4,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Data Access (100% FOSS: PostgreSQL License / MIT / Apache-2.0) -->
+    <!-- Data Access & Health Checks (100% FOSS: PostgreSQL License / MIT / Apache-2.0) -->
     <PackageVersion Include="Npgsql" Version="8.0.6" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="8.0.11" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.11" />
     <PackageVersion Include="Dapper" Version="2.1.66" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions" Version="8.0.11" />
 
     <!-- Application / Validation (Apache-2.0 / MIT) -->
     <PackageVersion Include="FluentValidation" Version="11.11.0" />

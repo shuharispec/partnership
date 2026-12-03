@@ -1,7 +1,5 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using Partnership.Application.Common.Exceptions;
 using Partnership.Domain.Common;
 
@@ -69,15 +67,6 @@ public sealed class GlobalExceptionHandler(
         if (exception is PartnerConflictException conflictException)
         {
             return (StatusCodes.Status409Conflict, "Conflict", conflictException.Message, null);
-        }
-
-        if (exception is DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } })
-        {
-            return (
-                StatusCodes.Status409Conflict,
-                "Conflict",
-                "A partner with the same taxId or email already exists.",
-                null);
         }
 
         if (exception is BadHttpRequestException badRequestException)

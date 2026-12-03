@@ -8,7 +8,7 @@ using Partnership.Application.Partners.Ports;
 using Partnership.Application.Partners.Queries.GetPartners;
 using Partnership.Domain.Partners;
 
-namespace Partnership.Api.Data.Repositories;
+namespace Partnership.Infrastructure.Persistence.Repositories;
 
 public sealed class DapperPartnerReadRepository(IDbConnection dbConnection) : IPartnerReadRepository
 {

@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Partnership.Domain.Partners;
 using Partnership.Domain.ValueObjects;
 
-namespace Partnership.Api.Data.Configurations;
+namespace Partnership.Infrastructure.Persistence.Configurations;
 
 public sealed class PartnerConfiguration : IEntityTypeConfiguration<Partner>
 {

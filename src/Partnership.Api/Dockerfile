@@ -7,12 +7,14 @@ WORKDIR /src
 COPY Directory.Build.props Directory.Packages.props ./
 COPY src/Partnership.Domain/Partnership.Domain.csproj src/Partnership.Domain/
 COPY src/Partnership.Application/Partnership.Application.csproj src/Partnership.Application/
+COPY src/Partnership.Infrastructure/Partnership.Infrastructure.csproj src/Partnership.Infrastructure/
 COPY src/Partnership.Api/Partnership.Api.csproj src/Partnership.Api/
 
 RUN dotnet restore src/Partnership.Api/Partnership.Api.csproj
 
 COPY src/Partnership.Domain/ src/Partnership.Domain/
 COPY src/Partnership.Application/ src/Partnership.Application/
+COPY src/Partnership.Infrastructure/ src/Partnership.Infrastructure/
 COPY src/Partnership.Api/ src/Partnership.Api/
 
 RUN dotnet publish src/Partnership.Api/Partnership.Api.csproj \

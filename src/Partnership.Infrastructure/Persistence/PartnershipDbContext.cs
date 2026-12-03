@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Partnership.Domain.Partners;
 
-namespace Partnership.Api.Data;
+namespace Partnership.Infrastructure.Persistence;
 
 public sealed class PartnershipDbContext(DbContextOptions<PartnershipDbContext> options) : DbContext(options)
 {
