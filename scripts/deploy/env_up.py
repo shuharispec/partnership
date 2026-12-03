@@ -88,6 +88,7 @@ def main(argv: list[str] | None = None) -> int:
         proc_env["API_IMAGE"] = args.image
     elif args.build:
         proc_env["API_IMAGE"] = f"partnership-api:{args.env}-local"
+        proc_env["WEB_IMAGE"] = f"partnership-web:{args.env}-local"
 
     base_cmd = [
         "docker",
@@ -110,7 +111,7 @@ def main(argv: list[str] | None = None) -> int:
         return subprocess.run([*base_cmd, "down"], cwd=repo_root, env=proc_env, check=False).returncode
 
     if args.pull and not args.build:
-        pull_rc = subprocess.run([*base_cmd, "pull", "api"], cwd=repo_root, env=proc_env, check=False).returncode
+        pull_rc = subprocess.run([*base_cmd, "pull", "api", "web"], cwd=repo_root, env=proc_env, check=False).returncode
         if pull_rc != 0:
             return pull_rc
 
@@ -118,15 +119,22 @@ def main(argv: list[str] | None = None) -> int:
     if args.build:
         up_cmd.append("--build")
 
-    print(f"==> Starting {project_name} using {env_file.relative_to(repo_root)} (image: {proc_env.get('API_IMAGE', env_vars.get('API_IMAGE'))})")
+    print(
+        f"==> Starting {project_name} using {env_file.relative_to(repo_root)} "
+        f"(api: {proc_env.get('API_IMAGE', env_vars.get('API_IMAGE'))}, "
+        f"web: {proc_env.get('WEB_IMAGE', env_vars.get('WEB_IMAGE'))})"
+    )
     rc = subprocess.run(up_cmd, cwd=repo_root, env=proc_env, check=False).returncode
     if rc != 0:
         return rc
 
     if not args.no_wait:
         api_port = env_vars.get("API_PORT", "8080")
+        web_port = env_vars.get("WEB_PORT", "4201")
         if not wait_for_health(api_port):
             return 1
+        print(f"OK: Frontend SPA -> http://localhost:{web_port}")
+        print(f"OK: Backend API  -> http://localhost:{api_port}/scalar")
 
     return 0
 

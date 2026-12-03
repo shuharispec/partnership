@@ -25,6 +25,7 @@ variables:
   DOTNET_NOLOGO: "true"
   NUGET_PACKAGES: "$CI_PROJECT_DIR/.nuget/packages"
   API_IMAGE_REPO: "$CI_REGISTRY_IMAGE/api"
+  WEB_IMAGE_REPO: "$CI_REGISTRY_IMAGE/web"
   API_IMMUTABLE_TAG: "sha-$CI_COMMIT_SHORT_SHA"
 
 .nuget-cache:
@@ -137,11 +138,13 @@ docker:build-verify:
   needs:
     - dotnet:test
     - ci:scripts-test
+    - frontend:build-test
     - dotnet:compliance
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
   script:
     - docker build -f src/Partnership.Api/Dockerfile -t "partnership-api:mr-$CI_COMMIT_SHORT_SHA" .
+    - docker build -f src/frontend/Dockerfile -t "partnership-web:mr-$CI_COMMIT_SHORT_SHA" src/frontend
 
 docker:publish:
   stage: package
@@ -150,6 +153,7 @@ docker:publish:
   needs:
     - dotnet:test
     - ci:scripts-test
+    - frontend:build-test
     - dotnet:compliance
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
@@ -159,6 +163,8 @@ docker:publish:
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
     - docker build -f src/Partnership.Api/Dockerfile -t "$API_IMAGE_REPO:$API_IMMUTABLE_TAG" .
     - docker push "$API_IMAGE_REPO:$API_IMMUTABLE_TAG"
+    - docker build -f src/frontend/Dockerfile -t "$WEB_IMAGE_REPO:$API_IMMUTABLE_TAG" src/frontend
+    - docker push "$WEB_IMAGE_REPO:$API_IMMUTABLE_TAG"
 
 # ==============================================================================
 # Four-Environment Promotion Pipeline (ADR-004 — Build-Once, Promote-Everywhere)
@@ -181,7 +187,8 @@ deploy:dev:
   script:
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
     - docker buildx imagetools create --tag "$API_IMAGE_REPO:dev" "$API_IMAGE_REPO:$API_IMMUTABLE_TAG"
-    - echo "[Dev] Promoted immutable image $API_IMAGE_REPO:$API_IMMUTABLE_TAG -> :dev"
+    - docker buildx imagetools create --tag "$WEB_IMAGE_REPO:dev" "$WEB_IMAGE_REPO:$API_IMMUTABLE_TAG"
+    - echo "[Dev] Promoted immutable images ($API_IMMUTABLE_TAG) -> :dev"
 
 deploy:staging:
   stage: deploy-staging
@@ -197,7 +204,8 @@ deploy:staging:
   script:
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
     - docker buildx imagetools create --tag "$API_IMAGE_REPO:staging" "$API_IMAGE_REPO:$API_IMMUTABLE_TAG"
-    - echo "[Staging] Promoted immutable image $API_IMAGE_REPO:$API_IMMUTABLE_TAG -> :staging"
+    - docker buildx imagetools create --tag "$WEB_IMAGE_REPO:staging" "$WEB_IMAGE_REPO:$API_IMMUTABLE_TAG"
+    - echo "[Staging] Promoted immutable images ($API_IMMUTABLE_TAG) -> :staging"
 
 deploy:preprod:
   stage: deploy-preprod
@@ -217,9 +225,11 @@ deploy:preprod:
     - |
       if [ -n "$CI_COMMIT_TAG" ]; then
         docker buildx imagetools create --tag "$API_IMAGE_REPO:preprod" --tag "$API_IMAGE_REPO:$CI_COMMIT_TAG" "$API_IMAGE_REPO:$API_IMMUTABLE_TAG"
+        docker buildx imagetools create --tag "$WEB_IMAGE_REPO:preprod" --tag "$WEB_IMAGE_REPO:$CI_COMMIT_TAG" "$WEB_IMAGE_REPO:$API_IMMUTABLE_TAG"
         echo "[PreProd] Promoted RC tag $CI_COMMIT_TAG ($API_IMMUTABLE_TAG) -> :preprod & :$CI_COMMIT_TAG"
       else
         docker buildx imagetools create --tag "$API_IMAGE_REPO:preprod" "$API_IMAGE_REPO:$API_IMMUTABLE_TAG"
+        docker buildx imagetools create --tag "$WEB_IMAGE_REPO:preprod" "$WEB_IMAGE_REPO:$API_IMMUTABLE_TAG"
         echo "[PreProd] Urgent fast-lane promotion from $CI_COMMIT_BRANCH ($API_IMMUTABLE_TAG) -> :preprod"
       fi
 
@@ -236,4 +246,5 @@ deploy:prod:
   script:
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
     - docker buildx imagetools create --tag "$API_IMAGE_REPO:prod" --tag "$API_IMAGE_REPO:$CI_COMMIT_TAG" --tag "$API_IMAGE_REPO:latest" "$API_IMAGE_REPO:$API_IMMUTABLE_TAG"
+    - docker buildx imagetools create --tag "$WEB_IMAGE_REPO:prod" --tag "$WEB_IMAGE_REPO:$CI_COMMIT_TAG" --tag "$WEB_IMAGE_REPO:latest" "$WEB_IMAGE_REPO:$API_IMMUTABLE_TAG"
     - echo "[Prod] Promoted production release $CI_COMMIT_TAG ($API_IMMUTABLE_TAG) -> :prod, :$CI_COMMIT_TAG & :latest"
