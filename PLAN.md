@@ -13,7 +13,7 @@
 
 A clean, realistic B2B domain that starts simple and scales naturally into events, resilience, and AI:
 - **Core Entity (`Partner`):** `Id`, `Name`, `TaxId`, `Email`, `Tier` (`Bronze`, `Silver`, `Gold`), `Status` (`Pending`, `Active`, `Suspended`), `CreatedAt`, `UpdatedAt`.
-- **Core Workflows:** Register a partner, update tier/status, query active partners with filtering/pagination, emit `PartnerCreated` / `PartnerTierChanged` events, and (in Phase 4) score partner fit using a pluggable AI provider (defaulting to a zero-cost Mock/Rule provider, with optional local Ollama or free-tier API).
+- **Core Workflows:** Register a partner, update tier/status, query active partners with filtering/pagination, manage authenticated access and Partner CRUD via Angular SPA (Phase 3), emit `PartnerCreated` / `PartnerTierChanged` events (Phase 4), and score partner fit using a pluggable AI provider (Phase 5 — defaulting to a zero-cost Mock/Rule provider, with optional local Ollama or free-tier API).
 
 ---
 
@@ -21,31 +21,32 @@ A clean, realistic B2B domain that starts simple and scales naturally into event
 
 ```mermaid
 flowchart LR
-    P0["Phase 0: Workstation & Bootstrap<br/>.NET 8 SDK + Docker/Postgres + glab"] --> P1["Phase 1: Lean Core API<br/>.NET 8 + PostgreSQL + EF Core + Dapper + xUnit"]
-    P1 --> P2["Phase 2: Clean Architecture<br/>Domain / App / Infra / API + CQRS"]
-    P2 --> P3["Phase 3: Event-Driven & Docker<br/>Docker Compose + Wolverine/RabbitMQ + Polly"]
-    P3 --> P4["Phase 4: Observability, AI & Frontend<br/>OTel + Aspire Dashboard + JWT + Angular + Playwright"]
+    P0["Phase 0: Workstation & Bootstrap<br/>.NET 8 SDK + Docker/Postgres + glab"] --> P1["Phase 1: Lean Core API<br/>.NET 8 + PostgreSQL + EF Core + Dapper + xUnit + CI"]
+    P1 --> P2["Phase 2: Clean Architecture<br/>Domain / App / Infra / API + CQRS + Validation"]
+    P2 --> P3["Phase 3: Auth, Frontend & E2E<br/>Identity/JWT + Angular SPA + Playwright"]
+    P3 --> P4["Phase 4: Event-Driven & Docker<br/>Docker Compose + Wolverine/RabbitMQ + Polly"]
+    P4 --> P5["Phase 5: Observability, AI & Deploy<br/>OTel + Aspire Dashboard + AI Evaluator + Free-Tier Hosting"]
 ```
 
 ---
 
 ## Phase 0 — Workstation Setup & Bootstrap (Pre-Flight)
 
-**Goal:** Prepare a clean, 100% FOSS local workstation with `.NET 8`, `PostgreSQL 16` via containers, and `GitLab` CLI tooling ready from Day 1 — eliminating SQLite-to-PostgreSQL rework while deferring frontend tooling until Phase 4.
+**Goal:** Prepare a clean, 100% FOSS local workstation with `.NET 8`, `PostgreSQL 16` via containers, and `GitLab` CLI tooling ready from Day 1 — eliminating SQLite-to-PostgreSQL rework while deferring frontend tooling until the Phase 3 Gate.
 
 ### Core Prerequisites (Required Before Phase 1)
 - **`.NET 8 SDK`** (`MIT`) + **`dotnet-ef`** global tool (`MIT`) for local build, test, and EF Core migrations
 - **Container Runtime (FOSS-safe):** `Docker Engine` on WSL2/Linux (`Apache-2.0`), `Rancher Desktop` (`Apache-2.0`), or `Podman Desktop` (`Apache-2.0`) — runs `postgres:16-alpine` from Phase 1
 - **`Git`** (`GPL-2.0`) + **`glab` CLI** (`MIT`) authenticated against GitLab Free for MRs and the 17-stage Kanban workflow
 
-### Deferred Prerequisites (Phase 4 Gate)
-- **`Node.js 20 LTS`** (`MIT`), Angular CLI (`MIT`), and `Playwright` (`Apache-2.0`) — only installed/verified when starting Phase 4
+### Deferred Prerequisites (Phase 3 Gate)
+- **`Node.js 20 LTS`** (`MIT`), Angular CLI (`MIT`), and `Playwright` (`Apache-2.0`) — installed/verified when starting Phase 3
 
 ### Deliverables
 - [x] `dotnet --list-sdks` includes `8.x` (`8.0.428`) and `dotnet ef --version` (`8.0.34`) succeeds
 - [x] Container runtime (`Docker 29.5.2`) is running and `postgres:16-alpine` (`PostgreSQL 16.16`) boots cleanly
 - [x] `git` and `glab auth status` verified against the GitLab repository (`wladimir_l_com/partnership`)
-- [ ] Base `.env.example` and `docker-compose.yml` (`postgres` service) ready for Phase 1 *(tracked in `#5`)*
+- [x] Base `.env.example` and `docker-compose.yml` (`postgres` service) ready for Phase 1 *(delivered in `#5`)*
 
 ---
 
@@ -63,10 +64,11 @@ flowchart LR
 - **Testing:** `xUnit` (Apache-2.0), `Shouldly` (BSD-2-Clause), `NSubstitute` (BSD-3-Clause) — minimum 3 unit/service tests
 
 ### Deliverables
-- [ ] Solution structure: `Partnership.Api` + `Partnership.UnitTests`
-- [ ] DI lifetimes properly configured (`Scoped` for `DbContext` and `IDbConnection`)
-- [ ] CRUD endpoints working end-to-end with OpenAPI / Scalar or Swagger UI
-- [ ] `dotnet test` passing all `xUnit` tests
+- [x] Solution structure: `Partnership.Api` + `Partnership.UnitTests` *(delivered in `#5`)*
+- [x] DI lifetimes properly configured (`Scoped` for `DbContext` and `IDbConnection`) *(delivered in `#6`)*
+- [x] CRUD endpoints working end-to-end with OpenAPI / Scalar or Swagger UI *(delivered in `#6`)*
+- [x] `dotnet test` passing all `xUnit` tests + Health Endpoints *(delivered in `#7` & `#10`)*
+- [ ] Automated CI Pipeline (Build, Test, License & Vulnerability Scan) *(tracked in `#8`)*
 
 ---
 
@@ -89,15 +91,36 @@ flowchart LR
 
 ---
 
-## Phase 3 — Docker, Async Messaging & Resilience (Week 3)
+## Phase 3 — Authentication, Frontend (Angular) & E2E (Playwright) (Week 3)
+
+**Goal:** Deliver a complete, secure, full-stack Partner Management experience with a dedicated Angular SPA, JWT authentication, and automated Playwright E2E coverage once the Phase 2 API contracts are stable.
+
+### Prerequisites Gate
+- **`Node.js 20 LTS`** (`MIT`), **Angular CLI** (`MIT`), and **`Playwright`** (`Apache-2.0`) verified locally and in GitLab CI.
+
+### Stack & Patterns
+- **Authentication:** Self-contained `ASP.NET Core Identity` + `JWT Bearer` (MIT) — zero external tenant setup required (`/auth/register`, `/auth/login`, role/policy-protected Partner endpoints).
+- **Frontend SPA:** `Angular` (MIT) + `TypeScript` (Apache-2.0) in `src/frontend/` (standalone components, reactive forms, HTTP auth interceptor, standardized `ValidationProblemDetails` error handling).
+  - **Core Screens:** Login/Register, Partner Dashboard (list with search, tier/status filters & pagination), Partner Create/Edit form, Tier & Status management actions.
+- **E2E & CI:** `Playwright` (Apache-2.0) end-to-end test suite covering auth + Partner CRUD flows, integrated into GitLab CI (`build` + `lint` + `test` + `e2e`).
+
+### Deliverables
+- [ ] JWT authentication protecting Partner API endpoints with unit/integration tests
+- [ ] Angular SPA workspace (`src/frontend/`) integrated with `Partnership.Api`
+- [ ] Full Partner CRUD + filtering/pagination + login flow working end-to-end in the browser
+- [ ] `Playwright` E2E smoke suite green locally and in GitLab CI
+
+---
+
+## Phase 4 — Docker, Async Messaging & Resilience (Week 4)
 
 **Goal:** Close the top infrastructure gaps (`Docker`, `Async Messaging`, `Resilience`) while keeping memory usage low enough for any developer laptop or free server.
 
 ### Stack & Patterns
-- **Containers:** Multi-stage `Dockerfile` for `.NET 8` + `docker-compose.yml` with two profiles:
+- **Containers:** Multi-stage `Dockerfile` for `.NET 8` (and Angular static Nginx container) + `docker-compose.yml` with two profiles:
   - `lite` (default): `api` + `postgres:16-alpine` (uses PostgreSQL-backed Outbox/Queue, `< 250 MB RAM`)
   - `full`: adds `rabbitmq:3-management-alpine` + `.NET Aspire Dashboard` (`< 500 MB RAM`)
-- **Messaging:** Publish `PartnerCreated` event via `Wolverine` (MIT) or `Rebus` (MIT)
+- **Messaging:** Publish `PartnerCreated` / `PartnerTierChanged` events via `Wolverine` (MIT) or `Rebus` (MIT)
   - **Transactional Outbox Pattern** for atomic DB write + event publish
   - **Idempotent Consumer** + **Dead Letter Queue (DLQ)** for poison messages
 - **Resilience & Health:** `Polly` / `Microsoft.Extensions.Http.Resilience` (retry with exponential backoff + circuit breaker) + ASP.NET Core **Health Checks** (`/health/live`, `/health/ready`)
@@ -109,20 +132,20 @@ flowchart LR
 
 ---
 
-## Phase 4 — Observability, Auth, AI, Frontend & CI/CD (Week 4+)
+## Phase 5 — Observability, AI & Free-Tier Deployment (Week 5+)
 
-**Goal:** Turn `Partnership` into a flagship, public, zero-cost full-stack + AI-enabled portfolio project.
+**Goal:** Turn `Partnership` into a flagship, public, zero-cost full-stack + AI-enabled portfolio project with production-grade telemetry and automated free-tier deployment.
 
 ### Stack & Patterns
 - **Observability:** `OpenTelemetry` (Apache-2.0) structured logs, metrics & traces exported via OTLP to `.NET Aspire Dashboard` (MIT, local Docker)
-- **Authentication:** Self-contained `ASP.NET Core Identity` + `JWT Bearer` (MIT) — zero external tenant setup required
-- **AI in .NET:** `Microsoft.Extensions.AI` (MIT) / `Semantic Kernel` (MIT) behind an `IPartnerFitEvaluator` interface:
+- **AI in .NET:** `Microsoft.Extensions.AI` (MIT) / `Semantic Kernel` (MIT) behind an `IPartnerFitEvaluator` interface (surfaced in the Angular Partner details view):
   - Default: **Rule-based / Mock provider** (works offline with `$0` and zero API keys)
   - Optional: **Ollama** (MIT, local container) or free-tier external API via env var
-- **Frontend & E2E (Phase 4 Prerequisites Gate: `Node.js 20 LTS` + Angular CLI + Playwright):** `Angular` (MIT) + `TypeScript` (Apache-2.0) dashboard + `Playwright` (Apache-2.0) E2E test suite
-- **CI/CD & Free Hosting:** `GitLab CI` + `GitLab Container Registry` ([ADR-005](./docs/adr/005-gitlab-ci-cd-alignment.md)) running `dotnet build`, `dotnet test`, Docker build, and `Playwright`; deployable to free-tier PaaS (Render/Koyeb + Neon + Cloudflare Pages) or Oracle Cloud Always Free
+- **CI/CD & Free Hosting:** `GitLab CI` + `GitLab Container Registry` ([ADR-005](./docs/adr/005-gitlab-ci-cd-alignment.md)) running backend, frontend, Docker build, and `Playwright`; deployable to free-tier PaaS (Render/Koyeb + Neon + Cloudflare Pages) or Oracle Cloud Always Free
 
 ### Deliverables
-- [ ] Automated CI/CD pipeline green on `main`
+- [ ] OpenTelemetry traces, metrics & logs visible in `.NET Aspire Dashboard`
+- [ ] `IPartnerFitEvaluator` working end-to-end (API + Angular UI) with zero-cost default provider
+- [ ] Automated CI/CD pipeline green on `main` + free-tier deployment documented/verified
 - [ ] Complete architecture documentation rooted at [architecture.md](./architecture.md) + ADRs in [docs/adr/](./docs/adr/README.md)
 - [ ] Public repository with `MIT` license and 1-command local Docker setup

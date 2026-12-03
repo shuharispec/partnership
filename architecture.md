@@ -9,7 +9,7 @@
 1. **100% Free & Open-Source (FOSS) Only:** Every runtime, library, database, broker, and tooling dependency must use a permissive open-source license (`MIT`, `Apache-2.0`, `BSD`, `PostgreSQL License`, `MPL-2.0`). No proprietary databases or commercial-license traps.
 2. **Zero-Cost Infrastructure:** Must run locally via a single `docker compose up` in low memory (`< 400 MB RAM` in default mode) with **zero paid API keys**, and deploy cleanly on always-free cloud tiers.
 3. **Sample-First Pragmatism:** Performance and horizontal hyperscaling are **explicit non-goals**. Clarity, maintainability, testability, and zero-friction developer onboarding take priority.
-4. **Incremental Evolution:** Follows the 4-phase roadmap in [PLAN.md](./PLAN.md), adding complexity only when needed.
+4. **Incremental Evolution:** Follows the 5-phase roadmap in [PLAN.md](./PLAN.md), adding complexity only when needed.
 
 ---
 
@@ -85,4 +85,4 @@ flowchart TD
 
 ## 5. Related Documents
 
-- [PLAN.md](./PLAN.md) — Phased implementation roadmap (Phases 1 to 4).
+- [PLAN.md](./PLAN.md) — Phased implementation roadmap (Phases 0 to 5).
