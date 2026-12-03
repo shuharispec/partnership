@@ -5,10 +5,12 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Partnership.Api.Data;
+using Partnership.Api.Data.Repositories;
 using Partnership.Api.Endpoints;
 using Partnership.Api.Health;
 using Partnership.Api.Middleware;
-using Partnership.Api.Services;
+using Partnership.Application;
+using Partnership.Application.Partners.Ports;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -27,10 +29,11 @@ builder.Services.AddDbContext<PartnershipDbContext>((serviceProvider, options) =
 builder.Services.AddScoped<IDbConnection>(serviceProvider =>
     serviceProvider.GetRequiredService<NpgsqlDataSource>().CreateConnection());
 
-// CQRS-lite Partner services
+// Application CQRS handlers, FluentValidation validators & persistence ports
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddScoped<IPartnerWriteService, PartnerWriteService>();
-builder.Services.AddScoped<IPartnerReadService, PartnerReadService>();
+builder.Services.AddApplication();
+builder.Services.AddScoped<IPartnerRepository, EfPartnerRepository>();
+builder.Services.AddScoped<IPartnerReadRepository, DapperPartnerReadRepository>();
 
 // JSON string enum serialization for Minimal APIs & OpenAPI schemas
 builder.Services.ConfigureHttpJsonOptions(options =>

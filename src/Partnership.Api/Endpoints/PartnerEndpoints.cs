@@ -1,7 +1,16 @@
+using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Partnership.Api.Contracts;
-using Partnership.Api.Services;
+using Partnership.Application.Common.CQRS;
+using Partnership.Application.Common.Models;
+using Partnership.Application.Common.Validation;
+using Partnership.Application.Partners;
+using Partnership.Application.Partners.Commands.CreatePartner;
+using Partnership.Application.Partners.Commands.DeletePartner;
+using Partnership.Application.Partners.Commands.UpdatePartner;
+using Partnership.Application.Partners.Queries.GetPartnerById;
+using Partnership.Application.Partners.Queries.GetPartners;
 
 namespace Partnership.Api.Endpoints;
 
@@ -17,7 +26,8 @@ public static class PartnerEndpoints
             .WithSummary("Register a new partner")
             .Produces<PartnerResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status409Conflict);
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
         group.MapGet("/", GetPartnersAsync)
             .WithName("GetPartners")
@@ -37,7 +47,8 @@ public static class PartnerEndpoints
             .Produces<PartnerResponse>(StatusCodes.Status200OK)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict);
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
         group.MapDelete("/{id:guid}", DeletePartnerAsync)
             .WithName("DeletePartner")
@@ -50,17 +61,26 @@ public static class PartnerEndpoints
 
     internal static async Task<Results<Created<PartnerResponse>, ValidationProblem>> CreatePartnerAsync(
         CreatePartnerRequest request,
-        IPartnerWriteService writeService,
+        IValidator<CreatePartnerCommand> validator,
+        ICommandHandler<CreatePartnerCommand, PartnerDto> handler,
         CancellationToken cancellationToken)
     {
-        var errors = PartnerRequestValidator.ValidateCreate(request);
-        if (errors.Count > 0)
+        var command = new CreatePartnerCommand(
+            request.Name,
+            request.TaxId,
+            request.Email,
+            request.Tier,
+            request.Status);
+
+        var validationResult = await validator.ValidateAsync(command, cancellationToken);
+        if (!validationResult.IsValid)
         {
-            return TypedResults.ValidationProblem(errors);
+            return TypedResults.ValidationProblem(validationResult.ToErrorDictionary());
         }
 
-        var created = await writeService.CreateAsync(request, cancellationToken);
-        return TypedResults.Created($"/api/v1/partners/{created.Id}", created);
+        var created = await handler.HandleAsync(command, cancellationToken);
+        var response = PartnerResponse.FromDto(created);
+        return TypedResults.Created($"/api/v1/partners/{response.Id}", response);
     }
 
     internal static async Task<Results<Ok<PagedResponse<PartnerResponse>>, ValidationProblem>> GetPartnersAsync(
@@ -69,60 +89,79 @@ public static class PartnerEndpoints
         [FromQuery] string? status,
         [FromQuery] int? page,
         [FromQuery] int? pageSize,
-        IPartnerReadService readService,
+        IValidator<GetPartnersQuery> validator,
+        IQueryHandler<GetPartnersQuery, PagedResult<PartnerDto>> handler,
         CancellationToken cancellationToken)
     {
-        var (query, errors) = PartnerRequestValidator.ValidateListQuery(search, tier, status, page, pageSize);
-        if (query is null)
+        var query = new GetPartnersQuery(search, tier, status, page, pageSize);
+
+        var validationResult = await validator.ValidateAsync(query, cancellationToken);
+        if (!validationResult.IsValid)
         {
-            return TypedResults.ValidationProblem(errors);
+            return TypedResults.ValidationProblem(validationResult.ToErrorDictionary());
         }
 
-        var result = await readService.GetPagedAsync(query, cancellationToken);
-        return TypedResults.Ok(result);
+        var result = await handler.HandleAsync(query, cancellationToken);
+        var response = new PagedResponse<PartnerResponse>(
+            result.Items.Select(PartnerResponse.FromDto).ToList(),
+            result.Page,
+            result.PageSize,
+            result.TotalCount,
+            result.TotalPages);
+
+        return TypedResults.Ok(response);
     }
 
     internal static async Task<Results<Ok<PartnerResponse>, ProblemHttpResult>> GetPartnerByIdAsync(
         Guid id,
-        IPartnerReadService readService,
+        IQueryHandler<GetPartnerByIdQuery, PartnerDto?> handler,
         CancellationToken cancellationToken)
     {
-        var partner = await readService.GetByIdAsync(id, cancellationToken);
+        var partner = await handler.HandleAsync(new GetPartnerByIdQuery(id), cancellationToken);
         if (partner is null)
         {
             return NotFoundProblem(id);
         }
 
-        return TypedResults.Ok(partner);
+        return TypedResults.Ok(PartnerResponse.FromDto(partner));
     }
 
     internal static async Task<Results<Ok<PartnerResponse>, ValidationProblem, ProblemHttpResult>> UpdatePartnerAsync(
         Guid id,
         UpdatePartnerRequest request,
-        IPartnerWriteService writeService,
+        IValidator<UpdatePartnerCommand> validator,
+        ICommandHandler<UpdatePartnerCommand, PartnerDto?> handler,
         CancellationToken cancellationToken)
     {
-        var errors = PartnerRequestValidator.ValidateUpdate(request);
-        if (errors.Count > 0)
+        var command = new UpdatePartnerCommand(
+            id,
+            request.Name,
+            request.TaxId,
+            request.Email,
+            request.Tier,
+            request.Status);
+
+        var validationResult = await validator.ValidateAsync(command, cancellationToken);
+        if (!validationResult.IsValid)
         {
-            return TypedResults.ValidationProblem(errors);
+            return TypedResults.ValidationProblem(validationResult.ToErrorDictionary());
         }
 
-        var updated = await writeService.UpdateAsync(id, request, cancellationToken);
+        var updated = await handler.HandleAsync(command, cancellationToken);
         if (updated is null)
         {
             return NotFoundProblem(id);
         }
 
-        return TypedResults.Ok(updated);
+        return TypedResults.Ok(PartnerResponse.FromDto(updated));
     }
 
     internal static async Task<Results<NoContent, ProblemHttpResult>> DeletePartnerAsync(
         Guid id,
-        IPartnerWriteService writeService,
+        ICommandHandler<DeletePartnerCommand, bool> handler,
         CancellationToken cancellationToken)
     {
-        var deleted = await writeService.DeleteAsync(id, cancellationToken);
+        var deleted = await handler.HandleAsync(new DeletePartnerCommand(id), cancellationToken);
         if (!deleted)
         {
             return NotFoundProblem(id);

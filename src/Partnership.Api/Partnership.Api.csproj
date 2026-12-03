@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Partnership.Domain\Partnership.Domain.csproj" />
+    <ProjectReference Include="..\Partnership.Application\Partnership.Application.csproj" />
   </ItemGroup>
 
 </Project>

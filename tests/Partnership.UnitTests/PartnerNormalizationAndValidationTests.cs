@@ -1,5 +1,7 @@
 using Partnership.Api.Contracts;
-using Partnership.Api.Endpoints;
+using Partnership.Application.Common.Validation;
+using Partnership.Application.Partners.Commands.CreatePartner;
+using Partnership.Application.Partners.Queries.GetPartners;
 using Partnership.Domain.Partners;
 using Partnership.Domain.ValueObjects;
 using Shouldly;
@@ -20,32 +22,34 @@ public sealed class PartnerNormalizationAndValidationTests
     }
 
     [Fact]
-    public void ValidateCreate_ShouldPass_ForValidRequest()
+    public void CreatePartnerCommandValidator_ShouldPass_ForValidCommand()
     {
-        var request = new CreatePartnerRequest(
+        var command = new CreatePartnerCommand(
             Name: "Acme Logistics Ltd.",
             TaxId: "12.345.678/0001-99",
             Email: " onboarding@acmelogistics.com ",
             Tier: PartnerTier.Silver,
             Status: PartnerStatus.Active);
 
-        var errors = PartnerRequestValidator.ValidateCreate(request);
+        var result = new CreatePartnerCommandValidator().Validate(command);
 
-        errors.ShouldBeEmpty();
+        result.IsValid.ShouldBeTrue();
     }
 
     [Fact]
-    public void ValidateCreate_ShouldReturnErrors_ForInvalidFields()
+    public void CreatePartnerCommandValidator_ShouldReturnCamelCaseErrors_ForInvalidFields()
     {
-        var request = new CreatePartnerRequest(
+        var command = new CreatePartnerCommand(
             Name: "   ",
             TaxId: "---///",
             Email: "not-an-email",
             Tier: (PartnerTier)999,
             Status: (PartnerStatus)999);
 
-        var errors = PartnerRequestValidator.ValidateCreate(request);
+        var result = new CreatePartnerCommandValidator().Validate(command);
+        var errors = result.ToErrorDictionary();
 
+        result.IsValid.ShouldBeFalse();
         errors.Keys.ShouldContain("name");
         errors.Keys.ShouldContain("taxId");
         errors.Keys.ShouldContain("email");
@@ -54,35 +58,40 @@ public sealed class PartnerNormalizationAndValidationTests
     }
 
     [Fact]
-    public void ValidateListQuery_ShouldApplyDefaults_AndParseEnumsCaseInsensitively()
+    public void GetPartnersQuery_ShouldApplyDefaults_AndParseEnumsCaseInsensitively()
     {
-        var (query, errors) = PartnerRequestValidator.ValidateListQuery(
-            search: " acme ",
-            tier: "gold",
-            status: "active",
-            page: null,
-            pageSize: null);
+        var query = new GetPartnersQuery(
+            Search: " acme ",
+            Tier: "gold",
+            Status: "active",
+            Page: null,
+            PageSize: null);
 
-        errors.ShouldBeEmpty();
-        query.ShouldNotBeNull();
-        query.Search.ShouldBe("acme");
-        query.Tier.ShouldBe(PartnerTier.Gold);
-        query.Status.ShouldBe(PartnerStatus.Active);
-        query.Page.ShouldBe(1);
-        query.PageSize.ShouldBe(20);
+        var validation = new GetPartnersQueryValidator().Validate(query);
+        var filter = query.ToFilter();
+
+        validation.IsValid.ShouldBeTrue();
+        filter.Search.ShouldBe("acme");
+        filter.Tier.ShouldBe(PartnerTier.Gold);
+        filter.Status.ShouldBe(PartnerStatus.Active);
+        filter.Page.ShouldBe(1);
+        filter.PageSize.ShouldBe(20);
     }
 
     [Fact]
-    public void ValidateListQuery_ShouldRejectInvalidPaginationAndEnums()
+    public void GetPartnersQueryValidator_ShouldRejectInvalidPaginationAndEnums()
     {
-        var (query, errors) = PartnerRequestValidator.ValidateListQuery(
-            search: null,
-            tier: "Platinum",
-            status: "Archived",
-            page: 0,
-            pageSize: 101);
+        var query = new GetPartnersQuery(
+            Search: null,
+            Tier: "Platinum",
+            Status: "Archived",
+            Page: 0,
+            PageSize: 101);
 
-        query.ShouldBeNull();
+        var result = new GetPartnersQueryValidator().Validate(query);
+        var errors = result.ToErrorDictionary();
+
+        result.IsValid.ShouldBeFalse();
         errors.Keys.ShouldContain("page");
         errors.Keys.ShouldContain("pageSize");
         errors.Keys.ShouldContain("tier");

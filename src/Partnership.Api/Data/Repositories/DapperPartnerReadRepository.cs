@@ -2,12 +2,15 @@ using System.Data;
 using System.Data.Common;
 using System.Text;
 using Dapper;
-using Partnership.Api.Contracts;
+using Partnership.Application.Common.Models;
+using Partnership.Application.Partners;
+using Partnership.Application.Partners.Ports;
+using Partnership.Application.Partners.Queries.GetPartners;
 using Partnership.Domain.Partners;
 
-namespace Partnership.Api.Services;
+namespace Partnership.Api.Data.Repositories;
 
-public sealed class PartnerReadService(IDbConnection dbConnection) : IPartnerReadService
+public sealed class DapperPartnerReadRepository(IDbConnection dbConnection) : IPartnerReadRepository
 {
     private const string SelectColumns = """
         id AS Id,
@@ -20,7 +23,7 @@ public sealed class PartnerReadService(IDbConnection dbConnection) : IPartnerRea
         updated_at AS UpdatedAt
         """;
 
-    public async Task<PartnerResponse?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<PartnerDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
     {
         await EnsureOpenAsync(cancellationToken);
 
@@ -37,11 +40,11 @@ public sealed class PartnerReadService(IDbConnection dbConnection) : IPartnerRea
             cancellationToken: cancellationToken);
 
         var row = await dbConnection.QuerySingleOrDefaultAsync<PartnerRow>(command);
-        return row?.ToResponse();
+        return row?.ToDto();
     }
 
-    public async Task<PagedResponse<PartnerResponse>> GetPagedAsync(
-        PartnerListQuery query,
+    public async Task<PagedResult<PartnerDto>> GetPagedAsync(
+        GetPartnersFilter filter,
         CancellationToken cancellationToken)
     {
         await EnsureOpenAsync(cancellationToken);
@@ -49,23 +52,23 @@ public sealed class PartnerReadService(IDbConnection dbConnection) : IPartnerRea
         var whereBuilder = new StringBuilder("WHERE deleted_at IS NULL");
         var parameters = new DynamicParameters();
 
-        if (!string.IsNullOrWhiteSpace(query.Search))
+        if (!string.IsNullOrWhiteSpace(filter.Search))
         {
             whereBuilder.Append(
                 " AND (name ILIKE @SearchPattern OR email ILIKE @SearchPattern OR tax_id ILIKE @SearchPattern)");
-            parameters.Add("SearchPattern", $"%{query.Search.Trim()}%");
+            parameters.Add("SearchPattern", $"%{filter.Search.Trim()}%");
         }
 
-        if (query.Tier.HasValue)
+        if (filter.Tier.HasValue)
         {
             whereBuilder.Append(" AND tier = @Tier");
-            parameters.Add("Tier", query.Tier.Value.ToString());
+            parameters.Add("Tier", filter.Tier.Value.ToString());
         }
 
-        if (query.Status.HasValue)
+        if (filter.Status.HasValue)
         {
             whereBuilder.Append(" AND status = @Status");
-            parameters.Add("Status", query.Status.Value.ToString());
+            parameters.Add("Status", filter.Status.Value.ToString());
         }
 
         var whereClause = whereBuilder.ToString();
@@ -78,11 +81,11 @@ public sealed class PartnerReadService(IDbConnection dbConnection) : IPartnerRea
         var totalCount = await dbConnection.ExecuteScalarAsync<int>(countCommand);
         if (totalCount == 0)
         {
-            return PagedResponse<PartnerResponse>.Create([], query.Page, query.PageSize, 0);
+            return PagedResult<PartnerDto>.Create([], filter.Page, filter.PageSize, 0);
         }
 
-        parameters.Add("Limit", query.PageSize);
-        parameters.Add("Offset", (query.Page - 1) * query.PageSize);
+        parameters.Add("Limit", filter.PageSize);
+        parameters.Add("Offset", (filter.Page - 1) * filter.PageSize);
 
         var itemsSql = $"""
             SELECT {SelectColumns}
@@ -98,9 +101,9 @@ public sealed class PartnerReadService(IDbConnection dbConnection) : IPartnerRea
             cancellationToken: cancellationToken);
 
         var rows = await dbConnection.QueryAsync<PartnerRow>(itemsCommand);
-        var items = rows.Select(row => row.ToResponse()).ToList();
+        var items = rows.Select(row => row.ToDto()).ToList();
 
-        return PagedResponse<PartnerResponse>.Create(items, query.Page, query.PageSize, totalCount);
+        return PagedResult<PartnerDto>.Create(items, filter.Page, filter.PageSize, totalCount);
     }
 
     private async Task EnsureOpenAsync(CancellationToken cancellationToken)
@@ -130,7 +133,7 @@ public sealed class PartnerReadService(IDbConnection dbConnection) : IPartnerRea
         public DateTimeOffset CreatedAt { get; init; }
         public DateTimeOffset UpdatedAt { get; init; }
 
-        public PartnerResponse ToResponse() => new(
+        public PartnerDto ToDto() => new(
             Id,
             Name,
             TaxId,

@@ -5,7 +5,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using Partnership.Api.Middleware;
-using Partnership.Api.Services;
+using Partnership.Application.Common.Exceptions;
 using Partnership.Domain.Common;
 using Shouldly;
 using Xunit;
