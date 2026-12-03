@@ -90,6 +90,30 @@ class TestSyncKanban(unittest.TestCase):
         next_lbls = sync_kanban.compute_next_labels(["RefinBacklog", "type:docs", "prio:high"], "Refin")
         self.assertEqual(next_lbls, ["type:docs", "prio:high", "Refin"])
 
+    def test_hotfix_fast_lane_skips_staging_to_preprod(self) -> None:
+        push = sync_kanban.decide_action({"CI_COMMIT_BRANCH": "hotfix/99-urgent-taxid"})
+        self.assertEqual(push["target_stage"], "Development")
+        self.assertEqual(push["issue_id"], 99)
+
+        mr = sync_kanban.decide_action(
+            {
+                "CI_PIPELINE_SOURCE": "merge_request_event",
+                "CI_MERGE_REQUEST_SOURCE_BRANCH_NAME": "hotfix/99-urgent-taxid",
+                "CI_MERGE_REQUEST_TITLE": "fix(#99): urgent TaxId normalization patch",
+            }
+        )
+        self.assertEqual(mr["target_stage"], "QABacklog")
+
+        merge = sync_kanban.decide_action(
+            {
+                "CI_COMMIT_BRANCH": "main",
+                "CI_DEFAULT_BRANCH": "main",
+                "CI_COMMIT_MESSAGE": "Merge branch 'hotfix/99-urgent-taxid' into 'main'",
+            }
+        )
+        self.assertEqual(merge["target_stage"], "PreProdBacklog")
+        self.assertEqual(merge["issue_id"], 99)
+
 
 if __name__ == "__main__":
     unittest.main()

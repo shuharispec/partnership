@@ -9,6 +9,8 @@ bin/
 obj/
 out/
 TestResults/
+.nuget/
+.ci-artifacts/
 *.user
 *.suo
 *.userosscache

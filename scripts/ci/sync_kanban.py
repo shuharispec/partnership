@@ -7,9 +7,10 @@ directly to the 17-stage GitLab Free Kanban board:
   - Merge `refin/<id>-*` into `main`    -> ProtBacklog (if needs-prototype) else DevBacklog
   - Push `proto/<id>-*`                 -> Prototype
   - Merge `proto/<id>-*` into `main`    -> DevBacklog
-  - Push `feature|fix|chore/<id>-*`     -> Development
-  - Ready MR on `feature|fix|chore/*`   -> QABacklog
+  - Push `feature|fix|chore|hotfix/<id>-*` -> Development
+  - Ready MR on `feature|fix|chore|hotfix/*` -> QABacklog
   - Merge `feature|fix|chore/*` to main -> StagingBacklog
+  - Merge `hotfix/*` to main            -> PreProdBacklog (urgent fast-lane, skips Staging)
   - Tag `v*-rc*`                        -> PreProdBacklog (promotes StagingValidated issues)
   - Tag `v*` (final SemVer)             -> Closed (promotes PreProdValidated issues)
 """
@@ -49,10 +50,10 @@ STAGE_ORDER: list[str] = [
 STAGE_INDEX: dict[str, int] = {name: idx for idx, name in enumerate(STAGE_ORDER)}
 
 BRANCH_PATTERN = re.compile(
-    r"^(?P<prefix>refin|proto|feature|fix|chore)/(?P<id>\d+)(?:-[a-zA-Z0-9._-]+)?$"
+    r"^(?P<prefix>refin|proto|feature|fix|chore|hotfix)/(?P<id>\d+)(?:-[a-zA-Z0-9._-]+)?$"
 )
 MERGE_BRANCH_PATTERN = re.compile(
-    r"(?P<prefix>refin|proto|feature|fix|chore)/(?P<id>\d+)(?:-[a-zA-Z0-9._-]+)?"
+    r"(?P<prefix>refin|proto|feature|fix|chore|hotfix)/(?P<id>\d+)(?:-[a-zA-Z0-9._-]+)?"
 )
 SEMVER_RC_PATTERN = re.compile(r"^v\d+\.\d+\.\d+-rc\.\d+$")
 SEMVER_FINAL_PATTERN = re.compile(r"^v\d+\.\d+\.\d+$")
@@ -126,7 +127,7 @@ def decide_action(env: dict[str, str], repo_root: Path | None = None) -> dict[st
             return None
         prefix, issue_id = parsed
         is_draft = mr_title.lower().startswith(("draft:", "wip:"))
-        if prefix in ("feature", "fix", "chore") and not is_draft:
+        if prefix in ("feature", "fix", "chore", "hotfix") and not is_draft:
             return {
                 "mode": "issue",
                 "issue_id": issue_id,
@@ -156,6 +157,13 @@ def decide_action(env: dict[str, str], repo_root: Path | None = None) -> dict[st
                 "target_stage": "DevBacklog",
                 "reason": f"Prototype branch `proto/{issue_id}` merged into `{default_branch}`.",
             }
+        if prefix == "hotfix":
+            return {
+                "mode": "issue",
+                "issue_id": issue_id,
+                "target_stage": "PreProdBacklog",
+                "reason": f"Urgent hotfix branch `hotfix/{issue_id}` merged into `{default_branch}` (fast-lane to PreProd).",
+            }
         if prefix in ("feature", "fix", "chore"):
             return {
                 "mode": "issue",
@@ -177,6 +185,7 @@ def decide_action(env: dict[str, str], repo_root: Path | None = None) -> dict[st
             "feature": "Development",
             "fix": "Development",
             "chore": "Development",
+            "hotfix": "Development",
         }
         return {
             "mode": "issue",
