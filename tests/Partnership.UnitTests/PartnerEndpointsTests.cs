@@ -2,9 +2,16 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using NSubstitute;
 using Partnership.Api.Contracts;
-using Partnership.Domain.Partners;
 using Partnership.Api.Endpoints;
-using Partnership.Api.Services;
+using Partnership.Application.Common.CQRS;
+using Partnership.Application.Common.Models;
+using Partnership.Application.Partners;
+using Partnership.Application.Partners.Commands.CreatePartner;
+using Partnership.Application.Partners.Commands.DeletePartner;
+using Partnership.Application.Partners.Commands.UpdatePartner;
+using Partnership.Application.Partners.Queries.GetPartnerById;
+using Partnership.Application.Partners.Queries.GetPartners;
+using Partnership.Domain.Partners;
 using Partnership.UnitTests.Builders;
 using Shouldly;
 using Xunit;
@@ -14,99 +21,103 @@ namespace Partnership.UnitTests;
 public sealed class PartnerEndpointsTests
 {
     [Fact]
-    public async Task CreatePartnerAsync_WithValidRequest_ShouldReturn201CreatedAndForwardRequest()
+    public async Task CreatePartnerAsync_WithValidRequest_ShouldReturn201CreatedAndForwardCommand()
     {
-        // Arrange
         var builder = PartnerBuilder.Default()
             .WithName("Globex Corp")
             .WithTier(PartnerTier.Gold)
             .WithStatus(PartnerStatus.Pending);
         var request = builder.BuildCreateRequest();
-        var expectedResponse = builder.BuildResponse();
-        var writeService = Substitute.For<IPartnerWriteService>();
+        var expectedDto = PartnerDto.FromEntity(builder.Build());
+        var expectedResponse = PartnerResponse.FromDto(expectedDto);
+        var validator = new CreatePartnerCommandValidator();
+        var handler = Substitute.For<ICommandHandler<CreatePartnerCommand, PartnerDto>>();
         using var cts = new CancellationTokenSource();
 
-        writeService
-            .CreateAsync(request, cts.Token)
-            .Returns(expectedResponse);
+        handler
+            .HandleAsync(
+                Arg.Is<CreatePartnerCommand>(c =>
+                    c.Name == request.Name
+                    && c.TaxId == request.TaxId
+                    && c.Email == request.Email
+                    && c.Tier == request.Tier
+                    && c.Status == request.Status),
+                cts.Token)
+            .Returns(expectedDto);
 
-        // Act
-        var result = await PartnerEndpoints.CreatePartnerAsync(request, writeService, cts.Token);
+        var result = await PartnerEndpoints.CreatePartnerAsync(request, validator, handler, cts.Token);
 
-        // Assert
         var created = result.Result.ShouldBeOfType<Created<PartnerResponse>>();
         created.Location.ShouldBe($"/api/v1/partners/{expectedResponse.Id}");
         created.Value.ShouldBe(expectedResponse);
-        await writeService.Received(1).CreateAsync(request, cts.Token);
+        await handler.Received(1).HandleAsync(Arg.Any<CreatePartnerCommand>(), cts.Token);
     }
 
     [Fact]
-    public async Task CreatePartnerAsync_WithInvalidRequest_ShouldReturnValidationProblemWithoutCallingService()
+    public async Task CreatePartnerAsync_WithInvalidRequest_ShouldReturnValidationProblemWithoutCallingHandler()
     {
-        // Arrange
         var invalidRequest = PartnerBuilder.Default()
             .WithName("   ")
             .WithEmail("invalid-email")
             .BuildCreateRequest();
-        var writeService = Substitute.For<IPartnerWriteService>();
+        var validator = new CreatePartnerCommandValidator();
+        var handler = Substitute.For<ICommandHandler<CreatePartnerCommand, PartnerDto>>();
 
-        // Act
-        var result = await PartnerEndpoints.CreatePartnerAsync(invalidRequest, writeService, CancellationToken.None);
+        var result = await PartnerEndpoints.CreatePartnerAsync(invalidRequest, validator, handler, CancellationToken.None);
 
-        // Assert
         var validationProblem = result.Result.ShouldBeOfType<ValidationProblem>();
         validationProblem.ProblemDetails.Errors.ShouldContainKey("name");
         validationProblem.ProblemDetails.Errors.ShouldContainKey("email");
-        await writeService.DidNotReceiveWithAnyArgs().CreateAsync(default!, default);
+        await handler.DidNotReceiveWithAnyArgs().HandleAsync(default!, default);
     }
 
     [Fact]
-    public async Task GetPartnersAsync_WithValidFilters_ShouldReturn200OkAndForwardParsedQuery()
+    public async Task GetPartnersAsync_WithValidFilters_ShouldReturn200OkAndForwardQuery()
     {
-        // Arrange
-        var partner = PartnerBuilder.Default().WithTier(PartnerTier.Gold).WithStatus(PartnerStatus.Active).BuildResponse();
-        var expectedPage = PagedResponse<PartnerResponse>.Create([partner], page: 2, pageSize: 10, totalCount: 11);
-        var readService = Substitute.For<IPartnerReadService>();
+        var partnerDto = PartnerDto.FromEntity(
+            PartnerBuilder.Default().WithTier(PartnerTier.Gold).WithStatus(PartnerStatus.Active).Build());
+        var expectedPage = PagedResult<PartnerDto>.Create([partnerDto], page: 2, pageSize: 10, totalCount: 11);
+        var validator = new GetPartnersQueryValidator();
+        var handler = Substitute.For<IQueryHandler<GetPartnersQuery, PagedResult<PartnerDto>>>();
         using var cts = new CancellationTokenSource();
 
-        readService
-            .GetPagedAsync(
-                Arg.Is<PartnerListQuery>(q =>
-                    q.Search == "acme"
-                    && q.Tier == PartnerTier.Gold
-                    && q.Status == PartnerStatus.Active
+        handler
+            .HandleAsync(
+                Arg.Is<GetPartnersQuery>(q =>
+                    q.Search == " acme "
+                    && q.Tier == "gold"
+                    && q.Status == "active"
                     && q.Page == 2
                     && q.PageSize == 10),
                 cts.Token)
             .Returns(expectedPage);
 
-        // Act
         var result = await PartnerEndpoints.GetPartnersAsync(
             search: " acme ",
             tier: "gold",
             status: "active",
             page: 2,
             pageSize: 10,
-            readService: readService,
+            validator: validator,
+            handler: handler,
             cancellationToken: cts.Token);
 
-        // Assert
         var ok = result.Result.ShouldBeOfType<Ok<PagedResponse<PartnerResponse>>>();
-        ok.Value.ShouldBe(expectedPage);
+        ok.Value.ShouldNotBeNull();
+        ok.Value.TotalCount.ShouldBe(11);
+        ok.Value.TotalPages.ShouldBe(2);
+        ok.Value.Items.ShouldHaveSingleItem().Id.ShouldBe(partnerDto.Id);
     }
 
     [Fact]
     public async Task GetPartnerByIdAsync_WhenNotFound_ShouldReturn404Problem()
     {
-        // Arrange
         var missingId = Guid.NewGuid();
-        var readService = Substitute.For<IPartnerReadService>();
-        readService.GetByIdAsync(missingId, Arg.Any<CancellationToken>()).Returns((PartnerResponse?)null);
+        var handler = Substitute.For<IQueryHandler<GetPartnerByIdQuery, PartnerDto?>>();
+        handler.HandleAsync(new GetPartnerByIdQuery(missingId), Arg.Any<CancellationToken>()).Returns((PartnerDto?)null);
 
-        // Act
-        var result = await PartnerEndpoints.GetPartnerByIdAsync(missingId, readService, CancellationToken.None);
+        var result = await PartnerEndpoints.GetPartnerByIdAsync(missingId, handler, CancellationToken.None);
 
-        // Assert
         var problem = result.Result.ShouldBeOfType<ProblemHttpResult>();
         problem.StatusCode.ShouldBe(StatusCodes.Status404NotFound);
         problem.ProblemDetails.Detail.ShouldNotBeNull().ShouldContain(missingId.ToString());
@@ -115,52 +126,44 @@ public sealed class PartnerEndpointsTests
     [Fact]
     public async Task UpdatePartnerAsync_WhenPartnerExists_ShouldReturn200Ok()
     {
-        // Arrange
         var builder = PartnerBuilder.Default().WithName("Updated Partner").WithTier(PartnerTier.Gold);
-        var partnerId = builder.Build().Id;
+        var entity = builder.Build();
         var request = builder.BuildUpdateRequest();
-        var expectedResponse = builder.BuildResponse();
-        var writeService = Substitute.For<IPartnerWriteService>();
+        var expectedDto = PartnerDto.FromEntity(entity);
+        var validator = new UpdatePartnerCommandValidator();
+        var handler = Substitute.For<ICommandHandler<UpdatePartnerCommand, PartnerDto?>>();
 
-        writeService
-            .UpdateAsync(partnerId, request, Arg.Any<CancellationToken>())
-            .Returns(expectedResponse);
+        handler
+            .HandleAsync(Arg.Is<UpdatePartnerCommand>(c => c.Id == entity.Id), Arg.Any<CancellationToken>())
+            .Returns(expectedDto);
 
-        // Act
-        var result = await PartnerEndpoints.UpdatePartnerAsync(partnerId, request, writeService, CancellationToken.None);
+        var result = await PartnerEndpoints.UpdatePartnerAsync(entity.Id, request, validator, handler, CancellationToken.None);
 
-        // Assert
         var ok = result.Result.ShouldBeOfType<Ok<PartnerResponse>>();
-        ok.Value.ShouldBe(expectedResponse);
+        ok.Value.ShouldBe(PartnerResponse.FromDto(expectedDto));
     }
 
     [Fact]
     public async Task DeletePartnerAsync_WhenPartnerExists_ShouldReturn204NoContent()
     {
-        // Arrange
         var partnerId = Guid.NewGuid();
-        var writeService = Substitute.For<IPartnerWriteService>();
-        writeService.DeleteAsync(partnerId, Arg.Any<CancellationToken>()).Returns(true);
+        var handler = Substitute.For<ICommandHandler<DeletePartnerCommand, bool>>();
+        handler.HandleAsync(new DeletePartnerCommand(partnerId), Arg.Any<CancellationToken>()).Returns(true);
 
-        // Act
-        var result = await PartnerEndpoints.DeletePartnerAsync(partnerId, writeService, CancellationToken.None);
+        var result = await PartnerEndpoints.DeletePartnerAsync(partnerId, handler, CancellationToken.None);
 
-        // Assert
         result.Result.ShouldBeOfType<NoContent>();
     }
 
     [Fact]
     public async Task DeletePartnerAsync_WhenPartnerDoesNotExist_ShouldReturn404Problem()
     {
-        // Arrange
         var partnerId = Guid.NewGuid();
-        var writeService = Substitute.For<IPartnerWriteService>();
-        writeService.DeleteAsync(partnerId, Arg.Any<CancellationToken>()).Returns(false);
+        var handler = Substitute.For<ICommandHandler<DeletePartnerCommand, bool>>();
+        handler.HandleAsync(new DeletePartnerCommand(partnerId), Arg.Any<CancellationToken>()).Returns(false);
 
-        // Act
-        var result = await PartnerEndpoints.DeletePartnerAsync(partnerId, writeService, CancellationToken.None);
+        var result = await PartnerEndpoints.DeletePartnerAsync(partnerId, handler, CancellationToken.None);
 
-        // Assert
         var problem = result.Result.ShouldBeOfType<ProblemHttpResult>();
         problem.StatusCode.ShouldBe(StatusCodes.Status404NotFound);
     }

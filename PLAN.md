@@ -87,8 +87,8 @@ flowchart LR
 
 ### Deliverables
 - [x] Zero infrastructure dependencies inside `Partnership.Domain` *(delivered in `#11`)*
-- [ ] Input validation returning standardized `400 Bad Request` (`ValidationProblemDetails`)
-- [ ] Unit tests covering Domain invariants and Application handlers
+- [x] Input validation returning standardized `400 Bad Request` (`ValidationProblemDetails`) *(delivered in `#12`)*
+- [x] Unit tests covering Domain invariants and Application handlers *(delivered in `#11` & `#12`)*
 
 ---
 

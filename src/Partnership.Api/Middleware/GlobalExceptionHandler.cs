@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using Partnership.Api.Services;
+using Partnership.Application.Common.Exceptions;
 using Partnership.Domain.Common;
 
 namespace Partnership.Api.Middleware;

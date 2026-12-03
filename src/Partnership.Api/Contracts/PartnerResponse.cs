@@ -1,3 +1,4 @@
+using Partnership.Application.Partners;
 using Partnership.Domain.Partners;
 
 namespace Partnership.Api.Contracts;
@@ -21,4 +22,14 @@ public sealed record PartnerResponse(
         partner.Status,
         partner.CreatedAt,
         partner.UpdatedAt);
+
+    public static PartnerResponse FromDto(PartnerDto dto) => new(
+        dto.Id,
+        dto.Name,
+        dto.TaxId,
+        dto.Email,
+        dto.Tier,
+        dto.Status,
+        dto.CreatedAt,
+        dto.UpdatedAt);
 }
