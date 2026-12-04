@@ -163,14 +163,14 @@ test.describe('Partnership Auth & Partner CRUD E2E', () => {
 
     // 4. Create Partner successfully
     await page.getByLabel('Tax ID').fill('12.345.678/0001-99');
-    await page.getByLabel('Tier').selectOption('Gold');
+    await page.getByLabel('Tier', { exact: true }).selectOption('Gold');
     await page.getByRole('button', { name: 'Create Partner' }).click();
     await expect(page.getByText('Acme Logistics Ltd.')).toBeVisible();
     await expect(page.getByText('12345678000199')).toBeVisible();
 
     // 5. Update Partner Tier & Status
     await page.getByRole('button', { name: 'Edit' }).click();
-    await page.getByLabel('Status').selectOption('Active');
+    await page.getByLabel('Status', { exact: true }).selectOption('Active');
     await page.getByRole('button', { name: 'Save Changes' }).click();
     await expect(page.locator('tbody').getByText('Active')).toBeVisible();
 
