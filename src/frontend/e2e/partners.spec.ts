@@ -41,7 +41,7 @@ test.describe('Partnership Auth & Partner CRUD E2E', () => {
       });
     });
 
-    await page.route('**/api/v1/partners**', async (route) => {
+    await page.route(/\/api\/v1\/partners(\/|\?|$)/, async (route) => {
       const req = route.request();
       const authHeader = req.headers()['authorization'];
       if (authHeader !== 'Bearer e2e-mock-jwt-token') {
