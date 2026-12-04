@@ -67,6 +67,7 @@ flowchart TD
     ROOT --> P5["docs/management.md<br/>CI/CD, License Policy & Releases"]
     ROOT --> P6["docs/monitoring.md<br/>OpenTelemetry, Aspire & Health Checks"]
     ROOT --> P7["docs/delivery-process.md<br/>GitLab Kanban (17 Stages), Roles & KPIs"]
+    ROOT --> DS["DESIGN.md<br/>Design System Tokens & UI Governance"]
     ROOT --> ADR["docs/adr/README.md<br/>Architecture Decision Records"]
 ```
 
@@ -79,6 +80,7 @@ flowchart TD
 | [Management & Governance](./docs/management.md) | Public repo hygiene, MIT license enforcement, dependency rules, GitLab CI/CD, promotion gates & versioning | Maintainers |
 | [Monitoring & Observability](./docs/monitoring.md) | OpenTelemetry instrumentation, `.NET Aspire Dashboard`, structured logging, `/health` endpoints & resilience signals | Devs & Operators |
 | [Delivery Process & KPIs](./docs/delivery-process.md) | GitLab Free 17-stage Kanban flow, simulated team roles (`[PO]`→`[Release]`), DoR/DoD, and standalone HTML KPI dashboard | Team, PO & Maintainers |
+| [Design System Specification](./DESIGN.md) | Machine-readable visual tokens (YAML), typography, color semantics, component primitives (`COMPONENTS.md`), and UI guardrails | Frontend Devs & Designers |
 | [Architecture Decision Records](./docs/adr/README.md) | Immutable log of *why* key technical, process, and licensing decisions were made | Reviewers & Architects |
 
 ---
@@ -86,3 +88,4 @@ flowchart TD
 ## 5. Related Documents
 
 - [PLAN.md](./PLAN.md) — Phased implementation roadmap (Phases 0 to 5).
+- [DESIGN.md](./DESIGN.md) — Design System specification (tokens, typography, component contracts & Showcase).

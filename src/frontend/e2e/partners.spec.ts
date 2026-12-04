@@ -178,4 +178,21 @@ test.describe('Partnership Auth & Partner CRUD E2E', () => {
     await page.getByRole('button', { name: 'Sign out' }).last().click();
     await expect(page).toHaveURL(/\/login$/);
   });
+
+  test('renders the /design-system living showcase and switches MockStateService states', async ({ page }) => {
+    await page.goto('/design-system');
+    await expect(page.getByRole('heading', { name: 'Partnership Ledger — Design System' })).toBeVisible();
+
+    const stateSelect = page.getByLabel('Prototype View State');
+    await stateSelect.selectOption('empty');
+    await expect(page.getByText('No partners registered yet')).toBeVisible();
+
+    await stateSelect.selectOption('error');
+    await expect(page.getByText('Unable to load partner ledger')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Open Drawer Preview' }).click();
+    await expect(page.getByRole('dialog', { name: 'Drawer Preview' })).toBeVisible();
+    await page.getByRole('button', { name: 'Done' }).click();
+    await expect(page.getByRole('dialog', { name: 'Drawer Preview' })).toBeHidden();
+  });
 });
