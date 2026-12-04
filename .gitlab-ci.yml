@@ -115,6 +115,28 @@ frontend:build-test:
     - npm test
     - npm run build
 
+frontend:e2e:
+  stage: test
+  image: mcr.microsoft.com/playwright:v1.50.1-noble
+  needs: []
+  extends:
+    - .code-ci-rules
+  cache:
+    key:
+      files:
+        - src/frontend/package-lock.json
+    paths:
+      - src/frontend/.npm/
+  script:
+    - cd src/frontend
+    - npm ci --cache .npm --prefer-offline
+    - npm run e2e
+  artifacts:
+    when: on_failure
+    expire_in: 7 days
+    paths:
+      - src/frontend/playwright-report/
+
 dotnet:compliance:
   stage: compliance
   image: python:3.12-alpine

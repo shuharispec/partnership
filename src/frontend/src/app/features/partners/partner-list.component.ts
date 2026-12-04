@@ -12,6 +12,7 @@ import {
   UpdatePartnerRequest
 } from '../../core/models/partner.models';
 import { PartnerApiService } from '../../core/services/partner-api.service';
+import { AuthService } from '../../core/services/auth.service';
 import { parseApiError } from '../../core/utils/api-error.util';
 import { PartnerFormComponent } from './partner-form.component';
 
@@ -164,13 +165,15 @@ import { PartnerFormComponent } from './partner-form.component';
                       >
                         Edit
                       </button>
-                      <button
-                        type="button"
-                        (click)="deletePartner(partner)"
-                        class="rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100 transition-colors"
-                      >
-                        Delete
-                      </button>
+                      @if (auth.isAdmin()) {
+                        <button
+                          type="button"
+                          (click)="deletePartner(partner)"
+                          class="rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100 transition-colors"
+                        >
+                          Delete
+                        </button>
+                      }
                     </td>
                   </tr>
                 }
@@ -219,6 +222,7 @@ import { PartnerFormComponent } from './partner-form.component';
 })
 export class PartnerListComponent implements OnInit {
   private readonly api = inject(PartnerApiService);
+  protected readonly auth = inject(AuthService);
   protected readonly Math = Math;
 
   readonly tiers = PARTNER_TIERS;

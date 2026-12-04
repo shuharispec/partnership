@@ -109,8 +109,8 @@ flowchart LR
 ### Deliverables
 - [x] JWT authentication protecting Partner API endpoints with unit/integration tests *(delivered in `#14`)*
 - [x] Angular SPA workspace (`src/frontend/`) integrated with `Partnership.Api` *(delivered in `#15`)*
-- [ ] Full Partner CRUD + filtering/pagination + login flow working end-to-end in the browser
-- [ ] `Playwright` E2E smoke suite green locally and in GitLab CI
+- [x] Full Partner CRUD + filtering/pagination + login flow working end-to-end in the browser *(delivered in `#16`)*
+- [x] `Playwright` E2E smoke suite green locally and in GitLab CI *(delivered in `#16`)*
 
 ---
 
