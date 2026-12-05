@@ -15,7 +15,8 @@ import {
   UiEmptyStateComponent,
   UiInputComponent,
   UiSelectComponent,
-  UiStatCardComponent
+  UiStatCardComponent,
+  UiTooltipDirective
 } from '../../shared/ui';
 
 interface ColorSwatch {
@@ -39,7 +40,8 @@ interface ColorSwatch {
     UiEmptyStateComponent,
     UiInputComponent,
     UiSelectComponent,
-    UiStatCardComponent
+    UiStatCardComponent,
+    UiTooltipDirective
   ],
   template: `
     <div class="min-h-screen bg-canvas text-ink">
@@ -210,6 +212,42 @@ interface ColorSwatch {
               <ui-alert tone="success" message="Partner profile saved and audit event queued." />
               <ui-alert tone="warning" message="Partner onboarding is pending Tax ID verification." />
               <ui-alert tone="error" message="Validation failed for Tax ID." code="ERR_VALIDATION" />
+            </div>
+          </ui-card>
+        </section>
+
+        <section aria-label="Tooltip Property" class="space-y-4">
+          <h2 class="text-lg font-semibold tracking-tight text-ink">3. Tooltip Property ([tooltip])</h2>
+          <ui-card>
+            <p class="text-sm text-ink-secondary">
+              Exposed on interactive <code class="font-mono text-xs">ui-*</code> primitives via
+              <code class="font-mono text-xs">hostDirectives</code> (300 ms hover delay, immediate on keyboard focus,
+              <code class="font-mono text-xs">Escape</code> to dismiss).
+            </p>
+            <div class="mt-4 flex flex-wrap items-center gap-4">
+              <ui-button variant="primary" tooltip="Creates a new partner record" tooltipPosition="top">
+                Top Tooltip
+              </ui-button>
+              <ui-button
+                variant="danger"
+                [disabled]="true"
+                tooltip="Only Admins can delete partners"
+                tooltipPosition="bottom"
+              >
+                Disabled Action
+              </ui-button>
+              <ui-badge tone="gold" tooltip="Annual revenue above R$ 1M" tooltipPosition="right">
+                Gold Tier
+              </ui-badge>
+              <span
+                uiTooltip
+                tooltip="Standalone directive usage on inline metadata"
+                tooltipPosition="left"
+                tabindex="0"
+                class="inline-flex items-center rounded-md border border-edge px-2.5 py-1 text-xs font-medium text-ink-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+              >
+                Standalone Span
+              </span>
             </div>
           </ui-card>
         </section>

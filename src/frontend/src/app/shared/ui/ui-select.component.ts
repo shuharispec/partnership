@@ -1,5 +1,6 @@
-import { Component, computed, forwardRef, input, signal } from '@angular/core';
+import { Component, computed, forwardRef, inject, input, signal } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { UiTooltipDirective } from './ui-tooltip.directive';
 
 export interface UiSelectOption {
   label: string;
@@ -11,6 +12,12 @@ let nextSelectId = 0;
 @Component({
   selector: 'ui-select',
   standalone: true,
+  hostDirectives: [
+    {
+      directive: UiTooltipDirective,
+      inputs: ['tooltip', 'tooltipPosition']
+    }
+  ],
   host: {
     '[attr.id]': 'null'
   },
@@ -34,6 +41,7 @@ let nextSelectId = 0;
         [disabled]="isDisabled()"
         [attr.aria-label]="!label() ? ariaLabel() || null : null"
         [attr.aria-invalid]="hasErrors() ? 'true' : null"
+        [attr.aria-describedby]="describedBy()"
         [class]="selectClasses()"
         (change)="onSelectChange($event)"
         (blur)="onBlur()"
@@ -52,6 +60,7 @@ let nextSelectId = 0;
   `
 })
 export class UiSelectComponent implements ControlValueAccessor {
+  private readonly tooltipDir = inject(UiTooltipDirective, { self: true, optional: true });
   private readonly fallbackId = `ui-select-${++nextSelectId}`;
 
   readonly id = input<string | undefined>(undefined);
@@ -66,6 +75,7 @@ export class UiSelectComponent implements ControlValueAccessor {
 
   readonly resolvedId = computed(() => this.id() || this.fallbackId);
   readonly hasErrors = computed(() => this.errors().length > 0);
+  readonly describedBy = computed(() => this.tooltipDir?.ariaDescribedBy() ?? null);
 
   readonly normalizedOptions = computed<UiSelectOption[]>(() =>
     this.options().map((opt) => (typeof opt === 'string' ? { label: opt, value: opt } : opt))
@@ -77,7 +87,7 @@ export class UiSelectComponent implements ControlValueAccessor {
       ? 'border-status-danger focus:border-status-danger focus:ring-status-danger/20'
       : 'border-edge-strong focus:border-brand focus:ring-brand/20';
 
-    return `${margin} block w-full rounded-lg border bg-surface px-3 py-2 text-sm text-ink shadow-sm focus:outline-none focus:ring-2 disabled:opacity-50 disabled:bg-canvas-subtle ${border}`.trim();
+    return `${margin} block w-full rounded-lg border bg-surface px-3 py-2 text-sm text-ink shadow-sm focus:outline-none focus:ring-2 disabled:opacity-50 disabled:bg-canvas-subtle disabled:pointer-events-none ${border}`.trim();
   });
 
   private onChange: (value: string) => void = () => {};

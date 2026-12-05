@@ -1,10 +1,17 @@
 import { Component, computed, input } from '@angular/core';
+import { UiTooltipDirective } from './ui-tooltip.directive';
 
 export type UiStatTone = 'default' | 'active' | 'pending' | 'brand' | 'danger';
 
 @Component({
   selector: 'ui-stat-card',
   standalone: true,
+  hostDirectives: [
+    {
+      directive: UiTooltipDirective,
+      inputs: ['tooltip', 'tooltipPosition']
+    }
+  ],
   template: `
     <div class="rounded-xl bg-surface border border-edge p-4 shadow-sm">
       <p class="text-xs font-semibold uppercase tracking-wider text-ink-muted">{{ label() }}</p>

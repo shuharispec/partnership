@@ -2,7 +2,7 @@
 issue: 21
 title: "Design System Expansion: @angular/cdk Foundation, Tooltip Property, Wave 1 & Wave 2 Primitives"
 needs-prototype: false
-status: Refin
+status: Development
 ---
 
 # Spec #21 — Design System Expansion (Wave 0 → Wave 2)

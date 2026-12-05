@@ -1,11 +1,18 @@
-import { Component, computed, forwardRef, input, signal } from '@angular/core';
+import { Component, computed, forwardRef, inject, input, signal } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { UiTooltipDirective } from './ui-tooltip.directive';
 
 let nextInputId = 0;
 
 @Component({
   selector: 'ui-input',
   standalone: true,
+  hostDirectives: [
+    {
+      directive: UiTooltipDirective,
+      inputs: ['tooltip', 'tooltipPosition']
+    }
+  ],
   host: {
     '[attr.id]': 'null'
   },
@@ -47,6 +54,7 @@ let nextInputId = 0;
   `
 })
 export class UiInputComponent implements ControlValueAccessor {
+  private readonly tooltipDir = inject(UiTooltipDirective, { self: true, optional: true });
   private readonly fallbackId = `ui-input-${++nextInputId}`;
 
   readonly id = input<string | undefined>(undefined);
@@ -71,6 +79,8 @@ export class UiInputComponent implements ControlValueAccessor {
     const ids: string[] = [];
     if (this.hint()) ids.push(this.hintId());
     if (this.hasErrors()) ids.push(this.errorId());
+    const tooltipId = this.tooltipDir?.ariaDescribedBy();
+    if (tooltipId) ids.push(tooltipId);
     return ids.length ? ids.join(' ') : null;
   });
 
@@ -81,7 +91,7 @@ export class UiInputComponent implements ControlValueAccessor {
       ? 'border-status-danger focus:border-status-danger focus:ring-status-danger/20'
       : 'border-edge-strong focus:border-brand focus:ring-brand/20';
 
-    return `${margin} block w-full rounded-lg border bg-surface px-3.5 py-2 text-sm text-ink shadow-sm placeholder:text-ink-muted/70 focus:outline-none focus:ring-2 disabled:opacity-50 disabled:bg-canvas-subtle ${border} ${font}`.trim();
+    return `${margin} block w-full rounded-lg border bg-surface px-3.5 py-2 text-sm text-ink shadow-sm placeholder:text-ink-muted/70 focus:outline-none focus:ring-2 disabled:opacity-50 disabled:bg-canvas-subtle disabled:pointer-events-none ${border} ${font}`.trim();
   });
 
   private onChange: (value: string) => void = () => {};

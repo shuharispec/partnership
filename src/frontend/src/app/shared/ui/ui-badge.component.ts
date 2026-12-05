@@ -1,4 +1,5 @@
 import { Component, computed, input } from '@angular/core';
+import { UiTooltipDirective } from './ui-tooltip.directive';
 
 export type UiBadgeTone =
   | 'active'
@@ -13,6 +14,12 @@ export type UiBadgeTone =
 @Component({
   selector: 'ui-badge',
   standalone: true,
+  hostDirectives: [
+    {
+      directive: UiTooltipDirective,
+      inputs: ['tooltip', 'tooltipPosition']
+    }
+  ],
   template: `
     <span [class]="badgeClasses()">
       <ng-content></ng-content>
