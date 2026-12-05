@@ -2,8 +2,47 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  /* Brand & Chrome (synced from DESIGN.md) */
+  --color-primary: #0f766e;
+  --color-primary-hover: #115e59;
+  --color-primary-soft: #f0fdfa;
+  --color-primary-border: #99f6e4;
+  --color-chrome: #020617;
+  --color-chrome-elevated: #0f172a;
+  --color-chrome-border: #1e293b;
+
+  /* Surfaces & Ink */
+  --color-canvas: #fafaf9;
+  --color-canvas-subtle: #f5f5f4;
+  --color-surface: #ffffff;
+  --color-border: #e7e5e4;
+  --color-border-strong: #d6d3d1;
+  --color-ink: #0f172a;
+  --color-ink-secondary: #475569;
+  --color-ink-muted: #64748b;
+
+  /* Domain Semantics */
+  --color-status-active: #047857;
+  --color-status-active-bg: #ecfdf5;
+  --color-status-pending: #b45309;
+  --color-status-pending-bg: #fffbeb;
+  --color-status-danger: #be123c;
+  --color-status-danger-bg: #fff1f2;
+
+  /* Partner Tiers */
+  --color-tier-gold: #a16207;
+  --color-tier-gold-bg: #fefce8;
+  --color-tier-silver: #334155;
+  --color-tier-silver-bg: #f1f5f9;
+  --color-tier-bronze: #9a3412;
+  --color-tier-bronze-bg: #fff7ed;
+}
+
 @layer base {
   body {
     font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
   }
 }
