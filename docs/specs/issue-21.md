@@ -78,7 +78,7 @@ flowchart LR
 - `ui-checkbox`, `ui-switch` (native semantics restyled, `ControlValueAccessor`).
 - `ui-combobox` (single/multi, debounced `searchChange`, chips with `+N` overflow).
 - `ui-datepicker` (single/range, presets, ISO values, `pt-BR` display, keyboard calendar grid).
-- **Adoption:** Partner list Tier/Status filters may switch to `ui-combobox` multi-select once API supports multiple values (otherwise keep `ui-select`).
+- **Adoption:** Partner list Tier/Status filters stay single-value (`ui-select`) — multi-select filtering was rejected in refinement (no API change). `ui-combobox` is reserved for future screens with search, async, or long option lists.
 
 ### Wave 1c — Data & Navigation
 
@@ -126,5 +126,5 @@ flowchart LR
 
 - **Needs Prototype?** `false` — visual language is fully specified in [DESIGN.md](../../DESIGN.md); each primitive is prototyped directly in `/design-system`.
 - **Resolved:** Export scope — client-side CSV only (see Key Decision 5).
-- **Open Question:** Should the Partner list Tier/Status filters allow selecting **multiple values at once** (e.g. `Gold + Silver`) via `ui-combobox` multi-select? This requires the API to accept repeated query params (`?tier=Gold&tier=Silver`). Until decided, filters stay single-value (`ui-select`).
+- **Resolved:** Partner list Tier/Status filters remain single-value (`ui-select`); no API change for repeated query params.
 - **Next Stage on Approval:** Move #21 to `DevBacklog`, then implement Wave 0 on `feature/21-design-system-expansion`.
