@@ -270,3 +270,24 @@ deploy:prod:
     - docker buildx imagetools create --tag "$API_IMAGE_REPO:prod" --tag "$API_IMAGE_REPO:$CI_COMMIT_TAG" --tag "$API_IMAGE_REPO:latest" "$API_IMAGE_REPO:$API_IMMUTABLE_TAG"
     - docker buildx imagetools create --tag "$WEB_IMAGE_REPO:prod" --tag "$WEB_IMAGE_REPO:$CI_COMMIT_TAG" --tag "$WEB_IMAGE_REPO:latest" "$WEB_IMAGE_REPO:$API_IMMUTABLE_TAG"
     - echo "[Prod] Promoted production release $CI_COMMIT_TAG ($API_IMMUTABLE_TAG) -> :prod, :$CI_COMMIT_TAG & :latest"
+
+pages:
+  stage: deploy-prod
+  image: node:20-alpine
+  needs:
+    - frontend:build-test
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  script:
+    - cd src/frontend
+    - npm ci --prefer-offline --no-audit
+    - npx ng build --configuration production --base-href /partnership/
+    - cd "$CI_PROJECT_DIR"
+    - mkdir -p public
+    - cp -r src/frontend/dist/partnership-frontend/browser/* public/
+    - cp public/index.html public/404.html
+    - if [ -f reports/partnership-kpi.html ]; then cp reports/partnership-kpi.html public/kpi.html; fi
+  artifacts:
+    paths:
+      - public
+    expire_in: 1 day
