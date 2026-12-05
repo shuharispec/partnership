@@ -11,6 +11,9 @@ let nextSelectId = 0;
 @Component({
   selector: 'ui-select',
   standalone: true,
+  host: {
+    '[attr.id]': 'null'
+  },
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,

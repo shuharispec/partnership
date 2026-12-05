@@ -6,6 +6,9 @@ let nextInputId = 0;
 @Component({
   selector: 'ui-input',
   standalone: true,
+  host: {
+    '[attr.id]': 'null'
+  },
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
