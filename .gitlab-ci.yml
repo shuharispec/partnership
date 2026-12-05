@@ -281,7 +281,7 @@ pages:
   script:
     - cd src/frontend
     - npm ci --prefer-offline --no-audit
-    - npx ng build --configuration production --base-href /partnership/
+    - npx ng build --configuration production --base-href /
     - cd "$CI_PROJECT_DIR"
     - mkdir -p public
     - cp -r src/frontend/dist/partnership-frontend/browser/* public/

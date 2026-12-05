@@ -8,7 +8,7 @@
 
 | Artifact | Link | Description |
 | :--- | :--- | :--- |
-| **Live Portal (GitLab Pages)** | [wladimir_l_com.gitlab.io/partnership](https://wladimir_l_com.gitlab.io/partnership/) | Angular 19 SPA & Design System Showcase (`/design-system`) |
+| **Live Portal (GitLab Pages)** | [partnership-997313.gitlab.io](https://partnership-997313.gitlab.io/) | Angular 19 SPA & Design System Showcase (`/design-system`) |
 | **Kanban Board (17 Stages)** | [GitLab Issue Board](https://gitlab.com/wladimir_l_com/partnership/-/boards) | End-to-end delivery flow from `Open` → `Refin` → `Dev` → `QA` → `Prod` |
 | **System Architecture** | [architecture.md](./architecture.md) | Clean Architecture, Tactical DDD, CQRS-lite, and container topology |
 | **Engineering Roadmap** | [PLAN.md](./PLAN.md) | Incremental 5-phase delivery plan |
