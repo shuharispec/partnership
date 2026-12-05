@@ -7,3 +7,4 @@ export { UiEmptyStateComponent } from './ui-empty-state.component';
 export { UiInputComponent } from './ui-input.component';
 export { UiSelectComponent, type UiSelectOption } from './ui-select.component';
 export { UiStatCardComponent, type UiStatTone } from './ui-stat-card.component';
+export { UiTooltipDirective, type UiTooltipPosition } from './ui-tooltip.directive';

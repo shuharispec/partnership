@@ -24,7 +24,7 @@
 
 | Primitive | Selector | File | Status | Primary Use | Legacy Equivalent (`PartnerShipOld`) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Tooltip (property) | `[tooltip]` | `src/app/shared/ui/ui-tooltip.directive.ts` | Wave 0 | Contextual hint exposed as an input on every `ui-*` primitive | Bootstrap Tooltip / Popover |
+| Tooltip (property) | `[tooltip]` | `src/app/shared/ui/ui-tooltip.directive.ts` | Stable | Contextual hint exposed as an input on every `ui-*` primitive | Bootstrap Tooltip / Popover |
 | Button | `ui-button` | `src/app/shared/ui/ui-button.component.ts` | Stable | Primary, secondary, ghost, danger, and dark-chrome actions | `.btn` + Ladda |
 | Input | `ui-input` | `src/app/shared/ui/ui-input.component.ts` | Stable (mask: Wave 2) | Accessible text/email/password/search form control (`ControlValueAccessor`) | `<input>` + jQuery Mask / MoneyMask / TouchSpin |
 | Select | `ui-select` | `src/app/shared/ui/ui-select.component.ts` | Stable | Accessible native dropdown selector (`ControlValueAccessor`) | `<select>` |
@@ -111,7 +111,7 @@
 
 ---
 
-## Component API Reference — Wave 0 (Foundation)
+## Component API Reference — Wave 0 (Foundation — Stable)
 
 ### `[tooltip]` property (`UiTooltipDirective`)
 - **Base:** `@angular/cdk/overlay` (`FlexibleConnectedPositionStrategy` with automatic flip) + `@angular/cdk/a11y` (`AriaDescriber`).
