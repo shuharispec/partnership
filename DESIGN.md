@@ -1,80 +1,84 @@
 ---
-version: 1.0.0
-name: Partnership Ledger
-description: Warm, high-contrast B2B Partner Management & Onboarding Design System built on Angular 19 and Tailwind CSS 3.4 (100% FOSS).
+version: 2.0.0
+name: Partnership Warp (Homer Parity)
+description: AA-tuned Warp Solutions / Homer Admin Design System for Angular 19 and Tailwind CSS 3.4 (100% FOSS), visually aligned with PartnerShipOld.
 colors:
-  primary: "#0F766E"
-  primary-hover: "#115E59"
-  primary-soft: "#F0FDFA"
-  primary-border: "#99F6E4"
-  chrome: "#020617"
-  chrome-elevated: "#0F172A"
-  chrome-border: "#1E293B"
-  canvas: "#FAFAF9"
-  canvas-subtle: "#F5F5F4"
+  primary: "#213946"
+  primary-hover: "#2C4B5C"
+  primary-soft: "#EDF2F5"
+  primary-border: "#B8C7D1"
+  accent: "#FFBB00"
+  accent-orange: "#D94E06"
+  chrome: "#FFFFFF"
+  chrome-elevated: "#F7F9FA"
+  chrome-border: "#EAEAEA"
+  canvas: "#F1F3F6"
+  canvas-subtle: "#F7F9FA"
   surface: "#FFFFFF"
-  border: "#E7E5E4"
-  border-strong: "#D6D3D1"
-  ink: "#0F172A"
-  ink-secondary: "#475569"
-  ink-muted: "#64748B"
-  status-active: "#047857"
-  status-active-bg: "#ECFDF5"
-  status-pending: "#B45309"
-  status-pending-bg: "#FFFBEB"
-  status-danger: "#BE123C"
-  status-danger-bg: "#FFF1F2"
-  tier-gold: "#A16207"
-  tier-gold-bg: "#FEFCE8"
-  tier-silver: "#334155"
-  tier-silver-bg: "#F1F5F9"
+  border: "#EAEAEA"
+  border-strong: "#D1D5DB"
+  ink: "#34495E"
+  ink-secondary: "#4B5563"
+  ink-muted: "#5C636A"
+  status-active: "#2F7D12"
+  status-active-bg: "#EAF7E3"
+  status-info: "#1D6FA5"
+  status-info-bg: "#EBF5FB"
+  status-pending: "#8A5A00"
+  status-pending-bg: "#FFF8E6"
+  status-danger: "#C0392B"
+  status-danger-bg: "#FDECEA"
+  tier-gold: "#8A5A00"
+  tier-gold-bg: "#FFF8E6"
+  tier-silver: "#34495E"
+  tier-silver-bg: "#EDF2F5"
   tier-bronze: "#9A3412"
   tier-bronze-bg: "#FFF7ED"
 typography:
   headline-lg:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Open Sans
     fontSize: 28px
-    fontWeight: 700
+    fontWeight: 300
     lineHeight: 1.2
-    letterSpacing: -0.02em
+    letterSpacing: -0.01em
   headline-md:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Open Sans
     fontSize: 24px
-    fontWeight: 700
+    fontWeight: 400
     lineHeight: 1.25
-    letterSpacing: -0.02em
+    letterSpacing: -0.01em
   headline-sm:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Open Sans
     fontSize: 18px
     fontWeight: 600
     lineHeight: 1.35
-    letterSpacing: -0.01em
+    letterSpacing: 0em
   body-lg:
-    fontFamily: Plus Jakarta Sans
-    fontSize: 16px
-    fontWeight: 400
-    lineHeight: 1.6
-  body-md:
-    fontFamily: Plus Jakarta Sans
-    fontSize: 14px
+    fontFamily: Open Sans
+    fontSize: 15px
     fontWeight: 400
     lineHeight: 1.5
-  body-sm:
-    fontFamily: Plus Jakarta Sans
-    fontSize: 12px
+  body-md:
+    fontFamily: Open Sans
+    fontSize: 13px
     fontWeight: 400
     lineHeight: 1.45
+  body-sm:
+    fontFamily: Open Sans
+    fontSize: 12px
+    fontWeight: 400
+    lineHeight: 1.4
   label-md:
-    fontFamily: Plus Jakarta Sans
-    fontSize: 14px
+    fontFamily: Open Sans
+    fontSize: 13px
     fontWeight: 600
     lineHeight: 1.4
   label-sm:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Open Sans
     fontSize: 12px
     fontWeight: 600
     lineHeight: 1.3
-    letterSpacing: 0.04em
+    letterSpacing: 0.02em
   mono-sm:
     fontFamily: JetBrains Mono
     fontSize: 12px
@@ -82,9 +86,10 @@ typography:
     lineHeight: 1.4
 rounded:
   none: 0px
-  sm: 6px
-  md: 8px
-  lg: 12px
+  xs: 2px
+  sm: 3px
+  md: 4px
+  lg: 5px
   full: 9999px
 spacing:
   xs: 4px
@@ -188,13 +193,13 @@ components:
     padding: 24px
 ---
 
-# Partnership Ledger — Design System Specification
+# Partnership Warp (Homer Parity) — Design System Specification
 
-> **Source of Truth:** This document defines the visual language, design tokens, and UI governance for the **Partnership** Angular SPA (`src/frontend/`). It links directly from [architecture.md](./architecture.md) and is synchronized with [tailwind.config.js](./src/frontend/tailwind.config.js) and [COMPONENTS.md](./src/frontend/COMPONENTS.md).
+> **Source of Truth:** This document defines the visual language, design tokens, and UI governance for the **Partnership** Angular SPA (`src/frontend/`), audited against `PartnerShipOld` in [Spec #23](./docs/specs/issue-23.md). It links directly from [architecture.md](./architecture.md) and is synchronized with [tailwind.config.js](./src/frontend/tailwind.config.js) and [COMPONENTS.md](./src/frontend/COMPONENTS.md).
 
 ## Overview
 
-**Partnership Ledger** is a calm, high-contrast B2B operational workspace designed for partner onboarding, tier governance, and lifecycle auditing. Its visual character pairs a **deep obsidian navigation rail** (`chrome`) with a **warm limestone ledger canvas** (`canvas`) and crisp white data surfaces (`surface`), using **deep teal** (`primary`) strictly for primary actions and active navigation states.
+**Partnership Warp** aligns the Angular 19 + `@angular/cdk` design system with the legacy **Warp Solutions / Homer** interface (`PartnerShipOld`) so the migration is visually and behaviorally imperceptible to end users. It pairs a **light `#FFFFFF` topbar & sidebar** (`chrome`) separated by `#EAEAEA` hairlines and `.color-line` accents with a **cool `#F1F3F6` canvas** (`canvas`), flat `2px`-radius white `hpanel` surfaces (`surface`), and **Warp slate-navy** (`#213946`) + **amber** (`#FFBB00`) accents — all AA-tuned to pass WCAG 2.1 AA contrast.
 
 - **Audience:** B2B operations managers, partner analysts, and reviewers inspecting partner health.
 - **Emotional Tone:** Trustworthy, structured, editorial clarity — never flashy or cluttered.
@@ -203,45 +208,48 @@ components:
 ## Colors
 
 ### Brand & Chrome
-- **Primary (`#0F766E` / `primary`):** Deep Ledger Teal — reserved for primary CTAs (`New Partner`, `Save`), focus rings, and active route indicators. Hover deepens to `#115E59` (`primary-hover`).
-- **Chrome (`#020617` / `chrome`):** Deep Slate-Obsidian for the persistent navigation rail, anchoring workspace orientation without competing with ledger data.
+- **Primary (`#213946` / `primary`):** Warp Slate-Navy — reserved for primary CTAs (`Save`, `New Partner`), focus rings, and active route indicators. Hover shifts to `#2C4B5C` (`primary-hover`).
+- **Accent (`#FFBB00` / `accent`, `#D94E06` / `accent-orange`):** Warp brand highlight colors (`#FFBB00` must always pair with `#213946` dark ink for WCAG AA contrast).
+- **Chrome (`#FFFFFF` / `chrome`):** Light persistent topbar (`62px`) and sidebar (`180px–197px`) bounded by `#EAEAEA` hairlines and topped with a `.color-line` accent bar, matching `PartnerShipOld`.
 
 ### Surfaces & Ink
-- **Canvas (`#FAFAF9` / `canvas`):** Warm limestone page background that reduces glare compared to stark `#FFFFFF`.
-- **Surface (`#FFFFFF` / `surface`):** Elevated containers (KPI cards, data tables, auth cards, drawers) bounded by subtle `1px` warm borders (`#E7E5E4` / `border`).
-- **Ink (`#0F172A` / `ink`):** Primary text and tabular figures; secondary labels use `#475569` (`ink-secondary`) and metadata uses `#64748B` (`ink-muted`).
+- **Canvas (`#F1F3F6` / `canvas`):** Cool Homer workspace background (`#wrapper`) framing white panels.
+- **Surface (`#FFFFFF` / `surface`):** Flat `hpanel` containers (cards, data tables, auth panels, drawers) bounded by `1px` crisp borders (`#EAEAEA` / `border`). Subtle headers/footers use `#F7F9FA` (`canvas-subtle`).
+- **Ink (`#34495E` / `ink`):** Primary headings and tabular figures; secondary labels use `#4B5563` (`ink-secondary`) and metadata uses `#5C636A` (`ink-muted`, AA-tuned from legacy `#9D9FA2`).
 
 ### Domain Semantics (Status & Tier)
-- **Active (`#047857` on `#ECFDF5`):** Operational emerald for active partners and positive confirmations.
-- **Pending (`#B45309` on `#FFFBEB`):** Warm amber for pending onboarding and review warnings.
-- **Suspended / Error (`#BE123C` on `#FFF1F2`):** Crisp crimson for suspended partners, destructive actions, and validation/API errors.
-- **Partner Tiers:** Distinct tinted pills — **Gold** (`#A16207` on `#FEFCE8`), **Silver** (`#334155` on `#F1F5F9`), and **Bronze** (`#9A3412` on `#FFF7ED`).
+- **Active (`#2F7D12` on `#EAF7E3`):** AA-tuned Homer emerald (`#62CB31` hue) for active partners and positive confirmations.
+- **Info (`#1D6FA5` on `#EBF5FB`):** AA-tuned Homer info blue (`#3498DB` hue) for informational actions and accents.
+- **Pending (`#8A5A00` on `#FFF8E6`):** AA-tuned amber for pending onboarding and review warnings.
+- **Suspended / Error (`#C0392B` on `#FDECEA`):** Homer crimson for suspended partners, destructive actions, and validation/API errors.
+- **Partner Tiers:** Distinct tinted pills — **Gold** (`#8A5A00` on `#FFF8E6`), **Silver** (`#34495E` on `#EDF2F5`), and **Bronze** (`#9A3412` on `#FFF7ED`).
 
 ## Typography
 
-- **UI & Headings (`Plus Jakarta Sans`):** Geometric clarity with tight display tracking (`-0.02em`) on page headers (`headline-md` / `headline-lg`).
+- **UI & Headings (`Open Sans`):** Self-hosted FOSS `Open Sans` (300, 400, 600, 700) matching `PartnerShipOld` (`headline-lg` 28px light, `body-md` 13px).
 - **Technical Identifiers (`JetBrains Mono`):** Used exclusively for Tax IDs, correlation IDs, and API/code snippets (`mono-sm`).
 - **Tabular Figures (`tabular-nums`):** Mandatory on all KPI counters, table numbers, and pagination counts to prevent horizontal jitter.
 
 ## Layout
 
-- **Application Shell:** Responsive two-region shell — stacked header/nav on mobile (`< 1024px`) and fixed `256px` (`w-64`) dark sidebar + fluid `<main>` workspace on desktop (`lg:`).
-- **Content Container:** Centered `max-w-7xl` (`1280px`) with `px-4 sm:px-6 lg:px-8 py-8` and `24px` (`space-y-6`) vertical rhythm between bands.
-- **Spacing Scale:** Strictly 4px/8px grid (`4px`, `8px`, `16px`, `24px`, `32px`).
+- **Application Shell:** Homer-aligned shell — fixed `62px` white topbar with `.color-line` accent, collapsible `180px–197px` white sidebar (`#menu`), `#F1F3F6` fluid `<main>` workspace (`#wrapper`), and fixed footer. Stacks cleanly on mobile (`< 1024px`).
+- **Content Container:** Fluid workspace with `20px–24px` padding and `20px–25px` vertical rhythm between `hpanel` bands.
+- **Spacing Scale:** 4px/8px grid (`4px`, `8px`, `16px`, `24px`, `32px`).
 
 ## Elevation & Depth
 
-- **Tonal & Border-First:** Hierarchy relies primarily on contrast between `canvas` (`#FAFAF9`), `surface` (`#FFFFFF`), and `1px solid border` (`#E7E5E4`).
-- **Shadows:** Minimal `shadow-sm` on cards and buttons; `shadow-lg` for floating overlay panels (`ui-combobox`, `ui-datepicker`, `ui-dropdown`, `ui-toast`); `shadow-2xl` reserved exclusively for modal surfaces (`ui-dialog`) and slide-over drawers (`ui-drawer`).
+- **Flat & Border-First:** Hierarchy relies on contrast between `canvas` (`#F1F3F6`), `surface` (`#FFFFFF`), and `1px solid border` (`#EAEAEA`), with `box-shadow: none` on `hpanel` cards.
+- **Shadows:** Floating overlay panels (`ui-combobox`, `ui-datepicker`, `ui-dropdown`, `ui-toast`) and modals (`ui-dialog`) use subtle Homer elevation (`0 0 1px rgba(0,0,0,0.1), 0 2px 4px rgba(0,0,0,0.2)`).
 - **Overlay Layering (z-index):** content `0` → sticky table header `10` → floating panels & tooltips `40` → drawer/dialog backdrop + surface `50` → toasts `60`. All overlays render inside the `@angular/cdk` overlay container, never inline.
 - **No Glassmorphism or Mesh Gradients:** Solid surfaces preserve crispness and fast paint times.
 
 ## Shapes
 
-- **Interactive Controls (`md` = `8px`):** Buttons, inputs, selects, comboboxes, datepicker fields, textareas, toasts, floating panels, and alert banners use `8px` corners for tactile consistency.
-- **Small Indicators (`sm` = `6px`):** Tooltips and checkboxes.
-- **Containers (`lg` = `12px`):** Cards, tables, dialogs, dropzones, and auth panels use `12px` corners.
-- **Badges & Status Pills (`full` = `9999px`):** Status, role, and tier tags, switch tracks, progress bars, and combobox selection chips use full pills with a subtle `1px` border.
+- **Panels (`xs` = `2px`):** `ui-card` (`hpanel`) and `ui-table` containers use crisp `2px` corners.
+- **Interactive Controls (`sm` = `3px`):** Buttons, inputs, selects, comboboxes, datepicker fields, and textareas use `3px` corners matching Bootstrap 3 / Homer.
+- **Popovers & Toasts (`md` = `4px`):** Floating panels, alert banners, toasts, and `.color-line` accents use `4px` corners.
+- **Dialogs (`lg` = `5px`):** Modal surfaces (`ui-dialog`, `.modal-content`) and drawers use `5px` corners.
+- **Badges & Status Pills (`full` = `9999px`):** Status, role, and tier tags, switch tracks, progress bars, and combobox selection chips use full pills.
 
 ## Components
 
