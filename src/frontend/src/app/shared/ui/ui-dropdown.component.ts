@@ -43,7 +43,7 @@ export type UiDropdownAlign = 'start' | 'end';
     <ng-template #menuTpl>
       <div
         cdkMenu
-        class="min-w-[10rem] rounded-xl border border-edge bg-surface py-1 shadow-xl focus:outline-none"
+        class="min-w-[10rem] rounded-popover border border-edge bg-surface py-1 shadow-xl focus:outline-none"
       >
         @for (item of items(); track item.value) {
           @if (item.dividerBefore) {
@@ -53,7 +53,7 @@ export type UiDropdownAlign = 'start' | 'end';
             type="button"
             cdkMenuItem
             [disabled]="item.disabled"
-            class="w-full px-3.5 py-2 text-left text-sm transition-colors hover:bg-canvas-subtle focus-visible:outline-none focus-visible:bg-brand-soft disabled:opacity-40 disabled:cursor-not-allowed"
+            class="w-full px-3.5 py-2 text-left text-[13px] transition-colors hover:bg-canvas-subtle focus-visible:outline-none focus-visible:bg-brand-soft disabled:opacity-40 disabled:cursor-not-allowed"
             [class.text-status-danger]="item.tone === 'danger'"
             [class.text-ink]="item.tone !== 'danger'"
             (cdkMenuItemTriggered)="itemSelected.emit(item.value)"
@@ -84,7 +84,7 @@ export class UiDropdownComponent {
 
   readonly triggerClasses = computed(() => {
     const base =
-      'inline-flex items-center justify-center rounded-lg border border-edge-strong bg-surface text-sm font-medium text-ink shadow-sm hover:bg-canvas-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40';
+      'inline-flex items-center justify-center rounded-control border border-edge-strong bg-surface text-[13px] font-medium text-ink hover:bg-canvas-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40';
     return this.triggerVariant() === 'icon' ? `${base} h-8 w-8` : `${base} gap-1.5 px-3 py-1.5`;
   });
 }

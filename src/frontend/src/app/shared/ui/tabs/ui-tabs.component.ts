@@ -99,22 +99,22 @@ export class UiTabsComponent {
 
   readonly tablistClasses = computed(() =>
     this.variant() === 'pill'
-      ? 'inline-flex flex-wrap items-center gap-1 rounded-xl bg-canvas-subtle p-1'
+      ? 'inline-flex flex-wrap items-center gap-1 rounded-popover bg-canvas-subtle p-1'
       : 'flex flex-wrap items-center gap-4 border-b border-edge'
   );
 
   tabClasses(index: number, disabled: boolean): string {
     const active = this.selectedIndex() === index;
     const base =
-      'inline-flex items-center text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:opacity-40 disabled:cursor-not-allowed';
+      'inline-flex items-center text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:opacity-40 disabled:cursor-not-allowed';
 
     if (this.variant() === 'pill') {
       const state = active
-        ? 'bg-surface text-ink shadow-sm'
+        ? 'bg-surface text-ink'
         : disabled
           ? 'text-ink-muted'
           : 'text-ink-secondary hover:text-ink';
-      return `${base} rounded-lg px-3 py-1.5 ${state}`;
+      return `${base} rounded-control px-3 py-1.5 ${state}`;
     }
 
     const state = active

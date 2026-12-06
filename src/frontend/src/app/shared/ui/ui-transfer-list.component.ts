@@ -23,8 +23,8 @@ export interface UiTransferOption<T = string> {
   ],
   template: `
     <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-3 items-stretch">
-      <section class="rounded-xl border border-edge bg-surface flex flex-col overflow-hidden">
-        <header class="px-3.5 py-2.5 border-b border-edge bg-canvas/60 flex items-center justify-between">
+      <section class="rounded-hpanel border border-edge bg-surface flex flex-col overflow-hidden">
+        <header class="px-3.5 py-2.5 border-b border-edge bg-canvas-subtle flex items-center justify-between">
           <span class="text-xs font-semibold uppercase tracking-wider text-ink-muted">
             {{ availableLabel() }}
           </span>
@@ -58,7 +58,7 @@ export interface UiTransferOption<T = string> {
             @for (opt of availableItems(); track opt.value) {
               <li
                 [cdkOption]="opt.value"
-                class="cursor-pointer rounded-lg px-2.5 py-1.5 text-sm text-ink transition-colors hover:bg-canvas-subtle aria-selected:bg-brand-soft aria-selected:text-brand aria-selected:font-medium"
+                class="cursor-pointer rounded-control px-2.5 py-1.5 text-[13px] text-ink transition-colors hover:bg-canvas-subtle aria-selected:bg-brand-soft aria-selected:text-brand aria-selected:font-medium"
               >
                 {{ opt.label }}
               </li>
@@ -106,8 +106,8 @@ export interface UiTransferOption<T = string> {
         </ui-button>
       </div>
 
-      <section class="rounded-xl border border-edge bg-surface flex flex-col overflow-hidden">
-        <header class="px-3.5 py-2.5 border-b border-edge bg-canvas/60 flex items-center justify-between">
+      <section class="rounded-hpanel border border-edge bg-surface flex flex-col overflow-hidden">
+        <header class="px-3.5 py-2.5 border-b border-edge bg-canvas-subtle flex items-center justify-between">
           <span class="text-xs font-semibold uppercase tracking-wider text-ink-muted">
             {{ assignedLabel() }}
           </span>
