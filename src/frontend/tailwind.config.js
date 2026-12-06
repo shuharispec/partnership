@@ -4,8 +4,14 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['"Open Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace']
+      },
+      borderRadius: {
+        hpanel: '2px',
+        control: '3px',
+        popover: '4px',
+        modal: '5px'
       },
       colors: {
         brand: {
@@ -13,6 +19,10 @@ module.exports = {
           hover: 'var(--color-primary-hover)',
           soft: 'var(--color-primary-soft)',
           border: 'var(--color-primary-border)'
+        },
+        accent: {
+          DEFAULT: 'var(--color-accent)',
+          orange: 'var(--color-accent-orange)'
         },
         chrome: {
           DEFAULT: 'var(--color-chrome)',
@@ -36,6 +46,8 @@ module.exports = {
         status: {
           active: 'var(--color-status-active)',
           'active-bg': 'var(--color-status-active-bg)',
+          info: 'var(--color-status-info)',
+          'info-bg': 'var(--color-status-info-bg)',
           pending: 'var(--color-status-pending)',
           'pending-bg': 'var(--color-status-pending-bg)',
           danger: 'var(--color-status-danger)',
