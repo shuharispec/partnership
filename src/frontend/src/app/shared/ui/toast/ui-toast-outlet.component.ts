@@ -6,7 +6,7 @@ import { UiToastItem, UiToastService, UiToastTone } from './ui-toast.service';
   standalone: true,
   template: `
     <div
-      class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"
+      class="fixed top-[72px] left-4 right-4 sm:left-auto sm:right-5 sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"
     >
       @for (toast of toastService.toasts(); track toast.id) {
         <div
@@ -51,12 +51,12 @@ export class UiToastOutletComponent {
 
   toastClasses(tone: UiToastTone): string {
     const base =
-      'pointer-events-auto flex items-start gap-3 rounded-xl border px-4 py-3 shadow-lg transition-all';
+      'pointer-events-auto flex items-start gap-3 rounded-popover border border-l-4 px-4 py-3 shadow-lg transition-all';
     const tones: Record<UiToastTone, string> = {
-      success: 'bg-status-active-bg text-status-active border-emerald-200',
-      info: 'bg-brand-soft text-brand border-brand-border',
-      warning: 'bg-status-pending-bg text-status-pending border-amber-200',
-      error: 'bg-status-danger-bg text-status-danger border-rose-200'
+      success: 'bg-surface text-ink border-edge border-l-status-active',
+      info: 'bg-surface text-ink border-edge border-l-status-info',
+      warning: 'bg-surface text-ink border-edge border-l-accent',
+      error: 'bg-surface text-ink border-edge border-l-status-danger'
     };
     return `${base} ${tones[tone]}`;
   }

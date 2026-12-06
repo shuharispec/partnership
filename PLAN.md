@@ -128,7 +128,7 @@ flowchart LR
 ### Deliverables
 - [x] **Wave A:** `PartnerShipOld` visual/behavioral audit completed and `DESIGN.md` updated with Homer-aligned tokens *(delivered in `#23`)*
 - [x] **Wave B:** App shell (sidebar, topbar, `.color-line`, footer, page header) and `ui-card` (`hpanel`) parity delivered *(delivered in `#24`)*
-- [ ] **Wave C:** Core `ui-*` primitives (`ui-table`, `ui-button`, `ui-input`, `ui-select`, `ui-combobox`, `ui-checkbox`, `ui-switch`, `ui-dialog`, `UiToastService`) aligned in `/design-system`
+- [x] **Wave C:** Core `ui-*` primitives (`ui-table`, `ui-button`, `ui-input`, `ui-select`, `ui-combobox`, `ui-checkbox`, `ui-switch`, `ui-dialog`, `UiToastService`) aligned in `/design-system` *(delivered in `#25`)*
 - [ ] **Wave D:** Secondary `ui-*` primitives aligned and side-by-side screen parity verified with green `vitest` + `Playwright` E2E
 
 ---

@@ -14,18 +14,19 @@ let nextDialogId = 0;
   },
   template: `
     <div
-      class="w-full rounded-xl bg-surface border border-edge shadow-2xl overflow-hidden"
+      class="w-full rounded-modal bg-surface border border-edge shadow-2xl overflow-hidden"
       [class]="sizeClass()"
       role="dialog"
       aria-modal="true"
       [attr.aria-labelledby]="titleId"
       [attr.aria-describedby]="description() ? descId : null"
     >
-      <header class="px-6 py-4 border-b border-edge flex items-start justify-between gap-4">
+      <div class="color-line"></div>
+      <header class="px-6 py-4 bg-canvas-subtle border-b border-edge flex items-start justify-between gap-4">
         <div class="min-w-0">
-          <h2 [id]="titleId" class="text-base font-semibold text-ink">{{ title() }}</h2>
+          <h2 [id]="titleId" class="text-lg font-normal text-ink">{{ title() }}</h2>
           @if (description()) {
-            <p [id]="descId" class="mt-1 text-sm text-ink-muted">{{ description() }}</p>
+            <p [id]="descId" class="mt-1 text-xs text-ink-muted">{{ description() }}</p>
           }
         </div>
         @if (dismissible()) {
@@ -44,7 +45,7 @@ let nextDialogId = 0;
         <ng-content></ng-content>
       </div>
 
-      <footer class="px-6 py-3.5 border-t border-edge bg-canvas/60 flex items-center justify-end gap-2">
+      <footer class="px-6 py-3.5 border-t border-edge bg-canvas-subtle flex items-center justify-end gap-2">
         <ng-content select="[uiDialogFooter]"></ng-content>
       </footer>
     </div>
