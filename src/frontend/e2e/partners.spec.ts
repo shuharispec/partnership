@@ -181,7 +181,7 @@ test.describe('Partnership Auth & Partner CRUD E2E', () => {
 
   test('renders the /design-system living showcase and switches MockStateService states', async ({ page }) => {
     await page.goto('/design-system');
-    await expect(page.getByRole('heading', { name: 'Partnership Ledger — Design System' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Partnership Warp — Design System' })).toBeVisible();
 
     const stateSelect = page.getByLabel('Prototype View State');
     await stateSelect.selectOption('empty');
