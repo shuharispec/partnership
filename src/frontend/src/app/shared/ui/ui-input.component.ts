@@ -1,5 +1,6 @@
 import { Component, computed, forwardRef, inject, input, signal } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { UiInputMask, applyInputMask } from '../utils/masks';
 import { UiTooltipDirective } from './ui-tooltip.directive';
 
 let nextInputId = 0;
@@ -32,10 +33,13 @@ let nextInputId = 0;
       }
       <input
         [id]="resolvedId()"
-        [type]="type()"
+        [type]="mask() ? 'text' : type()"
         [value]="value()"
         [disabled]="isDisabled()"
         [placeholder]="placeholder()"
+        [attr.min]="type() === 'number' ? min() ?? null : null"
+        [attr.max]="type() === 'number' ? max() ?? null : null"
+        [attr.step]="type() === 'number' ? step() ?? null : null"
         [attr.autocomplete]="autocomplete() || null"
         [attr.aria-label]="!label() ? ariaLabel() || placeholder() || null : null"
         [attr.aria-invalid]="hasErrors() ? 'true' : null"
@@ -59,7 +63,11 @@ export class UiInputComponent implements ControlValueAccessor {
 
   readonly id = input<string | undefined>(undefined);
   readonly label = input<string | undefined>(undefined);
-  readonly type = input<'text' | 'email' | 'password' | 'search'>('text');
+  readonly type = input<'text' | 'email' | 'password' | 'search' | 'number'>('text');
+  readonly min = input<number | undefined>(undefined);
+  readonly max = input<number | undefined>(undefined);
+  readonly step = input<number | undefined>(undefined);
+  readonly mask = input<UiInputMask | null>(null);
   readonly placeholder = input('');
   readonly autocomplete = input<string | undefined>(undefined);
   readonly hint = input<string | undefined>(undefined);
@@ -94,14 +102,19 @@ export class UiInputComponent implements ControlValueAccessor {
     return `${margin} block w-full rounded-lg border bg-surface px-3.5 py-2 text-sm text-ink shadow-sm placeholder:text-ink-muted/70 focus:outline-none focus:ring-2 disabled:opacity-50 disabled:bg-canvas-subtle disabled:pointer-events-none ${border} ${font}`.trim();
   });
 
-  private onChange: (value: string) => void = () => {};
+  private onChange: (value: string | number) => void = () => {};
   private onTouched: () => void = () => {};
 
-  writeValue(value: string | null | undefined): void {
-    this.value.set(value ?? '');
+  writeValue(value: string | number | null | undefined): void {
+    const activeMask = this.mask();
+    if (activeMask) {
+      this.value.set(applyInputMask(activeMask, value).display);
+      return;
+    }
+    this.value.set(value === null || value === undefined ? '' : String(value));
   }
 
-  registerOnChange(fn: (value: string) => void): void {
+  registerOnChange(fn: (value: string | number) => void): void {
     this.onChange = fn;
   }
 
@@ -114,9 +127,18 @@ export class UiInputComponent implements ControlValueAccessor {
   }
 
   onInput(event: Event): void {
-    const next = (event.target as HTMLInputElement).value;
-    this.value.set(next);
-    this.onChange(next);
+    const inputEl = event.target as HTMLInputElement;
+    const raw = inputEl.value;
+    const activeMask = this.mask();
+    if (activeMask) {
+      const masked = applyInputMask(activeMask, raw);
+      this.value.set(masked.display);
+      inputEl.value = masked.display;
+      this.onChange(masked.rawValue);
+      return;
+    }
+    this.value.set(raw);
+    this.onChange(this.type() === 'number' && raw !== '' ? Number(raw) : raw);
   }
 
   onBlur(): void {

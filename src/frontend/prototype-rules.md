@@ -23,7 +23,7 @@
 
 ## 3. Component & Naming Conventions
 
-- **Selector Prefix:** `ui-` for Design System primitives (`ui-button`, `ui-input`, `ui-select`, `ui-badge`, `ui-card`, `ui-stat-card`, `ui-alert`, `ui-empty-state`, `ui-drawer`); `app-` for feature screens.
+- **Selector Prefix:** `ui-` for Design System primitives (`[tooltip]`, `ui-button`, `ui-input`, `ui-select`, `ui-badge`, `ui-card`, `ui-stat-card`, `ui-alert`, `ui-empty-state`, `ui-drawer`, `ui-table`, `ui-dialog`, `ui-toast-outlet`, `ui-checkbox`, `ui-switch`, `ui-combobox`, `ui-datepicker`, `ui-breadcrumb`, `ui-textarea`, `ui-radio-group`, `ui-tabs`, `ui-tab`, `ui-dropdown`, `ui-progress`, `ui-file-upload`, `ui-transfer-list`); `app-` for feature screens.
 - **Planned Primitives:** Wave 0–2 primitives (`[tooltip]`, `ui-table`, `ui-dialog`, `ui-combobox`, `ui-datepicker`, etc.) are listed with status in `COMPONENTS.md`; do not consume them in feature screens until marked **Stable**.
 - **Tooltip Property:** Contextual hints use the `tooltip` / `tooltipPosition` inputs of the `ui-*` primitive itself (never wrapper elements or native `title`).
 - **Anti-Raw-HTML Rule:** Always use `ui-*` primitives from `src/app/shared/ui/` instead of duplicating raw `<button>`, `<input>`, `<select>`, or alert `<div>` styles.

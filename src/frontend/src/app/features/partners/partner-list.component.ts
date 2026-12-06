@@ -14,15 +14,22 @@ import { AuthService } from '../../core/services/auth.service';
 import { PartnerApiService } from '../../core/services/partner-api.service';
 import { parseApiError } from '../../core/utils/api-error.util';
 import {
-  UiAlertComponent,
   UiBadgeComponent,
   UiBadgeTone,
+  UiBreadcrumbComponent,
   UiButtonComponent,
   UiCardComponent,
-  UiEmptyStateComponent,
+  UiCellDirective,
+  UiColumnDirective,
+  UiConfirmService,
+  UiDropdownComponent,
+  UiDropdownItem,
   UiInputComponent,
   UiSelectComponent,
-  UiStatCardComponent
+  UiStatCardComponent,
+  UiTableComponent,
+  UiTablePageEvent,
+  UiToastService
 } from '../../shared/ui';
 import { PartnerFormComponent } from './partner-form.component';
 
@@ -32,20 +39,24 @@ import { PartnerFormComponent } from './partner-form.component';
   imports: [
     FormsModule,
     PartnerFormComponent,
-    UiAlertComponent,
     UiBadgeComponent,
+    UiBreadcrumbComponent,
     UiButtonComponent,
     UiCardComponent,
-    UiEmptyStateComponent,
+    UiCellDirective,
+    UiColumnDirective,
+    UiDropdownComponent,
     UiInputComponent,
     UiSelectComponent,
-    UiStatCardComponent
+    UiStatCardComponent,
+    UiTableComponent
   ],
   template: `
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 class="text-2xl font-bold tracking-tight text-ink">Partner Directory</h1>
+          <ui-breadcrumb [items]="[{ label: 'Directory', link: '/partners' }, { label: 'Partners' }]" />
+          <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Partner Directory</h1>
           <p class="text-sm text-ink-muted mt-1">
             Manage B2B onboarding, tier progression, and partner lifecycle status.
           </p>
@@ -103,96 +114,64 @@ import { PartnerFormComponent } from './partner-form.component';
           }
         </div>
 
-        @if (bannerError()) {
-          <div class="mx-4 mt-4">
-            <ui-alert
-              tone="error"
-              [message]="bannerError()!.message"
-              actionLabel="Retry"
-              (actionClicked)="loadPartners()"
-            />
-          </div>
-        }
-
-        @if (loading()) {
-          <div class="p-10 text-center text-sm text-ink-muted">Loading partners…</div>
-        } @else if (partners().length === 0) {
-          <ui-empty-state
-            title="No partners found"
-            description="Adjust your filters or onboard your first partner."
-          />
-        } @else {
-          <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-edge text-left text-sm">
-              <thead class="bg-canvas text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                <tr>
-                  <th class="px-5 py-3.5">Partner</th>
-                  <th class="px-5 py-3.5">Tax ID</th>
-                  <th class="px-5 py-3.5">Tier</th>
-                  <th class="px-5 py-3.5">Status</th>
-                  <th class="px-5 py-3.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-canvas-subtle bg-surface">
-                @for (partner of partners(); track partner.id) {
-                  <tr class="hover:bg-canvas/80 transition-colors">
-                    <td class="px-5 py-3.5">
-                      <p class="font-semibold text-ink">{{ partner.name }}</p>
-                      <p class="text-xs text-ink-muted">{{ partner.email }}</p>
-                    </td>
-                    <td class="px-5 py-3.5 font-mono text-xs tabular-nums text-ink-secondary">
-                      {{ partner.taxId }}
-                    </td>
-                    <td class="px-5 py-3.5">
-                      <ui-badge [tone]="tierBadgeTone(partner.tier)">
-                        {{ partner.tier }}
-                      </ui-badge>
-                    </td>
-                    <td class="px-5 py-3.5">
-                      <ui-badge [tone]="statusBadgeTone(partner.status)">
-                        {{ partner.status }}
-                      </ui-badge>
-                    </td>
-                    <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-2">
-                      <ui-button variant="secondary" size="sm" (clicked)="openEditDrawer(partner)">
-                        Edit
-                      </ui-button>
-                      @if (auth.isAdmin()) {
-                        <ui-button variant="danger" size="sm" (clicked)="deletePartner(partner)">
-                          Delete
-                        </ui-button>
-                      }
-                    </td>
-                  </tr>
+        <ui-table
+          [data]="partners()"
+          trackBy="id"
+          [loading]="loading()"
+          [error]="bannerError()?.message ?? null"
+          emptyTitle="No partners found"
+          emptyDescription="Adjust your filters or onboard your first partner."
+          [page]="page()"
+          [pageSize]="pageSize"
+          [totalCount]="totalCount()"
+          exportFileName="partners-ledger.csv"
+          (pageChange)="onPageChange($event)"
+          (retryClicked)="loadPartners()"
+        >
+          <ui-column key="name" header="Partner">
+            <ng-template uiCell let-partner>
+              <p class="font-semibold text-ink">{{ partner.name }}</p>
+              <p class="text-xs text-ink-muted">{{ partner.email }}</p>
+            </ng-template>
+          </ui-column>
+          <ui-column key="taxId" header="Tax ID" [numeric]="true" align="start">
+            <ng-template uiCell let-partner>
+              <span class="font-mono text-xs tabular-nums text-ink-secondary">{{ partner.taxId }}</span>
+            </ng-template>
+          </ui-column>
+          <ui-column key="tier" header="Tier">
+            <ng-template uiCell let-partner>
+              <ui-badge [tone]="tierBadgeTone(partner.tier)">{{ partner.tier }}</ui-badge>
+            </ng-template>
+          </ui-column>
+          <ui-column key="status" header="Status">
+            <ng-template uiCell let-partner>
+              <ui-badge [tone]="statusBadgeTone(partner.status)">{{ partner.status }}</ui-badge>
+            </ng-template>
+          </ui-column>
+          <ui-column key="actions" header="Actions" align="end">
+            <ng-template uiCell let-partner>
+              <div class="hidden sm:inline-flex items-center justify-end whitespace-nowrap gap-2">
+                <ui-button variant="secondary" size="sm" (clicked)="openEditDrawer(partner)">
+                  Edit
+                </ui-button>
+                @if (auth.isAdmin()) {
+                  <ui-button variant="danger" size="sm" (clicked)="deletePartner(partner)">
+                    Delete
+                  </ui-button>
                 }
-              </tbody>
-            </table>
-          </div>
-
-          <footer class="px-5 py-3.5 border-t border-edge bg-canvas/50 rounded-b-xl flex items-center justify-between text-xs text-ink-secondary">
-            <span class="tabular-nums">
-              Page {{ page() }} of {{ Math.max(totalPages(), 1) }} ({{ totalCount() }} total)
-            </span>
-            <div class="flex items-center gap-2">
-              <ui-button
-                variant="secondary"
-                size="sm"
-                [disabled]="page() <= 1"
-                (clicked)="goToPage(page() - 1)"
-              >
-                Previous
-              </ui-button>
-              <ui-button
-                variant="secondary"
-                size="sm"
-                [disabled]="page() >= totalPages()"
-                (clicked)="goToPage(page() + 1)"
-              >
-                Next
-              </ui-button>
-            </div>
-          </footer>
-        }
+              </div>
+              <div class="sm:hidden flex justify-end">
+                <ui-dropdown
+                  triggerVariant="icon"
+                  ariaLabel="Partner actions"
+                  [items]="rowActionItems()"
+                  (itemSelected)="onRowAction($event, partner)"
+                />
+              </div>
+            </ng-template>
+          </ui-column>
+        </ui-table>
       </ui-card>
     </div>
 
@@ -210,6 +189,8 @@ import { PartnerFormComponent } from './partner-form.component';
 })
 export class PartnerListComponent implements OnInit {
   private readonly api = inject(PartnerApiService);
+  private readonly confirm = inject(UiConfirmService);
+  private readonly toast = inject(UiToastService);
   protected readonly auth = inject(AuthService);
   protected readonly Math = Math;
 
@@ -294,6 +275,10 @@ export class PartnerListComponent implements OnInit {
     this.loadPartners();
   }
 
+  onPageChange(event: UiTablePageEvent): void {
+    this.goToPage(event.page);
+  }
+
   goToPage(nextPage: number): void {
     if (nextPage < 1 || nextPage > this.totalPages()) {
       return;
@@ -354,12 +339,46 @@ export class PartnerListComponent implements OnInit {
     });
   }
 
-  deletePartner(partner: Partner): void {
+  async deletePartner(partner: Partner): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: 'Delete partner?',
+      message: `This will permanently remove ${partner.name} (${partner.taxId}).`,
+      confirmLabel: 'Delete',
+      cancelLabel: 'Cancel',
+      tone: 'danger'
+    });
+    if (!confirmed) {
+      return;
+    }
+
     this.bannerError.set(null);
     this.api.delete(partner.id).subscribe({
-      next: () => this.loadPartners(),
-      error: (err) => this.bannerError.set(parseApiError(err))
+      next: () => {
+        this.toast.success(`Partner "${partner.name}" deleted.`);
+        this.loadPartners();
+      },
+      error: (err) => {
+        const parsed = parseApiError(err);
+        this.bannerError.set(parsed);
+        this.toast.error(parsed.message, { title: 'Delete failed' });
+      }
     });
+  }
+
+  rowActionItems(): readonly UiDropdownItem[] {
+    const items: UiDropdownItem[] = [{ label: 'Edit', value: 'edit' }];
+    if (this.auth.isAdmin()) {
+      items.push({ label: 'Delete', value: 'delete', tone: 'danger', dividerBefore: true });
+    }
+    return items;
+  }
+
+  onRowAction(action: string, partner: Partner): void {
+    if (action === 'edit') {
+      this.openEditDrawer(partner);
+    } else if (action === 'delete') {
+      void this.deletePartner(partner);
+    }
   }
 
   tierBadgeTone(tier: PartnerTier): UiBadgeTone {

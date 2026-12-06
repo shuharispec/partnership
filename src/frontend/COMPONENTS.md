@@ -26,7 +26,7 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Tooltip (property) | `[tooltip]` | `src/app/shared/ui/ui-tooltip.directive.ts` | Stable | Contextual hint exposed as an input on every `ui-*` primitive | Bootstrap Tooltip / Popover |
 | Button | `ui-button` | `src/app/shared/ui/ui-button.component.ts` | Stable | Primary, secondary, ghost, danger, and dark-chrome actions | `.btn` + Ladda |
-| Input | `ui-input` | `src/app/shared/ui/ui-input.component.ts` | Stable (mask: Wave 2) | Accessible text/email/password/search form control (`ControlValueAccessor`) | `<input>` + jQuery Mask / MoneyMask / TouchSpin |
+| Input | `ui-input` | `src/app/shared/ui/ui-input.component.ts` | Stable | Accessible text/email/password/search/number/masked control (`ControlValueAccessor`) | `<input>` + jQuery Mask / MoneyMask / TouchSpin |
 | Select | `ui-select` | `src/app/shared/ui/ui-select.component.ts` | Stable | Accessible native dropdown selector (`ControlValueAccessor`) | `<select>` |
 | Badge | `ui-badge` | `src/app/shared/ui/ui-badge.component.ts` | Stable | Partner Status, Tier, and Role semantic pills | `.label-*` / `.badge` |
 | Card | `ui-card` | `src/app/shared/ui/ui-card.component.ts` | Stable | Elevated white surface container with warm border | `hpanel` |
@@ -34,21 +34,21 @@
 | Alert | `ui-alert` | `src/app/shared/ui/ui-alert.component.ts` | Stable | `role="alert"` status banner with optional error code & retry action | `.alert-*` |
 | Empty State | `ui-empty-state` | `src/app/shared/ui/ui-empty-state.component.ts` | Stable | Structured zero-data / empty search placeholder with optional CTA | — |
 | Drawer | `ui-drawer` | `src/app/shared/ui/ui-drawer.component.ts` | Stable | Accessible slide-over dialog with Escape-key dismissal | Bootstrap Modal (forms) |
-| Table | `ui-table` | `src/app/shared/ui/table/ui-table.component.ts` | Wave 1 | Sortable, paginated data grid with loading/empty/error states, row selection, and CSV export | DataTables + Buttons |
-| Dialog / Confirm | `ui-dialog`, `UiConfirmService` | `src/app/shared/ui/dialog/` | Wave 1 | Modal dialogs and destructive-action confirmations | SweetAlert + Bootstrap Modal |
-| Toast | `UiToastService` + `ui-toast-outlet` | `src/app/shared/ui/toast/` | Wave 1 | Non-blocking success/info/warning/error notifications | Toastr |
-| Checkbox | `ui-checkbox` | `src/app/shared/ui/ui-checkbox.component.ts` | Wave 1 | Boolean / indeterminate selection (`ControlValueAccessor`) | iCheck |
-| Switch | `ui-switch` | `src/app/shared/ui/ui-switch.component.ts` | Wave 1 | Immediate on/off setting toggle (`ControlValueAccessor`) | Switchery |
-| Combobox | `ui-combobox` | `src/app/shared/ui/combobox/ui-combobox.component.ts` | Wave 1 | Searchable single/multi-select with async options (`ControlValueAccessor`) | Select2 |
-| Datepicker | `ui-datepicker` | `src/app/shared/ui/datepicker/ui-datepicker.component.ts` | Wave 1 | Single date or date-range picker with ISO values (`ControlValueAccessor`) | bootstrap-datepicker |
-| Breadcrumb | `ui-breadcrumb` | `src/app/shared/ui/ui-breadcrumb.component.ts` | Wave 1 | Hierarchical page location with `RouterLink` | `.breadcrumb` |
-| Textarea | `ui-textarea` | `src/app/shared/ui/ui-textarea.component.ts` | Wave 2 | Multi-line text with auto-resize and character counter (`ControlValueAccessor`) | `<textarea>` |
-| Radio Group | `ui-radio-group` | `src/app/shared/ui/ui-radio-group.component.ts` | Wave 2 | Mutually exclusive options with roving focus (`ControlValueAccessor`) | `type="radio"` |
-| Tabs | `ui-tabs`, `ui-tab` | `src/app/shared/ui/tabs/` | Wave 2 | In-page section switching with keyboard navigation | `nav-tabs` |
-| Dropdown Menu | `ui-dropdown` | `src/app/shared/ui/ui-dropdown.component.ts` | Wave 2 | Row/page action menu (kebab or button trigger) | `dropdown-menu` |
-| Progress | `ui-progress` | `src/app/shared/ui/ui-progress.component.ts` | Wave 2 | Determinate / indeterminate progress bar | `progress-bar` |
-| File Upload | `ui-file-upload` | `src/app/shared/ui/ui-file-upload.component.ts` | Wave 2 | Drag-and-drop file selection with type/size validation and per-file progress | Dropzone / jQuery-File-Upload |
-| Transfer List | `ui-transfer-list` | `src/app/shared/ui/ui-transfer-list.component.ts` | Wave 2 | Dual-list "Available ↔ Assigned" selection (`ControlValueAccessor`) | `*Disponivel` / `*Atribuida` partials |
+| Table | `ui-table` | `src/app/shared/ui/table/ui-table.component.ts` | Stable | Sortable, paginated data grid with loading/empty/error states, row selection, and CSV export | DataTables + Buttons |
+| Dialog / Confirm | `ui-dialog`, `UiConfirmService` | `src/app/shared/ui/dialog/` | Stable | Modal dialogs and destructive-action confirmations | SweetAlert + Bootstrap Modal |
+| Toast | `UiToastService` + `ui-toast-outlet` | `src/app/shared/ui/toast/` | Stable | Non-blocking success/info/warning/error notifications | Toastr |
+| Checkbox | `ui-checkbox` | `src/app/shared/ui/ui-checkbox.component.ts` | Stable | Boolean / indeterminate selection (`ControlValueAccessor`) | iCheck |
+| Switch | `ui-switch` | `src/app/shared/ui/ui-switch.component.ts` | Stable | Immediate on/off setting toggle (`ControlValueAccessor`) | Switchery |
+| Combobox | `ui-combobox` | `src/app/shared/ui/combobox/ui-combobox.component.ts` | Stable | Searchable single/multi-select with async options (`ControlValueAccessor`) | Select2 |
+| Datepicker | `ui-datepicker` | `src/app/shared/ui/datepicker/ui-datepicker.component.ts` | Stable | Single date or date-range picker with ISO values (`ControlValueAccessor`) | bootstrap-datepicker |
+| Breadcrumb | `ui-breadcrumb` | `src/app/shared/ui/ui-breadcrumb.component.ts` | Stable | Hierarchical page location with `RouterLink` | `.breadcrumb` |
+| Textarea | `ui-textarea` | `src/app/shared/ui/ui-textarea.component.ts` | Stable | Multi-line text with auto-resize and character counter (`ControlValueAccessor`) | `<textarea>` |
+| Radio Group | `ui-radio-group` | `src/app/shared/ui/ui-radio-group.component.ts` | Stable | Mutually exclusive options with roving focus (`ControlValueAccessor`) | `type="radio"` |
+| Tabs | `ui-tabs`, `ui-tab` | `src/app/shared/ui/tabs/` | Stable | In-page section switching with keyboard navigation | `nav-tabs` |
+| Dropdown Menu | `ui-dropdown` | `src/app/shared/ui/ui-dropdown.component.ts` | Stable | Row/page action menu (kebab or button trigger) | `dropdown-menu` |
+| Progress | `ui-progress` | `src/app/shared/ui/ui-progress.component.ts` | Stable | Determinate / indeterminate progress bar | `progress-bar` |
+| File Upload | `ui-file-upload` | `src/app/shared/ui/ui-file-upload.component.ts` | Stable | Drag-and-drop file selection with type/size validation and per-file progress | Dropzone / jQuery-File-Upload |
+| Transfer List | `ui-transfer-list` | `src/app/shared/ui/ui-transfer-list.component.ts` | Stable | Dual-list "Available ↔ Assigned" selection (`ControlValueAccessor`) | `*Disponivel` / `*Atribuida` partials |
 
 ---
 

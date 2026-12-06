@@ -9,14 +9,32 @@ import {
 import {
   UiAlertComponent,
   UiBadgeComponent,
+  UiBreadcrumbComponent,
   UiButtonComponent,
   UiCardComponent,
+  UiCellDirective,
+  UiCheckboxComponent,
+  UiColumnDirective,
+  UiComboboxComponent,
+  UiConfirmService,
+  UiDatepickerComponent,
   UiDrawerComponent,
+  UiDropdownComponent,
   UiEmptyStateComponent,
+  UiFileUploadComponent,
   UiInputComponent,
+  UiProgressComponent,
+  UiRadioGroupComponent,
   UiSelectComponent,
   UiStatCardComponent,
-  UiTooltipDirective
+  UiSwitchComponent,
+  UiTabComponent,
+  UiTabsComponent,
+  UiTableComponent,
+  UiTextareaComponent,
+  UiToastService,
+  UiTooltipDirective,
+  UiTransferListComponent
 } from '../../shared/ui';
 
 interface ColorSwatch {
@@ -34,14 +52,30 @@ interface ColorSwatch {
     RouterLink,
     UiAlertComponent,
     UiBadgeComponent,
+    UiBreadcrumbComponent,
     UiButtonComponent,
     UiCardComponent,
+    UiCellDirective,
+    UiCheckboxComponent,
+    UiColumnDirective,
+    UiComboboxComponent,
+    UiDatepickerComponent,
     UiDrawerComponent,
+    UiDropdownComponent,
     UiEmptyStateComponent,
+    UiFileUploadComponent,
     UiInputComponent,
+    UiProgressComponent,
+    UiRadioGroupComponent,
     UiSelectComponent,
     UiStatCardComponent,
-    UiTooltipDirective
+    UiSwitchComponent,
+    UiTabComponent,
+    UiTabsComponent,
+    UiTableComponent,
+    UiTextareaComponent,
+    UiTooltipDirective,
+    UiTransferListComponent
   ],
   template: `
     <div class="min-h-screen bg-canvas text-ink">
@@ -252,6 +286,127 @@ interface ColorSwatch {
           </ui-card>
         </section>
 
+        <section aria-label="Wave 1 Feedback and Form Controls" class="space-y-4">
+          <h2 class="text-lg font-semibold tracking-tight text-ink">4. Wave 1 — Feedback, Controls &amp; Data</h2>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <ui-card>
+              <h3 class="text-sm font-semibold text-ink">Confirm Dialog &amp; Toasts</h3>
+              <div class="mt-4 flex flex-wrap gap-2">
+                <ui-button variant="danger" size="sm" (clicked)="openConfirmPreview()">
+                  Open Confirm Dialog
+                </ui-button>
+                <ui-button variant="secondary" size="sm" (clicked)="toast.success('Partner record saved.')">
+                  Success Toast
+                </ui-button>
+                <ui-button variant="secondary" size="sm" (clicked)="toast.error('Upstream API unavailable.')">
+                  Error Toast
+                </ui-button>
+              </div>
+              <div class="mt-6 space-y-3">
+                <ui-breadcrumb [items]="[{ label: 'Directory', link: '/partners' }, { label: 'Showcase' }]" />
+                <ui-checkbox label="Accept compliance terms" [ngModel]="demoChecked()" (ngModelChange)="demoChecked.set($event)" />
+                <ui-switch label="Enable auto-sync" [ngModel]="demoSwitch()" (ngModelChange)="demoSwitch.set($event)" />
+              </div>
+            </ui-card>
+
+            <ui-card>
+              <h3 class="text-sm font-semibold text-ink">Combobox &amp; Datepicker</h3>
+              <div class="mt-4 space-y-4">
+                <ui-combobox
+                  label="Partner Regions"
+                  [multiple]="true"
+                  [options]="regionOptions"
+                  [ngModel]="demoRegions()"
+                  (ngModelChange)="demoRegions.set($event)"
+                />
+                <ui-datepicker
+                  label="Contract Start"
+                  [ngModel]="demoDate()"
+                  (ngModelChange)="demoDate.set($event)"
+                />
+              </div>
+            </ui-card>
+          </div>
+
+          <ui-card padding="none">
+            <ui-table
+              [data]="demoTableRows"
+              trackBy="id"
+              [loading]="mockState.state() === 'loading'"
+              [error]="mockState.state() === 'error' ? 'Sample table error state' : null"
+              [totalCount]="demoTableRows.length"
+              exportFileName="showcase-partners.csv"
+            >
+              <ui-column key="name" header="Partner" [sortable]="true" />
+              <ui-column key="tier" header="Tier">
+                <ng-template uiCell let-row>
+                  <ui-badge tone="gold">{{ row.tier }}</ui-badge>
+                </ng-template>
+              </ui-column>
+            </ui-table>
+          </ui-card>
+        </section>
+
+        <section aria-label="Wave 2 Secondary Controls and Structure" class="space-y-4">
+          <h2 class="text-lg font-semibold tracking-tight text-ink">5. Wave 2 — Forms, Tabs, Dropdown &amp; Transfer List</h2>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <ui-card>
+              <h3 class="text-sm font-semibold text-ink">Masked Input, Textarea &amp; Radio Group</h3>
+              <div class="mt-4 space-y-4">
+                <ui-input
+                  label="CPF / CNPJ (taxId mask)"
+                  mask="taxId"
+                  placeholder="12.345.678/0001-99"
+                  [ngModel]="demoMaskedTax()"
+                  (ngModelChange)="demoMaskedTax.set($event)"
+                />
+                <ui-textarea
+                  label="Onboarding Notes"
+                  [autoResize]="true"
+                  [maxLength]="200"
+                  [ngModel]="demoNotes()"
+                  (ngModelChange)="demoNotes.set($event)"
+                />
+                <ui-radio-group
+                  label="Settlement Mode"
+                  variant="card"
+                  orientation="horizontal"
+                  [options]="radioOptions"
+                  [ngModel]="demoRadio()"
+                  (ngModelChange)="demoRadio.set($event)"
+                />
+              </div>
+            </ui-card>
+
+            <ui-card>
+              <h3 class="text-sm font-semibold text-ink">Tabs, Dropdown, Progress &amp; File Upload</h3>
+              <div class="mt-4 space-y-4">
+                <ui-tabs variant="pill">
+                  <ui-tab label="Overview" [badge]="3">
+                    <ui-progress label="Onboarding completion" [value]="72" [showValue]="true" />
+                  </ui-tab>
+                  <ui-tab label="Documents">
+                    <ui-file-upload accept=".pdf,.csv" hint="PDF or CSV up to 5 MB" [maxSizeMb]="5" />
+                  </ui-tab>
+                </ui-tabs>
+                <div class="flex items-center justify-between pt-2">
+                  <span class="text-xs text-ink-muted">Row / page actions:</span>
+                  <ui-dropdown [items]="dropdownItems" triggerLabel="Actions" />
+                </div>
+              </div>
+            </ui-card>
+          </div>
+
+          <ui-card>
+            <h3 class="text-sm font-semibold text-ink mb-3">Transfer List (ui-transfer-list)</h3>
+            <ui-transfer-list
+              [options]="transferOptions"
+              [ngModel]="demoAssigned()"
+              (ngModelChange)="demoAssigned.set($event)"
+            />
+          </ui-card>
+        </section>
+
         @if (drawerOpen()) {
           <ui-drawer
             title="Drawer Preview"
@@ -272,11 +427,58 @@ interface ColorSwatch {
 })
 export class DesignSystemShowcaseComponent {
   readonly mockState = inject(MockStateService);
+  private readonly confirm = inject(UiConfirmService);
+  readonly toast = inject(UiToastService);
 
   readonly viewStates = PROTOTYPE_VIEW_STATES;
   readonly drawerOpen = signal(false);
   readonly demoCompany = signal('Acme Logistics Ltd.');
   readonly demoTier = signal('Gold');
+  readonly demoChecked = signal(true);
+  readonly demoSwitch = signal(false);
+  readonly demoRegions = signal<string[]>(['br-se']);
+  readonly demoDate = signal<string | null>('2026-12-05');
+  readonly demoMaskedTax = signal('12345678000199');
+  readonly demoNotes = signal('Verified corporate registration.');
+  readonly demoRadio = signal('d30');
+  readonly demoAssigned = signal<string[]>(['read']);
+
+  readonly regionOptions = [
+    { label: 'Sudeste (BR-SE)', value: 'br-se' },
+    { label: 'Sul (BR-S)', value: 'br-s' },
+    { label: 'Nordeste (BR-NE)', value: 'br-ne' }
+  ];
+
+  readonly demoTableRows = [
+    { id: '1', name: 'Acme Logistics Ltd.', tier: 'Gold' },
+    { id: '2', name: 'Veloce Freight S.A.', tier: 'Silver' }
+  ];
+
+  readonly radioOptions = [
+    { label: 'D+30', value: 'd30', description: 'Standard monthly cycle' },
+    { label: 'D+15', value: 'd15', description: 'Accelerated settlement' }
+  ];
+
+  readonly dropdownItems = [
+    { label: 'Edit', value: 'edit' },
+    { label: 'Delete', value: 'delete', tone: 'danger' as const, dividerBefore: true }
+  ];
+
+  readonly transferOptions = [
+    { label: 'Partners: Read', value: 'read' },
+    { label: 'Partners: Write', value: 'write' },
+    { label: 'Ledger: Export', value: 'export' }
+  ];
+
+  async openConfirmPreview(): Promise<void> {
+    const ok = await this.confirm.confirm({
+      title: 'Confirm destructive action?',
+      message: 'This demonstrates UiConfirmService with @angular/cdk/dialog.',
+      confirmLabel: 'Confirm',
+      tone: 'danger'
+    });
+    this.toast.info(ok ? 'Confirmed!' : 'Cancelled.');
+  }
 
   readonly swatches: readonly ColorSwatch[] = [
     { name: 'Primary', token: 'bg-brand', hex: '#0F766E', bgClass: 'bg-brand' },

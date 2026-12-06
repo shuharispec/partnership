@@ -1,12 +1,12 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/services/auth.service';
-import { UiButtonComponent } from './shared/ui';
+import { UiButtonComponent, UiToastOutletComponent } from './shared/ui';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, UiButtonComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, UiButtonComponent, UiToastOutletComponent],
   template: `
     @if (auth.isAuthenticated()) {
       <div class="min-h-screen flex flex-col lg:flex-row bg-canvas text-ink">
@@ -73,6 +73,7 @@ import { UiButtonComponent } from './shared/ui';
     } @else {
       <router-outlet></router-outlet>
     }
+    <ui-toast-outlet />
   `
 })
 export class AppComponent {

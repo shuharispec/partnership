@@ -58,6 +58,7 @@ import {
           id="partner-taxId"
           label="Tax ID"
           type="text"
+          mask="taxId"
           formControlName="taxId"
           placeholder="12.345.678/0001-99"
           hint="Alphanumeric characters are normalized automatically (max 32)."
