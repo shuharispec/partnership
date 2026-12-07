@@ -8,8 +8,9 @@ directly to the 17-stage GitLab Free Kanban board:
   - Push `proto/<id>-*`                 -> Prototype
   - Merge `proto/<id>-*` into `main`    -> DevBacklog
   - Push `feature|fix|chore|hotfix/<id>-*` -> Development
-  - Ready MR on `feature|fix|chore|hotfix/*` -> QABacklog
-  - Merge `feature|fix|chore/*` to main -> StagingBacklog
+  - Open MR on `feature|fix|chore|hotfix/*` -> Development (CI verification)
+  - Merge `feature|fix|chore/*` to main   -> QABacklog (triggers deploy:dev for QA)
+  - Manual `deploy:staging` on main     -> StagingBacklog (promotes Done issues)
   - Merge `hotfix/*` to main            -> PreProdBacklog (urgent fast-lane, skips Staging)
   - Tag `v*-rc*`                        -> PreProdBacklog (promotes StagingValidated issues)
   - Tag `v*` (final SemVer)             -> Closed (promotes PreProdValidated issues)
@@ -100,7 +101,17 @@ def decide_action(env: dict[str, str], repo_root: Path | None = None) -> dict[st
     mr_title = (env.get("CI_MERGE_REQUEST_TITLE") or "").strip()
     commit_msg = (env.get("CI_COMMIT_MESSAGE") or "").strip()
 
-    # 1. Tag events (PreProd / Prod release)
+    # 1. Explicit Staging promotion (manual deploy:staging job)
+    if (env.get("PROMOTE_TO_STAGING") or "").strip().lower() == "true":
+        return {
+            "mode": "promote_stage",
+            "from_stage": "Done",
+            "target_stage": "StagingBacklog",
+            "close": False,
+            "reason": "Manual `deploy:staging` promotion triggered from `main`.",
+        }
+
+    # 2. Tag events (PreProd / Prod release)
     if commit_tag:
         if SEMVER_RC_PATTERN.match(commit_tag):
             return {
@@ -120,7 +131,7 @@ def decide_action(env: dict[str, str], repo_root: Path | None = None) -> dict[st
             }
         return None
 
-    # 2. Merge Request pipeline (Ready MR -> QABacklog)
+    # 3. Merge Request pipeline (remains in Development until merged to main -> Dev)
     if pipeline_source == "merge_request_event" and mr_source_branch:
         parsed = parse_branch(mr_source_branch)
         if not parsed:
@@ -131,8 +142,8 @@ def decide_action(env: dict[str, str], repo_root: Path | None = None) -> dict[st
             return {
                 "mode": "issue",
                 "issue_id": issue_id,
-                "target_stage": "QABacklog",
-                "reason": f"Ready MR opened from `{mr_source_branch}`.",
+                "target_stage": "Development",
+                "reason": f"Ready MR opened from `{mr_source_branch}` (awaiting merge to `{default_branch}` for `Dev` deployment).",
             }
         return None
 
@@ -168,8 +179,8 @@ def decide_action(env: dict[str, str], repo_root: Path | None = None) -> dict[st
             return {
                 "mode": "issue",
                 "issue_id": issue_id,
-                "target_stage": "StagingBacklog",
-                "reason": f"Implementation branch `{prefix}/{issue_id}` merged into `{default_branch}`.",
+                "target_stage": "QABacklog",
+                "reason": f"Implementation branch `{prefix}/{issue_id}` merged into `{default_branch}` and promoted to `Dev`.",
             }
         return None
 

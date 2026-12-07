@@ -9,3 +9,16 @@ kanban:sync:
   script:
     - python3 scripts/ci/sync_kanban.py
   allow_failure: true
+
+kanban:staging-sync:
+  stage: deploy-staging
+  image: python:3.12-alpine
+  needs:
+    - deploy:staging
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  variables:
+    PROMOTE_TO_STAGING: "true"
+  script:
+    - python3 scripts/ci/sync_kanban.py
+  allow_failure: true

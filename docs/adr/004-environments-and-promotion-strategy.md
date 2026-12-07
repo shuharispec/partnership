@@ -9,9 +9,10 @@ To simulate a real-world enterprise delivery lifecycle — and match the 17-stag
 However, Partnership is governed by strict **100% FOSS** and **Zero-Cost (`$0`)** principles. Provisioning four paid cloud clusters would violate the zero-cost constraint, while collapsing everything into a single environment would break release-gate realism and Kanban release-time KPIs.
 
 ## Decision
-1. **Define 4 logical environments with strict config and database isolation, aligned to the post-`Development` Kanban flow:**
-   - **`Dev` (`ASPNETCORE_ENVIRONMENT=Development`):** Local developer machine via Docker Compose (`lite`/`full`/`ai` profiles) plus the **post-merge `deploy:dev` CI gate on `main`** triggered automatically after `Development` merges with passing build, tests, and compliance checks.
-   - **`Staging` (`ASPNETCORE_ENVIRONMENT=Staging`):** Triggered via **manual promotion gate (`deploy:staging`) on `main`** for new features or batches of stories that require extended homologation (`StagingBacklog` → `StagingValidation` → `StagingValidated`) against an isolated `partnership_staging` database.
+1. **Define 4 deployed environments (`Dev`, `Staging`, `PreProd`, `Prod`) plus `Local` developer workstations, aligned to the Trunk-Based Kanban flow:**
+   - **`Local` (Developer Machine):** Where developers implement and run unit/E2E tests on `feature/<id>-*` (`Development`) via Docker Compose (`lite`/`full`/`ai` profiles) before merging to `main`.
+   - **`Dev` (`ASPNETCORE_ENVIRONMENT=Development`):** Triggered automatically by **`deploy:dev` post-merge on `main`**, promoting integrated code to **`QABacklog`** so QA validates features in `Dev` (`QABacklog` → `QA` → `Done`).
+   - **`Staging` (`ASPNETCORE_ENVIRONMENT=Staging`):** Triggered via **manual promotion gate (`deploy:staging`) on `main`**, promoting `Done` items (`Done` → `StagingBacklog` → `StagingValidation` → `StagingValidated`) against an isolated `partnership_staging` database.
    - **`PreProd` (`ASPNETCORE_ENVIRONMENT=PreProd`):** Supports **two entry paths** with production-parity configuration (no dev seed users) for final release sign-off (`PreProdBacklog` → `PreProdValidation` → `PreProdValidated`):
      - *Standard path:* Release-candidate tags (`vX.Y.Z-rc.N`) promoting `StagingValidated` demands.
      - *Urgent fast-lane (`hotfix/<id>-*`):* Urgent fixes cut from the latest production tag (`vX.Y.Z`) pass full CI (`build` + `test` + `compliance`) and promote **directly to `PreProd`**, bypassing `Staging` so unfinished features in `Staging` are never leaked (with mandatory back-merge to `main` afterward).

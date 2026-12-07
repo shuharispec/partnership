@@ -95,9 +95,9 @@ To simulate a real product engineering team, every stage transition logs a conci
 | **`[PO]`** | `Open` → `RefinBacklog` | Captures user value, sets `type:*` and `prio:*` labels, prioritizes backlog |
 | **`[Refin]`** | `Refin` → `ProtBacklog` / `DevBacklog` | Locks Acceptance Criteria, edge cases, and dependencies (**Definition of Ready**) |
 | **`[Proto]`** | `Prototype` → `DevBacklog` | Validates UX/UI or architectural spike before coding |
-| **`[Dev]`** | `Development` → `QABacklog` | Creates dedicated branch (`feature/<id>-<slug>`), implements code + unit tests, opens MR (`Closes #<id>`) |
-| **`[QA]`** | `QA` → `Done` | Executes test suite, verifies Acceptance Criteria, logs any regression (**Definition of Done**) |
-| **`[Release]`** | `Staging*` → `PreProd*` → `Closed` | Validates environment promotions and closes the issue upon production delivery |
+| **`[Dev]`** | `Development` → `QABacklog` | Creates dedicated branch (`feature/<id>-<slug>`), verifies in `Local`, merges MR into `main` (triggering `deploy:dev`) |
+| **`[QA]`** | `QABacklog` → `QA` → `Done` | Validates in `Dev` environment, verifies Acceptance Criteria, logs any regression (**Definition of Done**) |
+| **`[Release]`** | `Done` → `Staging*` → `PreProd*` → `Closed` | Triggers manual `deploy:staging`, validates environment promotions, and closes on production delivery |
 
 ### Definition of Ready (Entry to `DevBacklog`)
 - Clear goal / user story and testable Acceptance Criteria.
@@ -121,9 +121,9 @@ All 17 stages — including **Upstream (`Refin` & `Prototype`)** — are synchro
 | Merge `refin/<id>-<slug>` → `main` | Approved spec (`needs-prototype: true` → `ProtBacklog`) | → `ProtBacklog` or `DevBacklog` |
 | Push `proto/<id>-<slug>` | `docs/prototypes/issue-<id>/` | → `Prototype` |
 | Merge `proto/<id>-<slug>` → `main` | Approved prototype | → `DevBacklog` |
-| Push `feature\|fix\|chore/<id>-<slug>` | `src/` & `tests/` | → `Development` |
-| Open Ready (non-Draft) MR | MR with `Closes #<id>` | → `QABacklog` |
-| Merge `feature\|fix\|chore/*` → `main` | Integrated on `main` | → `StagingBacklog` |
+| Push `feature\|fix\|chore/<id>-<slug>` / Open MR | `src/` & `tests/` (verified in `Local` + CI) | → `Development` |
+| Merge `feature\|fix\|chore/*` → `main` | Integrated on `main` & deployed to `Dev` (`deploy:dev`) | → `QABacklog` |
+| Manual `deploy:staging` on `main` | Promoted from `Dev` to `Staging` | `Done` → `StagingBacklog` |
 | Push tag `vX.Y.Z-rc.N` | Release Candidate | `StagingValidated` → `PreProdBacklog` |
 | Push tag `vX.Y.Z` | Final Production Release | `PreProdValidated` → `Closed` |
 

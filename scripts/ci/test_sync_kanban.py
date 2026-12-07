@@ -69,7 +69,20 @@ class TestSyncKanban(unittest.TestCase):
                 "CI_MERGE_REQUEST_TITLE": "feat(#5): scaffold .NET 8 solution",
             }
         )
-        self.assertEqual(ready_mr["target_stage"], "QABacklog")
+        self.assertEqual(ready_mr["target_stage"], "Development")
+
+        merge_to_main = sync_kanban.decide_action(
+            {
+                "CI_COMMIT_BRANCH": "main",
+                "CI_DEFAULT_BRANCH": "main",
+                "CI_COMMIT_MESSAGE": "Merge branch 'feature/5-scaffold' into 'main'",
+            }
+        )
+        self.assertEqual(merge_to_main["target_stage"], "QABacklog")
+
+        staging_promo = sync_kanban.decide_action({"PROMOTE_TO_STAGING": "true"})
+        self.assertEqual(staging_promo["from_stage"], "Done")
+        self.assertEqual(staging_promo["target_stage"], "StagingBacklog")
 
     def test_release_tags_and_monotonic_guard(self) -> None:
         rc = sync_kanban.decide_action({"CI_COMMIT_TAG": "v0.1.0-rc.1"})
@@ -102,7 +115,7 @@ class TestSyncKanban(unittest.TestCase):
                 "CI_MERGE_REQUEST_TITLE": "fix(#99): urgent TaxId normalization patch",
             }
         )
-        self.assertEqual(mr["target_stage"], "QABacklog")
+        self.assertEqual(mr["target_stage"], "Development")
 
         merge = sync_kanban.decide_action(
             {

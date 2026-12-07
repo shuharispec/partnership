@@ -63,7 +63,8 @@ Code promotes sequentially through **`Dev` → `Staging` → `PreProd` → `Prod
 
 | Promotion Step | Git Trigger | Mandatory Automated & Manual Gates | Kanban Transition |
 | :--- | :--- | :--- | :--- |
-| **→ `Dev`** | Push on `feature/<id>-<slug>` | Local build, unit tests (`xUnit`), developer verification | `Development` → `QABacklog` → `QA` → `Done` |
-| **→ `Staging`** | Merge to `main` | Full CI (`build`, Unit + `Testcontainers` Integration tests, license/vuln scan, Docker image build) | `StagingBacklog` → `StagingValidation` → `StagingValidated` |
+| **→ `Local` (Dev Work)** | Push `feature/<id>-<slug>` + Open MR | Local build, unit/E2E tests, CI MR validation | `DevBacklog` → `Development` |
+| **→ `Dev` (QA Ready)** | Merge MR to `main` (`deploy:dev`) | Full CI + immutable image `:dev` deployed for QA | `Development` → `QABacklog` → `QA` → `Done` |
+| **→ `Staging`** | Manual `deploy:staging` on `main` | Retags `:dev` SHA to `:staging` for UAT | `Done` → `StagingBacklog` → `StagingValidation` → `StagingValidated` |
 | **→ `PreProd`** | Pre-release tag `vX.Y.Z-rc.N` | Same immutable image promoted; Playwright E2E smoke suite + release checklist | `PreProdBacklog` → `PreProdValidation` → `PreProdValidated` |
 | **→ `Prod`** | Final SemVer tag `vX.Y.Z` | `PreProdValidated` sign-off; publish container image + release notes; rollback tag retained | `PreProdValidated` → `Closed` |
