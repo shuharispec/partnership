@@ -133,6 +133,24 @@ flowchart LR
 
 ---
 
+## Phase 3.6 — Partnership Core MVP (Portfolio)
+
+**Goal:** Deliver the lean 4-view Partnership MVP defined in `docs/lean-inception.md` (**Create Campaign → Subscribe → Approve → Update Cap Table**), showcasing the full `PartnerShip + MentorKit` E2E workflow (Dual-Track Refinement, Design System, .NET API + Angular SPA, and Playwright E2E) without excessive CRUD volume.
+
+### Strategy (4 Vertical Slices)
+1. **Slice 1 — Dashboard / Cap Table:** Domain entities (`Campaign`, `SubscriptionRequest`, `CapTableEntry`) + Cap Table API & Dashboard view (KPIs, distribution chart, shareholder table).
+2. **Slice 2 — Campanhas:** Campaign listing with status filters (`Draft`, `Active`, `Closed`), simplified creation/edit, and publish action.
+3. **Slice 3 — Detalhe da Campanha & Adesão:** Campaign rules display, interactive quota/vesting simulator, and subscription request submission (`Pending`).
+4. **Slice 4 — Fila de Aprovações & E2E:** Pending requests queue with Approve/Reject actions, automatic Cap Table balance update, and full Playwright E2E coverage.
+
+### Deliverables
+- [ ] **Slice 1:** `Dashboard / Cap Table` view + Cap Table API & unit/integration tests
+- [ ] **Slice 2:** `Campanhas` view (list, create/edit, publish) working E2E
+- [ ] **Slice 3:** `Detalhe da Campanha & Adesão` view with interactive simulator + subscription submission
+- [ ] **Slice 4:** `Fila de Aprovações` view updating Cap Table automatically + green `Playwright` E2E suite
+
+---
+
 ## Phase 4 — Docker, Async Messaging & Resilience (Week 4)
 
 **Goal:** Close the top infrastructure gaps (`Docker`, `Async Messaging`, `Resilience`) while keeping memory usage low enough for any developer laptop or free server.

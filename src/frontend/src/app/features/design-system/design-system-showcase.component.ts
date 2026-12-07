@@ -21,6 +21,8 @@ import {
   UiComboboxComponent,
   UiConfirmService,
   UiDatepickerComponent,
+  UiDonutChartComponent,
+  UiDonutSegment,
   UiDrawerComponent,
   UiDropdownComponent,
   UiEmptyStateComponent,
@@ -63,6 +65,7 @@ import {
     UiColumnDirective,
     UiComboboxComponent,
     UiDatepickerComponent,
+    UiDonutChartComponent,
     UiDrawerComponent,
     UiDropdownComponent,
     UiEmptyStateComponent,
@@ -375,6 +378,19 @@ import {
                       <ui-stat-card label="Pending Review" [value]="7" tone="pending" [loading]="mockState.state() === 'loading'" />
                     </div>
                   }
+                </ui-card>
+
+                <ui-card title="Donut Chart (ui-donut-chart)" subtitle="Pure SVG distribution chart with legend and skeleton state" accent="info">
+                  <ui-donut-chart
+                    [segments]="[
+                      { label: 'Tesouraria', value: 35000 },
+                      { label: 'Sócios Ativos', value: 45000 },
+                      { label: 'Sócios Eletivos', value: 20000 }
+                    ]"
+                    centerLabel="Cotas"
+                    centerValue="100.000"
+                    [loading]="mockState.state() === 'loading'"
+                  />
                 </ui-card>
               </div>
             </div>

@@ -127,6 +127,11 @@ if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
         seedDemoUsers: allowDemoSeeding,
         demoAdminPassword: app.Configuration["Auth:DemoAdminPassword"],
         demoOperatorPassword: app.Configuration["Auth:DemoOperatorPassword"]);
+
+    if (allowDemoSeeding)
+    {
+        await app.Services.SeedCapTableAsync();
+    }
 }
 
 app.UseExceptionHandler();
@@ -158,6 +163,7 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 
 app.MapAuthEndpoints();
 app.MapPartnerEndpoints();
+app.MapCapTableEndpoints();
 
 app.Run();
 

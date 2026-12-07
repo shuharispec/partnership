@@ -31,6 +31,7 @@
 | Badge | `ui-badge` | `src/app/shared/ui/ui-badge.component.ts` | Stable | Partner Status, Tier, and Role semantic pills | `.label-*` / `.badge` |
 | Card | `ui-card` | `src/app/shared/ui/ui-card.component.ts` | Stable | Elevated white surface container with warm border | `hpanel` |
 | Stat Card | `ui-stat-card` | `src/app/shared/ui/ui-stat-card.component.ts` | Stable | KPI counter tile with `tabular-nums` and skeleton loading state | — |
+| Donut Chart | `ui-donut-chart` | `src/app/shared/ui/ui-donut-chart.component.ts` | Stable | Pure SVG distribution donut chart with legend, loading, and empty states | — |
 | Alert | `ui-alert` | `src/app/shared/ui/ui-alert.component.ts` | Stable | `role="alert"` status banner with optional error code & retry action | `.alert-*` |
 | Empty State | `ui-empty-state` | `src/app/shared/ui/ui-empty-state.component.ts` | Stable | Structured zero-data / empty search placeholder with optional CTA | — |
 | Drawer | `ui-drawer` | `src/app/shared/ui/ui-drawer.component.ts` | Stable | Accessible slide-over dialog with Escape-key dismissal | Bootstrap Modal (forms) |

@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 using Partnership.Application.Auth;
+using Partnership.Application.CapTable.Ports;
 using Partnership.Application.Partners.Ports;
 using Partnership.Infrastructure.Auth;
 using Partnership.Infrastructure.Persistence;
@@ -51,6 +52,7 @@ public static class DependencyInjection
 
         services.AddScoped<IPartnerRepository, EfPartnerRepository>();
         services.AddScoped<IPartnerReadRepository, DapperPartnerReadRepository>();
+        services.AddScoped<ICapTableReadRepository, EfCapTableReadRepository>();
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddScoped<IAuthService, IdentityAuthService>();
 
@@ -84,5 +86,16 @@ public static class DependencyInjection
             seedDemoUsers,
             demoAdminPassword,
             demoOperatorPassword);
+    }
+
+    public static async Task SeedCapTableAsync(
+        this IServiceProvider services,
+        CancellationToken cancellationToken = default)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<PartnershipDbContext>();
+        var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("CapTableSeeder");
+
+        await CapTableSeeder.SeedAsync(dbContext, logger, cancellationToken);
     }
 }

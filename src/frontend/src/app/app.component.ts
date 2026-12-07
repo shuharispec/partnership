@@ -18,9 +18,9 @@ import { UiButtonComponent, UiToastOutletComponent } from './shared/ui';
           <div class="flex items-center">
             <div class="lg:w-[197px] lg:px-5 lg:border-r lg:border-chrome-border h-[62px] flex items-center gap-2.5 shrink-0">
               <span class="inline-flex h-7 w-7 items-center justify-center rounded-control bg-brand text-surface font-bold tracking-tight text-xs">
-                WS
+                MX
               </span>
-              <span class="font-bold text-sm tracking-tight text-ink">WarpSolutions</span>
+              <span class="font-bold text-sm tracking-tight text-ink">MiroX Solutions</span>
             </div>
 
             <button
@@ -67,6 +67,17 @@ import { UiButtonComponent, UiToastOutletComponent } from './shared/ui';
 
               <nav aria-label="Primary Navigation" class="flex lg:flex-col overflow-x-auto">
                 <a
+                  routerLink="/dashboard"
+                  routerLinkActive="bg-canvas-subtle text-ink font-semibold border-l-[3px] border-l-brand"
+                  class="flex items-center gap-2.5 px-4 py-3 text-[13px] font-medium text-ink-secondary hover:bg-canvas-subtle hover:text-ink border-b border-chrome-border/70 transition-colors whitespace-nowrap"
+                >
+                  <svg class="h-4 w-4 shrink-0 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
+                  </svg>
+                  Dashboard
+                </a>
+                <a
                   routerLink="/partners"
                   routerLinkActive="bg-canvas-subtle text-ink font-semibold border-l-[3px] border-l-brand"
                   class="flex items-center gap-2.5 px-4 py-3 text-[13px] font-medium text-ink-secondary hover:bg-canvas-subtle hover:text-ink border-b border-chrome-border/70 transition-colors whitespace-nowrap"
@@ -97,7 +108,7 @@ import { UiButtonComponent, UiToastOutletComponent } from './shared/ui';
             </main>
 
             <footer class="bg-chrome border-t border-chrome-border px-5 py-2.5 text-xs text-ink-muted flex items-center justify-between">
-              <span><strong>Copyright</strong> Warp Solutions &copy; 2017–2026</span>
+              <span><strong>Copyright</strong> MiroX Solutions &copy; 2017–2026</span>
               <span>Partnership SPA</span>
             </footer>
           </div>
@@ -118,7 +129,7 @@ export class AppComponent {
   }
 
   userInitials(): string {
-    const email = this.auth.userEmail() || 'WS';
+    const email = this.auth.userEmail() || 'MX';
     return email.slice(0, 2).toUpperCase();
   }
 }
