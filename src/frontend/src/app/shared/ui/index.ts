@@ -1,8 +1,9 @@
 export { UiAlertComponent, type UiAlertTone } from './ui-alert.component';
 export { UiBadgeComponent, type UiBadgeTone } from './ui-badge.component';
 export { UiButtonComponent, type UiButtonSize, type UiButtonVariant } from './ui-button.component';
-export { UiCardComponent, type UiCardPadding } from './ui-card.component';
+export { UiCardComponent, type UiCardAccent, type UiCardPadding } from './ui-card.component';
 export { UiDrawerComponent } from './ui-drawer.component';
+export { UiDonutChartComponent, type UiDonutSegment } from './ui-donut-chart.component';
 export { UiEmptyStateComponent } from './ui-empty-state.component';
 export { UiInputComponent } from './ui-input.component';
 export { UiSelectComponent, type UiSelectOption } from './ui-select.component';

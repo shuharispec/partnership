@@ -111,6 +111,43 @@ flowchart LR
 - [x] Angular SPA workspace (`src/frontend/`) integrated with `Partnership.Api` *(delivered in `#15`)*
 - [x] Full Partner CRUD + filtering/pagination + login flow working end-to-end in the browser *(delivered in `#16`)*
 - [x] `Playwright` E2E smoke suite green locally and in GitLab CI *(delivered in `#16`)*
+- [x] Design System expansion (`@angular/cdk` foundation, `[tooltip]` directive, 24 `ui-*` primitives) *(delivered in `#21`, bugfix in `#22`)*
+
+---
+
+## Phase 3.5 — Legacy Visual & Behavioral Parity (`PartnerShipOld` / Homer Alignment)
+
+**Goal:** Customize the `PartnerShip` Angular design system (tokens, layout shell, `ui-*` primitives, and micro-interactions) so its visual identity, density, and user-facing behavior are indistinguishable from `PartnerShipOld` (Homer / Bootstrap 3 + jQuery plugins), while keeping the clean Angular 19 + Tailwind + `@angular/cdk` architecture (zero Bootstrap/jQuery runtime dependencies).
+
+### Strategy (3-Layer Parity)
+1. **Wave A — Visual & Behavioral Audit (`PartnerShipOld` → `DESIGN.md`):** Extract exact Homer colors, `Open Sans` typography, `.color-line` accent bar, `hpanel` framing, spacing/density, and jQuery plugin behaviors (`DataTables`, `Select2`, `SweetAlert`, `iCheck`, `Switchery`, `Ladda`, `Toastr`, `bootstrap-datepicker`) into `DESIGN.md` and a parity mapping spec.
+2. **Wave B — Tokens & App Shell Parity:** Update semantic CSS variables (`tailwind.config.js`, global styles), typography, fixed navbar/sidebar/footer shell, page header + breadcrumb bar, and `hpanel`-style `ui-card` chrome.
+3. **Wave C — Core Primitives Parity (Style + Behavior):** Align `ui-table` (DataTables density, striped/bordered rows, search/page-size/export toolbar), `ui-button` (Bootstrap/Ladda sizing, variants, loading state), `ui-input` / `ui-select` / `ui-combobox` (Select2), `ui-checkbox` / `ui-switch` (iCheck/Switchery), `ui-dialog` + `UiConfirmService` (SweetAlert), and `UiToastService` (Toastr), validated in `/design-system`.
+4. **Wave D — Secondary Primitives & Side-by-Side Verification:** Align `ui-datepicker`, `ui-tabs`, `ui-dropdown`, `ui-breadcrumb`, `ui-progress`, `ui-textarea`, `ui-radio-group`, `ui-file-upload`, and `ui-transfer-list`; verify Partner screens (`PartnerListComponent`, `PartnerFormComponent`, Login) side-by-side against `PartnerShipOld` + Playwright E2E regression.
+
+### Deliverables
+- [x] **Wave A:** `PartnerShipOld` visual/behavioral audit completed and `DESIGN.md` updated with Homer-aligned tokens *(delivered in `#23`)*
+- [x] **Wave B:** App shell (sidebar, topbar, `.color-line`, footer, page header) and `ui-card` (`hpanel`) parity delivered *(delivered in `#24`)*
+- [x] **Wave C:** Core `ui-*` primitives (`ui-table`, `ui-button`, `ui-input`, `ui-select`, `ui-combobox`, `ui-checkbox`, `ui-switch`, `ui-dialog`, `UiToastService`) aligned in `/design-system` *(delivered in `#25`)*
+- [x] **Wave D:** Secondary `ui-*` primitives aligned and side-by-side screen parity verified with green `vitest` + `Playwright` E2E *(delivered in `#26`)*
+
+---
+
+## Phase 3.6 — Partnership Core MVP (Portfolio)
+
+**Goal:** Deliver the lean 4-view Partnership MVP defined in `docs/lean-inception.md` (**Create Campaign → Subscribe → Approve → Update Cap Table**), showcasing the full `PartnerShip + MentorKit` E2E workflow (Dual-Track Refinement, Design System, .NET API + Angular SPA, and Playwright E2E) without excessive CRUD volume.
+
+### Strategy (4 Vertical Slices)
+1. **Slice 1 — Dashboard / Cap Table:** Domain entities (`Campaign`, `SubscriptionRequest`, `CapTableEntry`) + Cap Table API & Dashboard view (KPIs, distribution chart, shareholder table).
+2. **Slice 2 — Campanhas:** Campaign listing with status filters (`Draft`, `Active`, `Closed`), simplified creation/edit, and publish action.
+3. **Slice 3 — Detalhe da Campanha & Adesão:** Campaign rules display, interactive quota/vesting simulator, and subscription request submission (`Pending`).
+4. **Slice 4 — Fila de Aprovações & E2E:** Pending requests queue with Approve/Reject actions, automatic Cap Table balance update, and full Playwright E2E coverage.
+
+### Deliverables
+- [ ] **Slice 1:** `Dashboard / Cap Table` view + Cap Table API & unit/integration tests
+- [ ] **Slice 2:** `Campanhas` view (list, create/edit, publish) working E2E
+- [ ] **Slice 3:** `Detalhe da Campanha & Adesão` view with interactive simulator + subscription submission
+- [ ] **Slice 4:** `Fila de Aprovações` view updating Cap Table automatically + green `Playwright` E2E suite
 
 ---
 

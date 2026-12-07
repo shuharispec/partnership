@@ -21,13 +21,13 @@ let nextUploadId = 0;
   template: `
     <div class="w-full space-y-2">
       @if (label()) {
-        <label [for]="resolvedId()" class="block text-sm font-medium text-ink">
+        <label [for]="resolvedId()" class="block text-[13px] font-semibold text-ink">
           {{ label() }}
         </label>
       }
 
       <div
-        class="rounded-xl border-2 border-dashed p-6 text-center transition-colors"
+        class="rounded-hpanel border-2 border-dashed p-6 text-center transition-colors"
         [class.border-brand]="dragging()"
         [class.bg-brand-soft]="dragging()"
         [class.border-edge-strong]="!dragging()"
@@ -48,11 +48,11 @@ let nextUploadId = 0;
         />
         <label
           [for]="resolvedId()"
-          class="cursor-pointer text-sm font-medium text-brand hover:text-brand-hover"
+          class="cursor-pointer text-[13px] font-semibold text-brand hover:text-brand-hover"
         >
           Click to upload
         </label>
-        <span class="text-sm text-ink-secondary"> or drag and drop</span>
+        <span class="text-[13px] text-ink-secondary"> or drag and drop</span>
         @if (hint()) {
           <p class="mt-1 text-xs text-ink-muted">{{ hint() }}</p>
         }
@@ -65,7 +65,7 @@ let nextUploadId = 0;
       @if (files().length > 0) {
         <ul class="space-y-2">
           @for (item of files(); track item.file.name) {
-            <li class="rounded-lg border border-edge bg-surface p-3 space-y-1.5">
+            <li class="rounded-control border border-edge bg-surface p-3 space-y-1.5">
               <div class="flex items-center justify-between gap-2 text-xs">
                 <span class="font-medium text-ink truncate">{{ item.file.name }}</span>
                 <button

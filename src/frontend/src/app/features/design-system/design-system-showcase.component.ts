@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
@@ -11,6 +11,9 @@ import {
   UiBadgeComponent,
   UiBreadcrumbComponent,
   UiButtonComponent,
+  UiButtonSize,
+  UiButtonVariant,
+  UiCardAccent,
   UiCardComponent,
   UiCellDirective,
   UiCheckboxComponent,
@@ -18,6 +21,8 @@ import {
   UiComboboxComponent,
   UiConfirmService,
   UiDatepickerComponent,
+  UiDonutChartComponent,
+  UiDonutSegment,
   UiDrawerComponent,
   UiDropdownComponent,
   UiEmptyStateComponent,
@@ -36,13 +41,13 @@ import {
   UiTooltipDirective,
   UiTransferListComponent
 } from '../../shared/ui';
-
-interface ColorSwatch {
-  name: string;
-  token: string;
-  hex: string;
-  bgClass: string;
-}
+import {
+  COMPONENT_CATALOG,
+  CatalogCategory,
+  ComponentCatalogItem,
+  HOMER_RADII,
+  WARP_COLOR_SWATCHES
+} from './design-system-catalog.data';
 
 @Component({
   selector: 'app-design-system-showcase',
@@ -60,6 +65,7 @@ interface ColorSwatch {
     UiColumnDirective,
     UiComboboxComponent,
     UiDatepickerComponent,
+    UiDonutChartComponent,
     UiDrawerComponent,
     UiDropdownComponent,
     UiEmptyStateComponent,
@@ -79,24 +85,27 @@ interface ColorSwatch {
   ],
   template: `
     <div class="min-h-screen bg-canvas text-ink">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-edge pb-6">
+      <div class="color-line"></div>
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-edge pb-5">
           <div>
             <div class="flex items-center gap-2">
-              <ui-badge tone="brand">DESIGN.md v1.0</ui-badge>
-              <ui-badge tone="neutral">/pro v2 Showcase</ui-badge>
+              <ui-badge tone="brand">DESIGN.md v2.0</ui-badge>
+              <ui-badge tone="gold">Warp / Homer Parity</ui-badge>
+              <ui-badge tone="neutral">{{ catalog.length }} Primitives</ui-badge>
             </div>
-            <h1 class="mt-2 text-2xl font-bold tracking-tight text-ink">Partnership Ledger — Design System</h1>
-            <p class="mt-1 text-sm text-ink-muted">
-              Living catalog of design tokens, typography, and Angular 19 UI primitives.
+            <h1 class="mt-2 text-2xl font-light tracking-tight text-ink">Partnership Warp — Design System</h1>
+            <p class="mt-1 text-[13px] text-ink-muted">
+              Interactive catalog to visualize components, test live props/states, and inspect PartnerShipOld parity behaviors.
             </p>
           </div>
 
           <div class="flex flex-wrap items-center gap-3">
             <div class="w-48">
               <ui-select
-                id="showcase-mock-state"
-                ariaLabel="Prototype View State"
+                id="mock-state-select"
+                label="Prototype View State"
                 [options]="viewStates"
                 [ngModel]="mockState.state()"
                 (ngModelChange)="onStateChange($event)"
@@ -104,324 +113,363 @@ interface ColorSwatch {
             </div>
             <a
               routerLink="/partners"
-              class="text-sm font-semibold text-brand hover:text-brand-hover px-2 py-1"
+              class="mt-5 inline-flex items-center rounded-control border border-edge-strong bg-surface px-3.5 py-2 text-[13px] font-semibold text-ink hover:bg-canvas-subtle"
             >
-              Back to App →
+              Back to Partners
             </a>
           </div>
         </header>
 
-        <section aria-label="Color Tokens" class="space-y-4">
-          <h2 class="text-lg font-semibold tracking-tight text-ink">1. Color Tokens</h2>
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-            @for (swatch of swatches; track swatch.token) {
-              <ui-card padding="sm">
-                <div class="h-14 rounded-lg border border-edge" [class]="swatch.bgClass"></div>
-                <p class="mt-2.5 text-xs font-semibold text-ink">{{ swatch.name }}</p>
-                <p class="text-[11px] font-mono text-ink-muted">{{ swatch.token }} · {{ swatch.hex }}</p>
-              </ui-card>
-            }
-          </div>
-        </section>
+        <ui-tabs variant="underline">
+          <!-- TAB 1: INTERACTIVE COMPONENT EXPLORER -->
+          <ui-tab label="Component Explorer">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2">
+              <!-- Sidebar List -->
+              <div class="lg:col-span-4 space-y-3">
+                <ui-card title="Browse Primitives" [subtitle]="filteredCatalog().length + ' of ' + catalog.length + ' shown'" accent="primary">
+                  <div class="space-y-3">
+                    <ui-input
+                      type="search"
+                      label="Search"
+                      placeholder="Filter by name, selector, legacy..."
+                      [ngModel]="searchQuery()"
+                      (ngModelChange)="searchQuery.set($event)"
+                    />
+                    <ui-select
+                      label="Category"
+                      [options]="categories"
+                      [ngModel]="selectedCategory()"
+                      (ngModelChange)="selectedCategory.set($event)"
+                    />
 
-        <section aria-label="State-Driven Preview" class="space-y-4">
-          <div class="flex items-center justify-between">
-            <h2 class="text-lg font-semibold tracking-tight text-ink">
-              2. Live State Preview ({{ mockState.state() }})
-            </h2>
-            <ui-button variant="secondary" size="sm" (clicked)="drawerOpen.set(true)">
-              Open Drawer Preview
-            </ui-button>
-          </div>
-
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <ui-stat-card
-              label="Total Matching"
-              [value]="mockState.state() === 'empty' ? 0 : 42"
-              [loading]="mockState.state() === 'loading'"
-            />
-            <ui-stat-card
-              label="Active"
-              [value]="mockState.state() === 'empty' ? 0 : 31"
-              tone="active"
-              [loading]="mockState.state() === 'loading'"
-            />
-            <ui-stat-card
-              label="Pending"
-              [value]="mockState.state() === 'empty' ? 0 : 8"
-              tone="pending"
-              [loading]="mockState.state() === 'loading'"
-            />
-            <ui-stat-card
-              label="Gold Tier"
-              [value]="mockState.state() === 'empty' ? 0 : 12"
-              tone="brand"
-              [loading]="mockState.state() === 'loading'"
-            />
-          </div>
-
-          @if (mockState.state() === 'error') {
-            <ui-alert
-              tone="error"
-              title="Unable to load partner ledger"
-              message="The upstream API returned HTTP 503. Check PostgreSQL health and retry."
-              code="ERR_UPSTREAM_503"
-              actionLabel="Retry"
-              (actionClicked)="mockState.setState('filled')"
-            />
-          }
-
-          @if (mockState.state() === 'empty') {
-            <ui-card padding="none">
-              <ui-empty-state
-                title="No partners registered yet"
-                description="Onboard your first B2B partner to start tracking tiers and lifecycle status."
-                actionLabel="New Partner"
-                (actionClicked)="drawerOpen.set(true)"
-              />
-            </ui-card>
-          }
-        </section>
-
-        <section aria-label="Buttons and Badges" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <ui-card>
-            <h3 class="text-sm font-semibold text-ink">Buttons (ui-button)</h3>
-            <div class="mt-4 flex flex-wrap items-center gap-3">
-              <ui-button variant="primary">Primary</ui-button>
-              <ui-button variant="secondary">Secondary</ui-button>
-              <ui-button variant="ghost">Ghost</ui-button>
-              <ui-button variant="danger">Danger</ui-button>
-              <ui-button variant="primary" [loading]="true">Saving…</ui-button>
-            </div>
-          </ui-card>
-
-          <ui-card>
-            <h3 class="text-sm font-semibold text-ink">Status & Tier Badges (ui-badge)</h3>
-            <div class="mt-4 flex flex-wrap items-center gap-2">
-              <ui-badge tone="active">Active</ui-badge>
-              <ui-badge tone="pending">Pending</ui-badge>
-              <ui-badge tone="danger">Suspended</ui-badge>
-              <ui-badge tone="gold">Gold</ui-badge>
-              <ui-badge tone="silver">Silver</ui-badge>
-              <ui-badge tone="bronze">Bronze</ui-badge>
-              <ui-badge tone="brand">Admin</ui-badge>
-              <ui-badge tone="neutral">Neutral</ui-badge>
-            </div>
-          </ui-card>
-        </section>
-
-        <section aria-label="Form Controls and Alerts" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <ui-card>
-            <h3 class="text-sm font-semibold text-ink">Form Controls (ui-input & ui-select)</h3>
-            <div class="mt-4 space-y-4">
-              <ui-input
-                id="demo-company"
-                label="Company Name"
-                placeholder="Acme Logistics Ltd."
-                [ngModel]="demoCompany()"
-                (ngModelChange)="demoCompany.set($event)"
-              />
-              <ui-input
-                id="demo-tax"
-                label="Tax ID"
-                placeholder="12.345.678/0001-99"
-                hint="Alphanumeric characters normalized automatically."
-                [monospace]="true"
-                [errors]="mockState.state() === 'error' ? ['TaxId must contain alphanumeric characters.'] : []"
-              />
-              <ui-select
-                id="demo-tier"
-                label="Tier"
-                [options]="['Bronze', 'Silver', 'Gold']"
-                [ngModel]="demoTier()"
-                (ngModelChange)="demoTier.set($event)"
-              />
-            </div>
-          </ui-card>
-
-          <ui-card>
-            <h3 class="text-sm font-semibold text-ink">Alerts (ui-alert)</h3>
-            <div class="mt-4 space-y-3">
-              <ui-alert tone="info" message="Tokens are synchronized from DESIGN.md into Tailwind." />
-              <ui-alert tone="success" message="Partner profile saved and audit event queued." />
-              <ui-alert tone="warning" message="Partner onboarding is pending Tax ID verification." />
-              <ui-alert tone="error" message="Validation failed for Tax ID." code="ERR_VALIDATION" />
-            </div>
-          </ui-card>
-        </section>
-
-        <section aria-label="Tooltip Property" class="space-y-4">
-          <h2 class="text-lg font-semibold tracking-tight text-ink">3. Tooltip Property ([tooltip])</h2>
-          <ui-card>
-            <p class="text-sm text-ink-secondary">
-              Exposed on interactive <code class="font-mono text-xs">ui-*</code> primitives via
-              <code class="font-mono text-xs">hostDirectives</code> (300 ms hover delay, immediate on keyboard focus,
-              <code class="font-mono text-xs">Escape</code> to dismiss).
-            </p>
-            <div class="mt-4 flex flex-wrap items-center gap-4">
-              <ui-button variant="primary" tooltip="Creates a new partner record" tooltipPosition="top">
-                Top Tooltip
-              </ui-button>
-              <ui-button
-                variant="danger"
-                [disabled]="true"
-                tooltip="Only Admins can delete partners"
-                tooltipPosition="bottom"
-              >
-                Disabled Action
-              </ui-button>
-              <ui-badge tone="gold" tooltip="Annual revenue above R$ 1M" tooltipPosition="right">
-                Gold Tier
-              </ui-badge>
-              <span
-                uiTooltip
-                tooltip="Standalone directive usage on inline metadata"
-                tooltipPosition="left"
-                tabindex="0"
-                class="inline-flex items-center rounded-md border border-edge px-2.5 py-1 text-xs font-medium text-ink-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
-              >
-                Standalone Span
-              </span>
-            </div>
-          </ui-card>
-        </section>
-
-        <section aria-label="Wave 1 Feedback and Form Controls" class="space-y-4">
-          <h2 class="text-lg font-semibold tracking-tight text-ink">4. Wave 1 — Feedback, Controls &amp; Data</h2>
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <ui-card>
-              <h3 class="text-sm font-semibold text-ink">Confirm Dialog &amp; Toasts</h3>
-              <div class="mt-4 flex flex-wrap gap-2">
-                <ui-button variant="danger" size="sm" (clicked)="openConfirmPreview()">
-                  Open Confirm Dialog
-                </ui-button>
-                <ui-button variant="secondary" size="sm" (clicked)="toast.success('Partner record saved.')">
-                  Success Toast
-                </ui-button>
-                <ui-button variant="secondary" size="sm" (clicked)="toast.error('Upstream API unavailable.')">
-                  Error Toast
-                </ui-button>
+                    <div class="max-h-[420px] overflow-y-auto divide-y divide-edge border border-edge rounded-hpanel">
+                      @for (item of filteredCatalog(); track item.id) {
+                        <button
+                          type="button"
+                          (click)="selectedId.set(item.id)"
+                          class="w-full px-3 py-2.5 text-left transition-colors flex items-center justify-between gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+                          [class.bg-brand-soft]="selectedItem().id === item.id"
+                          [class.border-l-2]="selectedItem().id === item.id"
+                          [class.border-l-brand]="selectedItem().id === item.id"
+                          [class.hover:bg-canvas-subtle]="selectedItem().id !== item.id"
+                        >
+                          <div class="min-w-0">
+                            <p class="text-[13px] font-semibold text-ink truncate">{{ item.name }}</p>
+                            <p class="text-[11px] font-mono text-ink-muted truncate">{{ item.selector }}</p>
+                          </div>
+                          <span class="shrink-0 text-[11px] text-ink-muted">{{ item.legacyEquivalent }}</span>
+                        </button>
+                      } @empty {
+                        <p class="p-4 text-xs text-ink-muted text-center">No primitives match your filter.</p>
+                      }
+                    </div>
+                  </div>
+                </ui-card>
               </div>
-              <div class="mt-6 space-y-3">
-                <ui-breadcrumb [items]="[{ label: 'Directory', link: '/partners' }, { label: 'Showcase' }]" />
-                <ui-checkbox label="Accept compliance terms" [ngModel]="demoChecked()" (ngModelChange)="demoChecked.set($event)" />
-                <ui-switch label="Enable auto-sync" [ngModel]="demoSwitch()" (ngModelChange)="demoSwitch.set($event)" />
+
+              <!-- Interactive Stage + Behavior + Snippet -->
+              <div class="lg:col-span-8 space-y-5">
+                <ui-card
+                  [title]="selectedItem().name + ' (' + selectedItem().selector + ')'"
+                  [subtitle]="'Legacy equivalent: ' + selectedItem().legacyEquivalent"
+                  accent="info"
+                >
+                  <div card-actions>
+                    <ui-badge tone="neutral">{{ selectedItem().category }}</ui-badge>
+                  </div>
+
+                  <p class="text-[13px] text-ink-secondary mb-4">{{ selectedItem().summary }}</p>
+
+                  <!-- Live Interactive Preview Box -->
+                  <div class="rounded-hpanel border border-edge bg-canvas p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Live Interactive Preview</span>
+                      <span class="text-[11px] text-ink-muted">State: {{ mockState.state() }}</span>
+                    </div>
+
+                    @switch (selectedItem().id) {
+                      @case ('button') {
+                        <div class="space-y-4">
+                          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                            <ui-select label="Variant" [options]="buttonVariants" [ngModel]="btnVariant()" (ngModelChange)="btnVariant.set($event)" />
+                            <ui-select label="Size" [options]="['sm', 'md', 'lg']" [ngModel]="btnSize()" (ngModelChange)="btnSize.set($event)" />
+                            <div class="pt-6"><ui-switch label="Loading" [ngModel]="btnLoading()" (ngModelChange)="btnLoading.set($event)" /></div>
+                            <div class="pt-6"><ui-switch label="Disabled" [ngModel]="btnDisabled()" (ngModelChange)="btnDisabled.set($event)" /></div>
+                          </div>
+                          <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-edge">
+                            <ui-button [variant]="btnVariant()" [size]="btnSize()" [loading]="btnLoading()" [disabled]="btnDisabled()" (clicked)="toast.info('Button clicked!')">
+                              Interactive Button
+                            </ui-button>
+                            <ui-button variant="success" size="sm">Success</ui-button>
+                            <ui-button variant="info" size="sm">Info</ui-button>
+                            <ui-button variant="warning" size="sm">Warning</ui-button>
+                            <ui-button variant="danger" size="sm">Danger</ui-button>
+                          </div>
+                        </div>
+                      }
+                      @case ('card') {
+                        <div class="space-y-4">
+                          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <ui-select label="Accent Top Border" [options]="cardAccents" [ngModel]="cardAccent()" (ngModelChange)="cardAccent.set($event)" />
+                            <ui-input label="Header Title" [ngModel]="cardTitle()" (ngModelChange)="cardTitle.set($event)" />
+                          </div>
+                          <ui-card [title]="cardTitle()" subtitle="Homer hpanel 2px flat surface" [accent]="cardAccent()">
+                            <ui-button card-actions variant="secondary" size="sm">Action</ui-button>
+                            <p class="text-[13px] text-ink-secondary">Panel body with 20px padding and #EAEAEA hairline border.</p>
+                          </ui-card>
+                        </div>
+                      }
+                      @case ('table') {
+                        <ui-table
+                          [data]="demoTableRows"
+                          trackBy="id"
+                          [totalCount]="demoTableRows.length"
+                          selectable="multi"
+                          exportFileName="partners-demo"
+                          [loading]="mockState.state() === 'loading'"
+                          [error]="mockState.state() === 'error' ? 'Unable to load table.' : null"
+                        >
+                          <ui-column key="name" header="Partner" [sortable]="true" />
+                          <ui-column key="tier" header="Tier" />
+                          <ui-column key="actions" header="" align="end">
+                            <ng-template uiCell>
+                              <ui-dropdown triggerVariant="icon" [items]="dropdownItems" (itemSelected)="toast.info('Selected: ' + $event)" />
+                            </ng-template>
+                          </ui-column>
+                        </ui-table>
+                      }
+                      @case ('dialog') {
+                        <div class="flex flex-wrap gap-2">
+                          <ui-button variant="danger" (clicked)="openConfirmPreview()">Open SweetAlert-Style Confirm</ui-button>
+                          <ui-button variant="secondary" (clicked)="drawerOpen.set(true)">Open Drawer Preview</ui-button>
+                        </div>
+                      }
+                      @case ('toast') {
+                        <div class="flex flex-wrap gap-2">
+                          <ui-button variant="success" size="sm" (clicked)="toast.success('Partner saved successfully.')">Success Toast</ui-button>
+                          <ui-button variant="info" size="sm" (clicked)="toast.info('Sync completed.')">Info Toast</ui-button>
+                          <ui-button variant="warning" size="sm" (clicked)="toast.warning('Contract expires in 7 days.')">Warning Toast</ui-button>
+                          <ui-button variant="danger" size="sm" (clicked)="toast.error('Failed to connect to API.')">Error Toast</ui-button>
+                        </div>
+                      }
+                      @case ('input') {
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <ui-input label="Company Name" [ngModel]="demoCompany()" (ngModelChange)="demoCompany.set($event)" hint="Text input" />
+                          <ui-input label="Tax ID (CNPJ Mask)" mask="taxId" [ngModel]="demoMaskedTax()" (ngModelChange)="demoMaskedTax.set($event)" [monospace]="true" />
+                        </div>
+                      }
+                      @case ('select') {
+                        <div class="max-w-xs">
+                          <ui-select label="Partner Tier" [options]="['Gold', 'Silver', 'Bronze']" [ngModel]="demoTier()" (ngModelChange)="demoTier.set($event)" />
+                        </div>
+                      }
+                      @case ('combobox') {
+                        <ui-combobox label="Regions (Select2)" [options]="regionOptions" [multiple]="true" [ngModel]="demoRegions()" (ngModelChange)="demoRegions.set($event)" />
+                      }
+                      @case ('datepicker') {
+                        <div class="max-w-xs">
+                          <ui-datepicker label="Contract Date" mode="single" [ngModel]="demoDate()" (ngModelChange)="demoDate.set($event)" />
+                        </div>
+                      }
+                      @case ('checkbox') {
+                        <ui-checkbox label="Accept SLA terms (iCheck style)" [ngModel]="demoChecked()" (ngModelChange)="demoChecked.set($event)" />
+                      }
+                      @case ('switch') {
+                        <ui-switch label="Auto-renew contract (Switchery style)" [ngModel]="demoSwitch()" (ngModelChange)="demoSwitch.set($event)" />
+                      }
+                      @case ('textarea') {
+                        <ui-textarea label="Notes" [autoResize]="true" [maxLength]="140" [ngModel]="demoNotes()" (ngModelChange)="demoNotes.set($event)" />
+                      }
+                      @case ('radio-group') {
+                        <ui-radio-group label="Billing Cycle" variant="card" orientation="horizontal" [options]="radioOptions" [ngModel]="demoRadio()" (ngModelChange)="demoRadio.set($event)" />
+                      }
+                      @case ('file-upload') {
+                        <ui-file-upload label="Upload Supporting Docs" accept=".pdf,.csv" hint="PDF or CSV up to 10 MB" />
+                      }
+                      @case ('transfer-list') {
+                        <ui-transfer-list availableLabel="Available Permissions" assignedLabel="Assigned" [options]="transferOptions" [ngModel]="demoAssigned()" (ngModelChange)="demoAssigned.set($event)" />
+                      }
+                      @case ('tabs') {
+                        <ui-tabs variant="pill">
+                          <ui-tab label="Overview"><p class="text-[13px] text-ink-secondary">Overview tab content.</p></ui-tab>
+                          <ui-tab label="Audit Log"><p class="text-[13px] text-ink-secondary">Audit log entries.</p></ui-tab>
+                        </ui-tabs>
+                      }
+                      @case ('dropdown') {
+                        <ui-dropdown triggerLabel="Row Actions" [items]="dropdownItems" (itemSelected)="toast.info('Action: ' + $event)" />
+                      }
+                      @case ('breadcrumb') {
+                        <ui-breadcrumb [items]="[{ label: 'Partners', link: '/partners' }, { label: 'Acme Logistics' }]" />
+                      }
+                      @case ('tooltip') {
+                        <ui-button variant="secondary" tooltip="Shown on 300ms hover or immediate focus" tooltipPosition="top">Hover or Focus Me</ui-button>
+                      }
+                      @case ('badge') {
+                        <div class="flex flex-wrap gap-2">
+                          <ui-badge tone="active">Active</ui-badge>
+                          <ui-badge tone="pending">Pending</ui-badge>
+                          <ui-badge tone="danger">Suspended</ui-badge>
+                          <ui-badge tone="gold">Gold</ui-badge>
+                          <ui-badge tone="silver">Silver</ui-badge>
+                          <ui-badge tone="bronze">Bronze</ui-badge>
+                        </div>
+                      }
+                      @case ('alert') {
+                        <ui-alert tone="error" errorCode="API_503" message="Unable to load partner ledger" actionLabel="Retry" (actionClicked)="toast.info('Retry triggered')" />
+                      }
+                      @case ('stat-card') {
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <ui-stat-card label="Active Partners" [value]="128" hint="+12 this month" [loading]="mockState.state() === 'loading'" />
+                          <ui-stat-card label="Pending Review" [value]="7" tone="pending" [loading]="mockState.state() === 'loading'" />
+                        </div>
+                      }
+                      @case ('empty-state') {
+                        <ui-empty-state title="No partners registered yet" description="Create your first partner record to populate the ledger.">
+                          <ui-button size="sm" (clicked)="toast.info('Create clicked')">Create Partner</ui-button>
+                        </ui-empty-state>
+                      }
+                      @case ('drawer') {
+                        <ui-button variant="secondary" (clicked)="drawerOpen.set(true)">Open Drawer Preview</ui-button>
+                      }
+                      @case ('progress') {
+                        <div class="space-y-3">
+                          <ui-progress label="Onboarding completion" [value]="68" [showValue]="true" tone="active" />
+                          <ui-progress label="Syncing" [value]="null" tone="brand" />
+                        </div>
+                      }
+                    }
+                  </div>
+
+                  <!-- Behavior & Parity Notes -->
+                  <div class="mt-4 space-y-2">
+                    <h4 class="text-xs font-semibold uppercase tracking-wider text-ink-muted">Behavior &amp; Accessibility</h4>
+                    <ul class="list-disc pl-5 space-y-1 text-[13px] text-ink-secondary">
+                      @for (b of selectedItem().behaviors; track b) {
+                        <li>{{ b }}</li>
+                      }
+                    </ul>
+                  </div>
+
+                  <!-- Copyable HTML Snippet -->
+                  <div class="mt-4 space-y-2">
+                    <div class="flex items-center justify-between">
+                      <h4 class="text-xs font-semibold uppercase tracking-wider text-ink-muted">Usage Snippet</h4>
+                      <ui-button variant="ghost" size="sm" (clicked)="copySnippet(selectedItem().snippet)">Copy Snippet</ui-button>
+                    </div>
+                    <pre class="rounded-hpanel border border-edge bg-canvas-subtle p-3 text-xs font-mono text-ink overflow-x-auto">{{ selectedItem().snippet }}</pre>
+                  </div>
+                </ui-card>
+
+                <!-- Always-available State Matrix & Drawer trigger for E2E verification -->
+                <ui-card title="State Matrix (MockStateService)" subtitle="Switch Prototype View State above to preview filled, empty, loading, and error states">
+                  <div card-actions>
+                    <ui-button variant="secondary" size="sm" (clicked)="drawerOpen.set(true)">Open Drawer Preview</ui-button>
+                  </div>
+                  @if (mockState.state() === 'error') {
+                    <ui-alert tone="error" errorCode="API_503" title="Unable to load partner ledger" message="The upstream Partner API returned 503 Service Unavailable." actionLabel="Retry" (actionClicked)="onStateChange('filled')" />
+                  } @else if (mockState.state() === 'empty') {
+                    <ui-empty-state title="No partners registered yet" description="Create your first partner record to populate the ledger.">
+                      <ui-button size="sm" (clicked)="onStateChange('filled')">Restore Sample Data</ui-button>
+                    </ui-empty-state>
+                  } @else {
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <ui-stat-card label="Active Partners" [value]="128" hint="+12 this month" [loading]="mockState.state() === 'loading'" />
+                      <ui-stat-card label="Gold Tier" [value]="24" tone="active" [loading]="mockState.state() === 'loading'" />
+                      <ui-stat-card label="Pending Review" [value]="7" tone="pending" [loading]="mockState.state() === 'loading'" />
+                    </div>
+                  }
+                </ui-card>
+
+                <ui-card title="Donut Chart (ui-donut-chart)" subtitle="Pure SVG distribution chart with legend and skeleton state" accent="info">
+                  <ui-donut-chart
+                    [segments]="[
+                      { label: 'Tesouraria', value: 35000 },
+                      { label: 'Sócios Ativos', value: 45000 },
+                      { label: 'Sócios Eletivos', value: 20000 }
+                    ]"
+                    centerLabel="Cotas"
+                    centerValue="100.000"
+                    [loading]="mockState.state() === 'loading'"
+                  />
+                </ui-card>
               </div>
-            </ui-card>
+            </div>
+          </ui-tab>
 
-            <ui-card>
-              <h3 class="text-sm font-semibold text-ink">Combobox &amp; Datepicker</h3>
-              <div class="mt-4 space-y-4">
-                <ui-combobox
-                  label="Partner Regions"
-                  [multiple]="true"
-                  [options]="regionOptions"
-                  [ngModel]="demoRegions()"
-                  (ngModelChange)="demoRegions.set($event)"
-                />
-                <ui-datepicker
-                  label="Contract Start"
-                  [ngModel]="demoDate()"
-                  (ngModelChange)="demoDate.set($event)"
-                />
-              </div>
-            </ui-card>
-          </div>
-
-          <ui-card padding="none">
-            <ui-table
-              [data]="demoTableRows"
-              trackBy="id"
-              [loading]="mockState.state() === 'loading'"
-              [error]="mockState.state() === 'error' ? 'Sample table error state' : null"
-              [totalCount]="demoTableRows.length"
-              exportFileName="showcase-partners.csv"
-            >
-              <ui-column key="name" header="Partner" [sortable]="true" />
-              <ui-column key="tier" header="Tier">
-                <ng-template uiCell let-row>
-                  <ui-badge tone="gold">{{ row.tier }}</ui-badge>
-                </ng-template>
-              </ui-column>
-            </ui-table>
-          </ui-card>
-        </section>
-
-        <section aria-label="Wave 2 Secondary Controls and Structure" class="space-y-4">
-          <h2 class="text-lg font-semibold tracking-tight text-ink">5. Wave 2 — Forms, Tabs, Dropdown &amp; Transfer List</h2>
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <ui-card>
-              <h3 class="text-sm font-semibold text-ink">Masked Input, Textarea &amp; Radio Group</h3>
-              <div class="mt-4 space-y-4">
-                <ui-input
-                  label="CPF / CNPJ (taxId mask)"
-                  mask="taxId"
-                  placeholder="12.345.678/0001-99"
-                  [ngModel]="demoMaskedTax()"
-                  (ngModelChange)="demoMaskedTax.set($event)"
-                />
-                <ui-textarea
-                  label="Onboarding Notes"
-                  [autoResize]="true"
-                  [maxLength]="200"
-                  [ngModel]="demoNotes()"
-                  (ngModelChange)="demoNotes.set($event)"
-                />
-                <ui-radio-group
-                  label="Settlement Mode"
-                  variant="card"
-                  orientation="horizontal"
-                  [options]="radioOptions"
-                  [ngModel]="demoRadio()"
-                  (ngModelChange)="demoRadio.set($event)"
-                />
-              </div>
-            </ui-card>
-
-            <ui-card>
-              <h3 class="text-sm font-semibold text-ink">Tabs, Dropdown, Progress &amp; File Upload</h3>
-              <div class="mt-4 space-y-4">
-                <ui-tabs variant="pill">
-                  <ui-tab label="Overview" [badge]="3">
-                    <ui-progress label="Onboarding completion" [value]="72" [showValue]="true" />
-                  </ui-tab>
-                  <ui-tab label="Documents">
-                    <ui-file-upload accept=".pdf,.csv" hint="PDF or CSV up to 5 MB" [maxSizeMb]="5" />
-                  </ui-tab>
-                </ui-tabs>
-                <div class="flex items-center justify-between pt-2">
-                  <span class="text-xs text-ink-muted">Row / page actions:</span>
-                  <ui-dropdown [items]="dropdownItems" triggerLabel="Actions" />
+          <!-- TAB 2: FOUNDATIONS (WARP / HOMER) -->
+          <ui-tab label="Foundations (Warp/Homer)">
+            <div class="space-y-5 pt-2">
+              <ui-card title="Warp / Homer Color Palette" subtitle="AA-tuned semantic tokens from DESIGN.md v2.0.0" accent="primary">
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                  @for (s of swatches; track s.name) {
+                    <div class="rounded-hpanel border border-edge bg-surface p-3 space-y-2">
+                      <div [class]="'h-10 w-full rounded-control border border-edge ' + s.bgClass"></div>
+                      <div>
+                        <p class="text-[13px] font-semibold text-ink">{{ s.name }}</p>
+                        <p class="text-[11px] font-mono text-ink-muted">{{ s.token }} · {{ s.hex }}</p>
+                        <p class="text-[11px] text-ink-secondary mt-0.5">{{ s.note }}</p>
+                      </div>
+                    </div>
+                  }
                 </div>
+              </ui-card>
+
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <ui-card title="Typography (Open Sans + JetBrains Mono)" accent="info">
+                  <div class="space-y-3">
+                    <div class="border-b border-edge pb-2">
+                      <p class="text-[28px] font-light leading-tight text-ink">Headline Large (28px / 300)</p>
+                      <span class="text-[11px] font-mono text-ink-muted">Open Sans Light · Homer page/modal titles</span>
+                    </div>
+                    <div class="border-b border-edge pb-2">
+                      <p class="text-lg font-semibold text-ink">Headline Small (18px / 600)</p>
+                      <span class="text-[11px] font-mono text-ink-muted">Open Sans SemiBold · Section headers</span>
+                    </div>
+                    <div class="border-b border-edge pb-2">
+                      <p class="text-[13px] text-ink-secondary">Body Default (13px / 400) — Compact Homer table &amp; form density.</p>
+                    </div>
+                    <div>
+                      <p class="text-xs font-mono text-ink">12.345.678/0001-99 · JetBrains Mono (12px)</p>
+                    </div>
+                  </div>
+                </ui-card>
+
+                <ui-card title="Homer Radii &amp; .color-line" accent="warning">
+                  <div class="space-y-3">
+                    <div class="color-line rounded-popover"></div>
+                    @for (r of radii; track r.name) {
+                      <div class="flex items-center justify-between gap-3 border-b border-edge pb-2 last:border-b-0">
+                        <div class="flex items-center gap-3">
+                          <span [class]="'h-8 w-12 border border-brand bg-brand-soft ' + r.previewClass"></span>
+                          <div>
+                            <p class="text-[13px] font-semibold text-ink">{{ r.name }} ({{ r.value }})</p>
+                            <p class="text-[11px] font-mono text-ink-muted">{{ r.token }}</p>
+                          </div>
+                        </div>
+                        <span class="text-xs text-ink-secondary">{{ r.usage }}</span>
+                      </div>
+                    }
+                  </div>
+                </ui-card>
               </div>
-            </ui-card>
-          </div>
-
-          <ui-card>
-            <h3 class="text-sm font-semibold text-ink mb-3">Transfer List (ui-transfer-list)</h3>
-            <ui-transfer-list
-              [options]="transferOptions"
-              [ngModel]="demoAssigned()"
-              (ngModelChange)="demoAssigned.set($event)"
-            />
-          </ui-card>
-        </section>
-
-        @if (drawerOpen()) {
-          <ui-drawer
-            title="Drawer Preview"
-            subtitle="Press Escape or click Close to dismiss."
-            (closed)="drawerOpen.set(false)"
-          >
-            <div class="p-6 space-y-4">
-              <p class="text-sm text-ink-secondary">
-                Slide-over panels isolate create/edit workflows without losing directory scroll context.
-              </p>
-              <ui-button variant="primary" (clicked)="drawerOpen.set(false)">Done</ui-button>
             </div>
-          </ui-drawer>
-        }
+          </ui-tab>
+        </ui-tabs>
       </div>
+
+      @if (drawerOpen()) {
+        <ui-drawer title="Drawer Preview" subtitle="Press Escape or click Close to dismiss." (closed)="drawerOpen.set(false)">
+          <div class="p-6 space-y-4">
+            <p class="text-[13px] text-ink-secondary">
+              This slide-over drawer follows Homer panel tokens (surface #FFFFFF, border #EAEAEA) with accessible backdrop and Escape dismissal.
+            </p>
+            <div class="flex justify-end gap-2 pt-4 border-t border-edge">
+              <ui-button variant="secondary" size="sm" (clicked)="drawerOpen.set(false)">Close</ui-button>
+              <ui-button variant="primary" size="sm" (clicked)="drawerOpen.set(false)">Done</ui-button>
+            </div>
+          </div>
+        </ui-drawer>
+      }
     </div>
   `
 })
@@ -431,6 +479,52 @@ export class DesignSystemShowcaseComponent {
   readonly toast = inject(UiToastService);
 
   readonly viewStates = PROTOTYPE_VIEW_STATES;
+  readonly swatches = WARP_COLOR_SWATCHES;
+  readonly radii = HOMER_RADII;
+  readonly catalog = COMPONENT_CATALOG;
+  readonly categories: readonly CatalogCategory[] = ['All', 'Forms', 'Data', 'Feedback', 'Navigation', 'Layout'];
+  readonly buttonVariants: readonly UiButtonVariant[] = [
+    'primary',
+    'secondary',
+    'success',
+    'info',
+    'warning',
+    'danger',
+    'ghost',
+    'chrome'
+  ];
+  readonly cardAccents: readonly UiCardAccent[] = ['none', 'primary', 'success', 'info', 'warning', 'danger'];
+
+  readonly searchQuery = signal('');
+  readonly selectedCategory = signal<CatalogCategory>('All');
+  readonly selectedId = signal<string>('button');
+
+  readonly filteredCatalog = computed(() => {
+    const q = this.searchQuery().trim().toLowerCase();
+    const cat = this.selectedCategory();
+    return this.catalog.filter((item) => {
+      const matchesCat = cat === 'All' || item.category === cat;
+      const matchesQuery =
+        !q ||
+        item.name.toLowerCase().includes(q) ||
+        item.selector.toLowerCase().includes(q) ||
+        item.legacyEquivalent.toLowerCase().includes(q);
+      return matchesCat && matchesQuery;
+    });
+  });
+
+  readonly selectedItem = computed<ComponentCatalogItem>(
+    () => this.catalog.find((c) => c.id === this.selectedId()) ?? this.catalog[0]
+  );
+
+  // Interactive playground signals
+  readonly btnVariant = signal<UiButtonVariant>('primary');
+  readonly btnSize = signal<UiButtonSize>('md');
+  readonly btnLoading = signal(false);
+  readonly btnDisabled = signal(false);
+  readonly cardAccent = signal<UiCardAccent>('primary');
+  readonly cardTitle = signal('Homer hpanel Card');
+
   readonly drawerOpen = signal(false);
   readonly demoCompany = signal('Acme Logistics Ltd.');
   readonly demoTier = signal('Gold');
@@ -480,14 +574,12 @@ export class DesignSystemShowcaseComponent {
     this.toast.info(ok ? 'Confirmed!' : 'Cancelled.');
   }
 
-  readonly swatches: readonly ColorSwatch[] = [
-    { name: 'Primary', token: 'bg-brand', hex: '#0F766E', bgClass: 'bg-brand' },
-    { name: 'Chrome', token: 'bg-chrome', hex: '#020617', bgClass: 'bg-chrome' },
-    { name: 'Canvas', token: 'bg-canvas', hex: '#FAFAF9', bgClass: 'bg-canvas' },
-    { name: 'Active', token: 'bg-status-active', hex: '#047857', bgClass: 'bg-status-active' },
-    { name: 'Pending', token: 'bg-status-pending', hex: '#B45309', bgClass: 'bg-status-pending' },
-    { name: 'Danger', token: 'bg-status-danger', hex: '#BE123C', bgClass: 'bg-status-danger' }
-  ];
+  async copySnippet(snippet: string): Promise<void> {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      await navigator.clipboard.writeText(snippet);
+      this.toast.success('Snippet copied to clipboard.');
+    }
+  }
 
   onStateChange(next: string): void {
     this.mockState.setState(next as PrototypeViewState);

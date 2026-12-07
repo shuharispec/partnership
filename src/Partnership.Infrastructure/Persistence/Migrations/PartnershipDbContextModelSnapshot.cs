@@ -152,6 +152,66 @@ namespace Partnership.Infrastructure.Persistence.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Partnership.Domain.CapTable.CapTableEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("PartnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("partner_id");
+
+                    b.Property<string>("PartnerType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("partner_type");
+
+                    b.Property<long>("Quotas")
+                        .HasColumnType("bigint")
+                        .HasColumnName("quotas");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PartnerId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_cap_table_entries_partner_id");
+
+                    b.ToTable("cap_table_entries", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cap_table_entries_partner_type", "partner_type IN ('Ativo', 'Eletivo')");
+
+                            t.HasCheckConstraint("ck_cap_table_entries_quotas", "quotas >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Partnership.Domain.CapTable.CompanyEquity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("TotalAuthorized")
+                        .HasColumnType("bigint")
+                        .HasColumnName("total_authorized");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("company_equities", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_company_equities_total", "total_authorized > 0");
+                        });
+                });
+
             modelBuilder.Entity("Partnership.Domain.Partners.Partner", b =>
                 {
                     b.Property<Guid>("Id")
@@ -335,6 +395,15 @@ namespace Partnership.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Partnership.Domain.CapTable.CapTableEntry", b =>
+                {
+                    b.HasOne("Partnership.Domain.Partners.Partner", null)
+                        .WithMany()
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 #pragma warning restore 612, 618

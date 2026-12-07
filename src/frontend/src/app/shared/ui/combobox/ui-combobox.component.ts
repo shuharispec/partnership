@@ -49,7 +49,7 @@ const DROPDOWN_POSITIONS: ConnectedPosition[] = [
   template: `
     <div class="w-full">
       @if (label()) {
-        <label [for]="resolvedId()" class="block text-sm font-medium text-ink">
+        <label [for]="resolvedId()" class="block text-[13px] font-semibold text-ink">
           {{ label() }}
         </label>
       }
@@ -64,7 +64,7 @@ const DROPDOWN_POSITIONS: ConnectedPosition[] = [
           <div class="flex flex-wrap items-center gap-1.5 mr-1">
             @for (opt of visibleChips(); track opt.value) {
               <span
-                class="inline-flex items-center gap-1 rounded-md bg-brand-soft border border-brand-border px-2 py-0.5 text-xs font-medium text-brand"
+                class="inline-flex items-center gap-1 rounded-control bg-brand-soft border border-brand-border px-2 py-0.5 text-xs font-medium text-brand"
               >
                 {{ opt.label }}
                 @if (!effectiveDisabled()) {
@@ -100,7 +100,7 @@ const DROPDOWN_POSITIONS: ConnectedPosition[] = [
           [disabled]="effectiveDisabled()"
           [value]="displayInput()"
           [placeholder]="selectedOptions().length === 0 ? placeholder() : ''"
-          class="flex-1 min-w-[6rem] bg-transparent text-sm text-ink placeholder:text-ink-muted/70 focus:outline-none disabled:cursor-not-allowed"
+          class="flex-1 min-w-[6rem] bg-transparent text-[13px] text-ink placeholder:text-ink-muted/70 focus:outline-none disabled:cursor-not-allowed"
           (focus)="open()"
           (input)="onQueryInput($event)"
           (keydown)="onKeyDown($event)"
@@ -136,7 +136,7 @@ const DROPDOWN_POSITIONS: ConnectedPosition[] = [
           [id]="listboxId()"
           role="listbox"
           [attr.aria-multiselectable]="multiple() ? 'true' : null"
-          class="w-full max-h-60 overflow-auto rounded-xl border border-edge bg-surface py-1 shadow-xl"
+          class="w-full max-h-60 overflow-auto rounded-popover border border-edge bg-surface py-1 shadow-xl"
         >
           @if (loading()) {
             <div class="px-3.5 py-3 text-xs text-ink-muted">Loading options…</div>
@@ -154,7 +154,7 @@ const DROPDOWN_POSITIONS: ConnectedPosition[] = [
                 [id]="optionId(i)"
                 [attr.aria-selected]="isSelected(opt)"
                 [disabled]="opt.disabled"
-                class="w-full px-3.5 py-2 text-left text-sm flex items-center justify-between gap-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                class="w-full px-3.5 py-2 text-left text-[13px] flex items-center justify-between gap-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 [class.bg-brand-soft]="i === activeIndex()"
                 [class.text-brand]="isSelected(opt)"
                 [class.font-semibold]="isSelected(opt)"
@@ -278,7 +278,7 @@ export class UiComboboxComponent<T = string> implements ControlValueAccessor, On
       ? 'border-status-danger focus-within:border-status-danger focus-within:ring-status-danger/20'
       : 'border-edge-strong focus-within:border-brand focus-within:ring-brand/20';
     const disabledClass = this.effectiveDisabled() ? 'opacity-50 bg-canvas-subtle' : 'bg-surface';
-    return `${margin} flex flex-wrap items-center gap-1.5 w-full rounded-lg border px-3 py-2 text-sm shadow-sm focus-within:ring-2 ${border} ${disabledClass}`.trim();
+    return `${margin} flex flex-wrap items-center gap-1.5 w-full rounded-control border px-3 py-1.5 text-[13px] focus-within:ring-2 ${border} ${disabledClass}`.trim();
   });
 
   private onChange: (value: T | null | readonly T[]) => void = () => {};

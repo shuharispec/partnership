@@ -1,7 +1,7 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { UiTooltipDirective } from './ui-tooltip.directive';
 
-export type UiButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'chrome';
+export type UiButtonVariant = 'primary' | 'secondary' | 'success' | 'info' | 'warning' | 'ghost' | 'danger' | 'chrome';
 export type UiButtonSize = 'sm' | 'md' | 'lg';
 
 @Component({
@@ -55,20 +55,23 @@ export class UiButtonComponent {
 
   readonly buttonClasses = computed(() => {
     const base =
-      'inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none';
+      'inline-flex items-center justify-center gap-2 rounded-control font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none';
 
     const sizes: Record<UiButtonSize, string> = {
-      sm: 'px-2.5 py-1.5 text-xs',
-      md: 'px-4 py-2.5 text-sm',
-      lg: 'px-5 py-3 text-sm'
+      sm: 'px-2.5 py-1 text-xs',
+      md: 'px-3.5 py-2 text-[13px]',
+      lg: 'px-5 py-2.5 text-sm'
     };
 
     const variants: Record<UiButtonVariant, string> = {
-      primary: 'bg-brand text-surface hover:bg-brand-hover shadow-sm',
-      secondary: 'border border-edge-strong bg-surface text-ink hover:bg-canvas-subtle shadow-sm',
+      primary: 'bg-brand text-surface hover:bg-brand-hover border border-brand',
+      secondary: 'border border-edge-strong bg-surface text-ink hover:bg-canvas-subtle',
+      success: 'bg-status-active text-surface hover:opacity-90 border border-status-active',
+      info: 'bg-status-info text-surface hover:opacity-90 border border-status-info',
+      warning: 'bg-accent text-brand hover:opacity-90 border border-accent',
       ghost: 'text-brand hover:text-brand-hover hover:bg-brand-soft',
-      danger: 'bg-status-danger text-surface hover:opacity-90 shadow-sm',
-      chrome: 'border border-chrome-border bg-chrome-elevated text-stone-200 hover:bg-slate-800'
+      danger: 'bg-status-danger text-surface hover:opacity-90 border border-status-danger',
+      chrome: 'border border-edge-strong bg-chrome-elevated text-ink hover:bg-edge'
     };
 
     const width = this.fullWidth() ? 'w-full' : '';

@@ -103,14 +103,14 @@ export class UiColumnDirective {
             cdk-table
             [dataSource]="data()"
             [trackBy]="cdkTrackBy"
-            class="min-w-full divide-y divide-edge text-left text-sm"
+            class="min-w-full divide-y divide-edge text-left text-[13px]"
           >
             @if (selectable() !== 'none') {
               <ng-container cdkColumnDef="__select">
                 <th
                   cdk-header-cell
                   *cdkHeaderCellDef
-                  class="w-10 px-4 py-3.5 bg-canvas text-xs font-semibold uppercase tracking-wider text-ink-muted"
+                  class="w-10 px-4 py-2.5 bg-canvas-subtle text-xs font-semibold uppercase tracking-wider text-ink-muted"
                   [class.sticky]="stickyHeader()"
                   [class.top-0]="stickyHeader()"
                   [class.z-10]="stickyHeader()"
@@ -124,7 +124,7 @@ export class UiColumnDirective {
                     />
                   }
                 </th>
-                <td cdk-cell *cdkCellDef="let row" class="w-10 px-4 py-3.5" (click)="$event.stopPropagation()">
+                <td cdk-cell *cdkCellDef="let row" class="w-10 px-4 py-2.5" (click)="$event.stopPropagation()">
                   <ui-checkbox
                     ariaLabel="Select row"
                     [ngModel]="isRowSelected(row)"
@@ -176,14 +176,14 @@ export class UiColumnDirective {
             <tr
               cdk-row
               *cdkRowDef="let row; columns: displayedColumns()"
-              class="bg-surface hover:bg-canvas/80 transition-colors"
+              class="bg-surface even:bg-canvas-subtle/60 hover:bg-brand-soft/60 transition-colors"
               (click)="rowClick.emit(row)"
             ></tr>
           </table>
         </div>
 
         <footer
-          class="px-5 py-3.5 border-t border-edge bg-canvas/50 rounded-b-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-ink-secondary"
+          class="px-4 py-2.5 border-t border-edge bg-canvas-subtle rounded-b-hpanel flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-ink-secondary"
         >
           <span class="tabular-nums">
             Page {{ page() }} of {{ totalPages() }} ({{ totalCount() }} total)
@@ -269,13 +269,13 @@ export class UiTableComponent<T extends object> {
   headerClasses(col: UiColumnDirective): string {
     const align = this.alignClass(col.numeric() ? 'end' : col.align());
     const sticky = this.stickyHeader() ? 'sticky top-0 z-10' : '';
-    return `px-5 py-3.5 bg-canvas text-xs font-semibold uppercase tracking-wider text-ink-muted ${align} ${sticky}`.trim();
+    return `px-4 py-2.5 bg-canvas-subtle text-xs font-semibold uppercase tracking-wider text-ink-muted ${align} ${sticky}`.trim();
   }
 
   cellClasses(col: UiColumnDirective): string {
     const align = this.alignClass(col.numeric() ? 'end' : col.align());
     const numeric = col.numeric() ? 'tabular-nums font-mono text-xs' : '';
-    return `px-5 py-3.5 ${align} ${numeric}`.trim();
+    return `px-4 py-2.5 ${align} ${numeric}`.trim();
   }
 
   sortIcon(key: string): string {

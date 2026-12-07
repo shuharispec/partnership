@@ -49,7 +49,7 @@ let nextSwitchId = 0;
           <label
             [id]="labelId()"
             [for]="resolvedId()"
-            class="text-sm font-medium text-ink select-none"
+            class="text-[13px] font-medium text-ink select-none"
             [class.cursor-pointer]="!effectiveDisabled()"
             [class.opacity-50]="effectiveDisabled()"
           >

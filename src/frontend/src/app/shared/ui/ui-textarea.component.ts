@@ -28,7 +28,7 @@ let nextTextareaId = 0;
   template: `
     <div class="w-full">
       @if (label()) {
-        <label [for]="resolvedId()" class="block text-sm font-medium text-ink">
+        <label [for]="resolvedId()" class="block text-[13px] font-semibold text-ink">
           {{ label() }}
         </label>
       }
@@ -102,7 +102,7 @@ export class UiTextareaComponent implements ControlValueAccessor {
     const border = this.hasErrors()
       ? 'border-status-danger focus:border-status-danger focus:ring-status-danger/20'
       : 'border-edge-strong focus:border-brand focus:ring-brand/20';
-    return `${margin} block w-full rounded-lg border bg-surface px-3.5 py-2 text-sm text-ink shadow-sm placeholder:text-ink-muted/70 focus:outline-none focus:ring-2 disabled:opacity-50 disabled:bg-canvas-subtle disabled:pointer-events-none ${border}`.trim();
+    return `${margin} block w-full rounded-control border bg-surface px-3 py-1.5 text-[13px] text-ink placeholder:text-ink-muted/70 focus:outline-none focus:ring-2 disabled:opacity-50 disabled:bg-canvas-subtle disabled:pointer-events-none ${border}`.trim();
   });
 
   private onChange: (value: string) => void = () => {};

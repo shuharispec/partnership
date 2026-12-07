@@ -42,12 +42,12 @@ let nextCheckboxId = 0;
           [attr.aria-label]="!label() ? ariaLabel() || null : null"
           [attr.aria-invalid]="hasErrors() ? 'true' : null"
           [attr.aria-describedby]="describedBy()"
-          class="mt-0.5 h-4 w-4 rounded border-edge-strong text-brand accent-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-1 disabled:pointer-events-none"
+          class="mt-0.5 h-4 w-4 rounded-[2px] border-edge-strong text-brand accent-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-1 disabled:pointer-events-none"
           (change)="onToggle($event)"
           (blur)="onBlur()"
         />
         @if (label()) {
-          <span class="text-sm font-medium text-ink leading-snug">{{ label() }}</span>
+          <span class="text-[13px] font-medium text-ink leading-snug">{{ label() }}</span>
         }
       </label>
       @if (hint()) {

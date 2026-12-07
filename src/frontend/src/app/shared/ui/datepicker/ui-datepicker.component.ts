@@ -43,7 +43,7 @@ const CALENDAR_POSITIONS: ConnectedPosition[] = [
   template: `
     <div class="w-full">
       @if (label()) {
-        <label [for]="resolvedId()" class="block text-sm font-medium text-ink">
+        <label [for]="resolvedId()" class="block text-[13px] font-semibold text-ink">
           {{ label() }}
         </label>
       }
@@ -100,7 +100,7 @@ const CALENDAR_POSITIONS: ConnectedPosition[] = [
         <div
           role="dialog"
           aria-label="Calendar"
-          class="w-72 rounded-xl border border-edge bg-surface p-3 shadow-xl space-y-3"
+          class="w-72 rounded-popover border border-edge bg-surface p-3 shadow-xl space-y-3"
           (keydown.escape)="close()"
         >
           <div class="flex items-center justify-between">
@@ -112,7 +112,7 @@ const CALENDAR_POSITIONS: ConnectedPosition[] = [
             >
               ‹
             </button>
-            <span class="text-sm font-semibold text-ink capitalize">{{ monthLabel() }}</span>
+            <span class="text-[13px] font-semibold text-ink capitalize">{{ monthLabel() }}</span>
             <button
               type="button"
               aria-label="Next month"
@@ -226,7 +226,7 @@ export class UiDatepickerComponent implements ControlValueAccessor {
     const border = this.hasErrors()
       ? 'border-status-danger focus:border-status-danger focus:ring-status-danger/20'
       : 'border-edge-strong focus:border-brand focus:ring-brand/20';
-    return `${margin} block w-full rounded-lg border bg-surface pl-3.5 pr-14 py-2 text-sm text-ink shadow-sm placeholder:text-ink-muted/70 focus:outline-none focus:ring-2 disabled:opacity-50 disabled:bg-canvas-subtle ${border}`.trim();
+    return `${margin} block w-full rounded-control border bg-surface pl-3 pr-14 py-1.5 text-[13px] text-ink placeholder:text-ink-muted/70 focus:outline-none focus:ring-2 disabled:opacity-50 disabled:bg-canvas-subtle ${border}`.trim();
   });
 
   private onChange: (value: string | null | UiDateRange) => void = () => {};
@@ -278,7 +278,7 @@ export class UiDatepickerComponent implements ControlValueAccessor {
       iso < this.rangeValue().end!;
 
     const base =
-      'h-8 w-8 mx-auto rounded-lg text-xs tabular-nums transition-colors disabled:opacity-30 disabled:cursor-not-allowed';
+      'h-8 w-8 mx-auto rounded-control text-xs tabular-nums transition-colors disabled:opacity-30 disabled:cursor-not-allowed';
     if (isSelected) return `${base} bg-brand text-surface font-semibold`;
     if (inRange) return `${base} bg-brand-soft text-brand`;
     return `${base} text-ink hover:bg-canvas-subtle`;

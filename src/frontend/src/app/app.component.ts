@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/services/auth.service';
 import { UiButtonComponent, UiToastOutletComponent } from './shared/ui';
@@ -9,66 +9,110 @@ import { UiButtonComponent, UiToastOutletComponent } from './shared/ui';
   imports: [RouterOutlet, RouterLink, RouterLinkActive, UiButtonComponent, UiToastOutletComponent],
   template: `
     @if (auth.isAuthenticated()) {
-      <div class="min-h-screen flex flex-col lg:flex-row bg-canvas text-ink">
-        <aside class="w-full lg:w-64 bg-chrome text-stone-100 flex flex-col border-b lg:border-b-0 lg:border-r border-chrome-border shrink-0">
-          <div class="px-6 py-5 border-b border-chrome-border/80 flex items-center justify-between lg:block">
-            <div class="flex items-center gap-3">
-              <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-surface font-bold tracking-tight text-sm shadow-sm">
-                PS
+      <div class="min-h-screen flex flex-col bg-canvas text-ink">
+        <!-- Homer top accent bar -->
+        <div class="color-line sticky top-0 z-40 shrink-0"></div>
+
+        <!-- Fixed #header (62px light Homer topbar) -->
+        <header class="h-[62px] bg-chrome border-b border-chrome-border sticky top-[4px] z-30 flex items-center justify-between px-4 lg:px-0 shrink-0">
+          <div class="flex items-center">
+            <div class="lg:w-[197px] lg:px-5 lg:border-r lg:border-chrome-border h-[62px] flex items-center gap-2.5 shrink-0">
+              <span class="inline-flex h-7 w-7 items-center justify-center rounded-control bg-brand text-surface font-bold tracking-tight text-xs">
+                MX
               </span>
-              <div>
-                <p class="font-semibold text-base tracking-tight text-surface leading-tight">Partnership</p>
-                <p class="text-xs text-stone-400">B2B Partner Ledger</p>
-              </div>
+              <span class="font-bold text-sm tracking-tight text-ink">MiroX Solutions</span>
             </div>
-            <div class="lg:hidden">
-              <ui-button variant="chrome" size="sm" (clicked)="auth.logout()">Sign out</ui-button>
-            </div>
+
+            <button
+              type="button"
+              (click)="toggleSidebar()"
+              aria-label="Toggle navigation"
+              class="ml-2 lg:ml-4 inline-flex h-9 w-9 items-center justify-center rounded-control text-ink-secondary hover:bg-canvas-subtle hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
           </div>
 
-          <nav aria-label="Primary Navigation" class="p-3 flex lg:flex-col gap-1 overflow-x-auto">
-            <a
-              routerLink="/partners"
-              routerLinkActive="bg-brand/20 text-teal-200 border-teal-500/40"
-              class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-stone-300 hover:bg-chrome-elevated hover:text-surface border border-transparent transition-colors whitespace-nowrap"
-            >
-              <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-              Partners
-            </a>
-            <a
-              routerLink="/design-system"
-              routerLinkActive="bg-brand/20 text-teal-200 border-teal-500/40"
-              class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-stone-300 hover:bg-chrome-elevated hover:text-surface border border-transparent transition-colors whitespace-nowrap"
-            >
-              <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
-              </svg>
-              Design System
-            </a>
-          </nav>
-
-          <div class="hidden lg:block mt-auto p-4 border-t border-chrome-border/80 space-y-3">
-            <div class="rounded-lg bg-chrome-elevated/80 border border-chrome-border p-3 text-xs">
-              <p class="font-medium text-stone-100 truncate" [title]="auth.userEmail()">{{ auth.userEmail() }}</p>
-              <div class="mt-1.5 flex flex-wrap gap-1">
-                @for (role of auth.roles(); track role) {
-                  <span class="inline-flex items-center rounded-full bg-teal-950 px-2 py-0.5 text-[11px] font-medium text-teal-300 border border-teal-800">
-                    {{ role }}
-                  </span>
-                }
-              </div>
-            </div>
-            <ui-button variant="chrome" size="sm" [fullWidth]="true" (clicked)="auth.logout()">
+          <div class="flex items-center gap-3 lg:pr-6">
+            <span class="hidden sm:inline text-xs text-ink-muted truncate max-w-[220px]" [title]="auth.userEmail()">
+              {{ auth.userEmail() }}
+            </span>
+            <ui-button variant="secondary" size="sm" (clicked)="auth.logout()">
               Sign out
             </ui-button>
           </div>
-        </aside>
+        </header>
 
-        <main class="flex-1 min-w-0">
-          <router-outlet></router-outlet>
-        </main>
+        <div class="flex flex-1 min-h-0">
+          <!-- #menu (197px light Homer sidebar) -->
+          @if (!sidebarCollapsed()) {
+            <aside class="w-full lg:w-[197px] bg-chrome border-b lg:border-b-0 lg:border-r border-chrome-border flex flex-col shrink-0">
+              <div class="px-4 py-4 border-b border-chrome-border text-center bg-chrome-elevated/50">
+                <div class="mx-auto h-11 w-11 rounded-full bg-brand text-surface flex items-center justify-center font-semibold text-sm">
+                  {{ userInitials() }}
+                </div>
+                <p class="mt-2 text-xs font-semibold text-ink uppercase tracking-wide truncate" [title]="auth.userEmail()">
+                  {{ auth.userEmail() }}
+                </p>
+                <div class="mt-1.5 flex flex-wrap justify-center gap-1">
+                  @for (role of auth.roles(); track role) {
+                    <span class="inline-flex items-center rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand border border-brand-border">
+                      {{ role }}
+                    </span>
+                  }
+                </div>
+              </div>
+
+              <nav aria-label="Primary Navigation" class="flex lg:flex-col overflow-x-auto">
+                <a
+                  routerLink="/dashboard"
+                  routerLinkActive="bg-canvas-subtle text-ink font-semibold border-l-[3px] border-l-brand"
+                  class="flex items-center gap-2.5 px-4 py-3 text-[13px] font-medium text-ink-secondary hover:bg-canvas-subtle hover:text-ink border-b border-chrome-border/70 transition-colors whitespace-nowrap"
+                >
+                  <svg class="h-4 w-4 shrink-0 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
+                  </svg>
+                  Dashboard
+                </a>
+                <a
+                  routerLink="/partners"
+                  routerLinkActive="bg-canvas-subtle text-ink font-semibold border-l-[3px] border-l-brand"
+                  class="flex items-center gap-2.5 px-4 py-3 text-[13px] font-medium text-ink-secondary hover:bg-canvas-subtle hover:text-ink border-b border-chrome-border/70 transition-colors whitespace-nowrap"
+                >
+                  <svg class="h-4 w-4 shrink-0 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                  Partners
+                </a>
+                <a
+                  routerLink="/design-system"
+                  routerLinkActive="bg-canvas-subtle text-ink font-semibold border-l-[3px] border-l-brand"
+                  class="flex items-center gap-2.5 px-4 py-3 text-[13px] font-medium text-ink-secondary hover:bg-canvas-subtle hover:text-ink border-b border-chrome-border/70 transition-colors whitespace-nowrap"
+                >
+                  <svg class="h-4 w-4 shrink-0 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
+                  </svg>
+                  Design System
+                </a>
+              </nav>
+            </aside>
+          }
+
+          <!-- #wrapper (Homer #f1f3f6 workspace + .footer) -->
+          <div class="flex-1 min-w-0 flex flex-col bg-canvas">
+            <main class="flex-1 p-5 lg:p-6">
+              <router-outlet></router-outlet>
+            </main>
+
+            <footer class="bg-chrome border-t border-chrome-border px-5 py-2.5 text-xs text-ink-muted flex items-center justify-between">
+              <span><strong>Copyright</strong> MiroX Solutions &copy; 2017–2026</span>
+              <span>Partnership SPA</span>
+            </footer>
+          </div>
+        </div>
       </div>
     } @else {
       <router-outlet></router-outlet>
@@ -78,4 +122,14 @@ import { UiButtonComponent, UiToastOutletComponent } from './shared/ui';
 })
 export class AppComponent {
   readonly auth = inject(AuthService);
+  readonly sidebarCollapsed = signal(false);
+
+  toggleSidebar(): void {
+    this.sidebarCollapsed.update((v) => !v);
+  }
+
+  userInitials(): string {
+    const email = this.auth.userEmail() || 'MX';
+    return email.slice(0, 2).toUpperCase();
+  }
 }

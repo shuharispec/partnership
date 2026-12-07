@@ -36,7 +36,7 @@ let nextRadioGroupId = 0;
   template: `
     <div>
       @if (label()) {
-        <p [id]="labelId()" class="text-sm font-medium text-ink mb-2">{{ label() }}</p>
+        <p [id]="labelId()" class="text-[13px] font-semibold text-ink mb-2">{{ label() }}</p>
       }
 
       <div
@@ -69,7 +69,7 @@ let nextRadioGroupId = 0;
               }
             </span>
             <span class="text-left min-w-0">
-              <span class="block text-sm font-medium text-ink">{{ opt.label }}</span>
+              <span class="block text-[13px] font-medium text-ink">{{ opt.label }}</span>
               @if (opt.description) {
                 <span class="block text-xs text-ink-muted">{{ opt.description }}</span>
               }
@@ -136,9 +136,9 @@ export class UiRadioGroupComponent<T = string> implements ControlValueAccessor {
       'inline-flex items-start gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:opacity-50 disabled:cursor-not-allowed';
     if (this.variant() === 'card') {
       const border = selected ? 'border-brand bg-brand-soft/60' : 'border-edge bg-surface hover:bg-canvas-subtle';
-      return `${base} rounded-xl border p-3.5 transition-colors ${border}`;
+      return `${base} rounded-hpanel border p-3.5 transition-colors ${border}`;
     }
-    return `${base} rounded-md py-1`;
+    return `${base} rounded-control py-1`;
   }
 
   select(opt: UiRadioOption<T>): void {

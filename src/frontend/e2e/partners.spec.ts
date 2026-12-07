@@ -80,7 +80,7 @@ test.describe('Partnership Auth & Partner CRUD E2E', () => {
 
       if (req.method() === 'POST') {
         const payload = req.postDataJSON() as Omit<MockPartner, 'id' | 'createdAt' | 'updatedAt'>;
-        if (payload.taxId === '---') {
+        if (payload.taxId === '000') {
           await route.fulfill({
             status: 400,
             contentType: 'application/problem+json',
@@ -156,7 +156,7 @@ test.describe('Partnership Auth & Partner CRUD E2E', () => {
     // 3. Backend ValidationProblemDetails error handling on Create
     await page.getByRole('button', { name: 'New Partner' }).click();
     await page.getByLabel('Company Name').fill('Acme Logistics Ltd.');
-    await page.getByLabel('Tax ID').fill('---');
+    await page.getByLabel('Tax ID').fill('000');
     await page.getByLabel('Contact Email').fill('onboarding@acmelogistics.com');
     await page.getByRole('button', { name: 'Create Partner' }).click();
     await expect(page.getByText('TaxId is required and must contain alphanumeric characters.')).toBeVisible();
@@ -181,7 +181,7 @@ test.describe('Partnership Auth & Partner CRUD E2E', () => {
 
   test('renders the /design-system living showcase and switches MockStateService states', async ({ page }) => {
     await page.goto('/design-system');
-    await expect(page.getByRole('heading', { name: 'Partnership Ledger — Design System' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Partnership Warp — Design System' })).toBeVisible();
 
     const stateSelect = page.getByLabel('Prototype View State');
     await stateSelect.selectOption('empty');
