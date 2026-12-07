@@ -15,6 +15,7 @@ public sealed class PartnershipDbContext(DbContextOptions<PartnershipDbContext> 
     public DbSet<CompanyEquity> CompanyEquities => Set<CompanyEquity>();
     public DbSet<CapTableEntry> CapTableEntries => Set<CapTableEntry>();
     public DbSet<Campaign> Campaigns => Set<Campaign>();
+    public DbSet<AdhesionRequest> AdhesionRequests => Set<AdhesionRequest>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

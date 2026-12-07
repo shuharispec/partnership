@@ -27,3 +27,29 @@ export interface UpsertCampaignRequest {
   vestingMonths: number;
   lockUpMonths: number;
 }
+
+export type AdhesionStatus = 'Pending' | 'Approved' | 'Rejected';
+
+export interface AdhesionRequest {
+  id: string;
+  campaignId: string;
+  userId: string;
+  partnerName: string;
+  requestedQuotas: number;
+  unitPrice: number;
+  totalAmount: number;
+  status: AdhesionStatus;
+  rejectionReason?: string | null;
+  createdAt: string;
+}
+
+export interface CampaignDetail {
+  campaign: Campaign;
+  companyTotalAuthorized: number;
+  partnerCurrentQuotas: number;
+  existingPendingRequest: AdhesionRequest | null;
+}
+
+export interface SubmitAdhesionRequest {
+  requestedQuotas: number;
+}
