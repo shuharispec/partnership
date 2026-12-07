@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 using Partnership.Application.Auth;
+using Partnership.Application.Campaigns.Ports;
 using Partnership.Application.CapTable.Ports;
 using Partnership.Application.Partners.Ports;
 using Partnership.Infrastructure.Auth;
@@ -53,6 +54,8 @@ public static class DependencyInjection
         services.AddScoped<IPartnerRepository, EfPartnerRepository>();
         services.AddScoped<IPartnerReadRepository, DapperPartnerReadRepository>();
         services.AddScoped<ICapTableReadRepository, EfCapTableReadRepository>();
+        services.AddScoped<ICampaignRepository, EfCampaignRepository>();
+        services.AddScoped<ICampaignReadRepository, EfCampaignRepository>();
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddScoped<IAuthService, IdentityAuthService>();
 
@@ -97,5 +100,6 @@ public static class DependencyInjection
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("CapTableSeeder");
 
         await CapTableSeeder.SeedAsync(dbContext, logger, cancellationToken);
+        await CampaignSeeder.SeedAsync(dbContext, logger, cancellationToken);
     }
 }

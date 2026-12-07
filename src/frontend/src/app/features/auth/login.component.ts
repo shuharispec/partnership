@@ -96,7 +96,7 @@ export class LoginComponent {
     this.auth.login({ email: email.trim(), password }).subscribe({
       next: () => {
         this.submitting.set(false);
-        void this.router.navigate(['/partners']);
+        void this.router.navigate(['/dashboard']);
       },
       error: (err) => {
         this.submitting.set(false);

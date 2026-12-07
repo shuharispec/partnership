@@ -150,6 +150,8 @@ test.describe('Partnership Auth & Partner CRUD E2E', () => {
     await page.getByLabel('Password').fill('Admin123!ChangeMe');
     await page.getByRole('button', { name: 'Sign in' }).click();
 
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await page.getByRole('link', { name: 'Partners', exact: true }).click();
     await expect(page).toHaveURL(/\/partners$/);
     await expect(page.getByRole('heading', { name: 'Partner Directory' })).toBeVisible();
 
