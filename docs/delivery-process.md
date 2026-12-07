@@ -95,7 +95,7 @@ To simulate a real product engineering team, every stage transition logs a conci
 | **`[PO]`** | `Open` → `RefinBacklog` | Captures user value, sets `type:*` and `prio:*` labels, prioritizes backlog |
 | **`[Refin]`** | `Refin` → `ProtBacklog` / `DevBacklog` | Locks Acceptance Criteria, edge cases, and dependencies (**Definition of Ready**) |
 | **`[Proto]`** | `Prototype` → `DevBacklog` | Validates UX/UI or architectural spike before coding |
-| **`[Dev]`** | `Development` → `QABacklog` | Creates dedicated branch (`feature/<id>-<slug>`), verifies in `Local`, merges MR into `main` (triggering `deploy:dev`) |
+| **`[Dev]`** | `Development` → `QABacklog` | Creates dedicated branch (`feature/<id>-<slug>`), verifies in `Local`, opens MR with `Refs #<id>` (not `Closes #<id>`), merges into `main` (triggering `deploy:dev`) |
 | **`[QA]`** | `QABacklog` → `QA` → `Done` | Validates in `Dev` environment, verifies Acceptance Criteria, logs any regression (**Definition of Done**) |
 | **`[Release]`** | `Done` → `Staging*` → `PreProd*` → `Closed` | Triggers manual `deploy:staging`, validates environment promotions, and closes on production delivery |
 

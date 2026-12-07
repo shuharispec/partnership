@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { CapTableSummary } from '../../features/dashboard/cap-table.mock';
+import { CapTableSummary } from '../models/cap-table.models';
 
 @Injectable({ providedIn: 'root' })
 export class CapTableApiService {
