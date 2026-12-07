@@ -1,28 +1,30 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { CapTableEntry, CapTableSummary } from '../../core/models/cap-table.models';
 import { CapTableApiService } from '../../core/services/cap-table-api.service';
 import { parseApiError } from '../../core/utils/api-error.util';
-import {
-  MockStateService,
-  PROTOTYPE_VIEW_STATES,
-  PrototypeViewState
-} from '../../shared/services/mock-state.service';
 import {
   UiAlertComponent,
   UiBadgeComponent,
   UiBreadcrumbComponent,
+  UiButtonComponent,
   UiCardComponent,
   UiCellDirective,
   UiColumnDirective,
   UiDonutChartComponent,
   UiDonutSegment,
   UiInputComponent,
-  UiSelectComponent,
   UiStatCardComponent,
   UiTableComponent,
   UiTableSort
 } from '../../shared/ui';
-import { CAP_TABLE_MOCK_DATA, CapTableEntry, CapTableSummary } from './cap-table.mock';
+
+const EMPTY_SUMMARY: CapTableSummary = {
+  totalAuthorized: 0,
+  inTreasury: 0,
+  distributed: 0,
+  entries: []
+};
 
 @Component({
   selector: 'app-dashboard',
@@ -32,12 +34,12 @@ import { CAP_TABLE_MOCK_DATA, CapTableEntry, CapTableSummary } from './cap-table
     UiAlertComponent,
     UiBadgeComponent,
     UiBreadcrumbComponent,
+    UiButtonComponent,
     UiCardComponent,
     UiCellDirective,
     UiColumnDirective,
     UiDonutChartComponent,
     UiInputComponent,
-    UiSelectComponent,
     UiStatCardComponent,
     UiTableComponent
   ],
@@ -52,22 +54,16 @@ import { CAP_TABLE_MOCK_DATA, CapTableEntry, CapTableSummary } from './cap-table
           </p>
         </div>
 
-        <div class="w-44">
-          <ui-select
-            ariaLabel="Prototype view state"
-            [options]="stateOptions"
-            [ngModel]="mockState.state()"
-            (ngModelChange)="onStateChange($event)"
-            tooltip="Simula os estados da tela (filled, empty, loading, error)"
-          />
-        </div>
+        <ui-button variant="secondary" size="sm" [loading]="isLoading()" (clicked)="loadSummary()">
+          Atualizar
+        </ui-button>
       </header>
 
-      @if (errorMessage() || mockState.state() === 'error') {
+      @if (errorMessage()) {
         <ui-alert
           tone="error"
           title="Erro ao carregar Cap Table"
-          [message]="errorMessage() ?? 'Não foi possível carregar os dados societários. Tente novamente.'"
+          [message]="errorMessage()!"
           code="CAP_TABLE_500"
           actionLabel="Tentar novamente"
           (actionClicked)="loadSummary()"
@@ -179,51 +175,32 @@ import { CAP_TABLE_MOCK_DATA, CapTableEntry, CapTableSummary } from './cap-table
 })
 export class DashboardComponent implements OnInit {
   private readonly capTableApi = inject(CapTableApiService);
-  readonly mockState = inject(MockStateService);
-
-  readonly stateOptions = PROTOTYPE_VIEW_STATES.map((s) => ({
-    label: `State: ${s}`,
-    value: s
-  }));
 
   readonly searchTerm = signal('');
   readonly sort = signal<UiTableSort>({ active: 'quotas', direction: 'desc' });
-  readonly apiLoading = signal(false);
+  readonly isLoading = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly apiSummary = signal<CapTableSummary | null>(null);
 
-  readonly isLoading = computed(() => this.apiLoading() || this.mockState.state() === 'loading');
-
-  readonly summary = computed(() => {
-    if (this.mockState.state() === 'empty' || this.mockState.state() === 'error') {
-      return {
-        totalAuthorized: 100000,
-        inTreasury: 100000,
-        distributed: 0,
-        entries: [] as CapTableEntry[]
-      };
-    }
-    return this.apiSummary() ?? CAP_TABLE_MOCK_DATA;
-  });
+  readonly summary = computed(() => this.apiSummary() ?? EMPTY_SUMMARY);
 
   ngOnInit(): void {
     this.loadSummary();
   }
 
   loadSummary(): void {
-    this.mockState.setState('filled');
-    this.apiLoading.set(true);
+    this.isLoading.set(true);
     this.errorMessage.set(null);
 
     this.capTableApi.getSummary().subscribe({
       next: (data) => {
         this.apiSummary.set(data);
-        this.apiLoading.set(false);
+        this.isLoading.set(false);
       },
       error: (err) => {
         const parsed = parseApiError(err);
         this.errorMessage.set(parsed.message || 'Falha ao carregar dados do Cap Table.');
-        this.apiLoading.set(false);
+        this.isLoading.set(false);
       }
     });
   }
@@ -276,8 +253,4 @@ export class DashboardComponent implements OnInit {
       return (a.quotas - b.quotas) * dir;
     });
   });
-
-  onStateChange(next: string): void {
-    this.mockState.setState(next as PrototypeViewState);
-  }
 }
