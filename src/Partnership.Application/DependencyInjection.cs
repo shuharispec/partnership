@@ -1,5 +1,8 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
+using Partnership.Application.Campaigns;
+using Partnership.Application.Campaigns.Commands;
+using Partnership.Application.Campaigns.Queries.GetCampaigns;
 using Partnership.Application.CapTable;
 using Partnership.Application.CapTable.Queries.GetCapTableSummary;
 using Partnership.Application.Common.CQRS;
@@ -25,6 +28,12 @@ public static class DependencyInjection
         services.AddScoped<IQueryHandler<GetPartnerByIdQuery, PartnerDto?>, GetPartnerByIdQueryHandler>();
         services.AddScoped<IQueryHandler<GetPartnersQuery, PagedResult<PartnerDto>>, GetPartnersQueryHandler>();
         services.AddScoped<IQueryHandler<GetCapTableSummaryQuery, CapTableSummaryDto>, GetCapTableSummaryQueryHandler>();
+
+        services.AddScoped<IQueryHandler<GetCampaignsQuery, CampaignsSummaryDto>, GetCampaignsQueryHandler>();
+        services.AddScoped<ICommandHandler<CreateCampaignCommand, CampaignDto>, CreateCampaignCommandHandler>();
+        services.AddScoped<ICommandHandler<UpdateCampaignCommand, CampaignDto?>, UpdateCampaignCommandHandler>();
+        services.AddScoped<ICommandHandler<PublishCampaignCommand, CampaignDto?>, PublishCampaignCommandHandler>();
+        services.AddScoped<ICommandHandler<CloseCampaignCommand, CampaignDto?>, CloseCampaignCommandHandler>();
 
         return services;
     }

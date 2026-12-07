@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Partnership.Domain.Campaigns;
 using Partnership.Domain.CapTable;
 using Partnership.Domain.Partners;
 using Partnership.Infrastructure.Auth;
@@ -13,6 +14,7 @@ public sealed class PartnershipDbContext(DbContextOptions<PartnershipDbContext> 
     public DbSet<Partner> Partners => Set<Partner>();
     public DbSet<CompanyEquity> CompanyEquities => Set<CompanyEquity>();
     public DbSet<CapTableEntry> CapTableEntries => Set<CapTableEntry>();
+    public DbSet<Campaign> Campaigns => Set<Campaign>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

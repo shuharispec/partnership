@@ -152,6 +152,73 @@ namespace Partnership.Infrastructure.Persistence.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Partnership.Domain.Campaigns.Campaign", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date")
+                        .HasColumnName("end_date");
+
+                    b.Property<int>("LockUpMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("lock_up_months");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<long>("RemainingQuotas")
+                        .HasColumnType("bigint")
+                        .HasColumnName("remaining_quotas");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("start_date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<long>("TotalQuotas")
+                        .HasColumnType("bigint")
+                        .HasColumnName("total_quotas");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("unit_price");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("VestingMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("vesting_months");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("campaigns", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_campaigns_price", "unit_price > 0");
+
+                            t.HasCheckConstraint("ck_campaigns_quotas", "total_quotas > 0 AND remaining_quotas >= 0");
+
+                            t.HasCheckConstraint("ck_campaigns_status", "status IN ('Draft', 'Active', 'Closed')");
+                        });
+                });
+
             modelBuilder.Entity("Partnership.Domain.CapTable.CapTableEntry", b =>
                 {
                     b.Property<Guid>("Id")

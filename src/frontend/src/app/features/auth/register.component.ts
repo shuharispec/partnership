@@ -106,7 +106,7 @@ export class RegisterComponent {
       .subscribe({
         next: () => {
           this.submitting.set(false);
-          void this.router.navigate(['/partners']);
+          void this.router.navigate(['/dashboard']);
         },
         error: (err) => {
           this.submitting.set(false);

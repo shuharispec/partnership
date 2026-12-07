@@ -67,7 +67,6 @@ test.describe('Dashboard / Cap Table E2E', () => {
     await page.getByLabel('Password').fill('Admin123!ChangeMe');
     await page.getByRole('button', { name: /sign in/i }).click();
 
-    await page.getByRole('link', { name: 'Dashboard' }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.getByRole('heading', { name: 'Dashboard / Cap Table' })).toBeVisible();
 
