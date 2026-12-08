@@ -183,8 +183,8 @@ test.describe('Partnership Auth & People/Partner Unified Directory E2E', () => {
 
     // 4. Filter to Partners and update status to Active
     await page.getByRole('button', { name: /Partners \(1\)/ }).click();
-    await expect(page.getByText('Acme Logistics Ltd.')).toBeVisible();
-    await expect(page.getByText('12345678000199')).toBeVisible();
+    await expect(page.locator('tbody').getByText('Acme Logistics Ltd.', { exact: true })).toBeVisible();
+    await expect(page.locator('tbody').getByText('12345678000199')).toBeVisible();
 
     await page.getByRole('button', { name: 'Edit' }).click();
     await page.getByLabel('Status', { exact: true }).selectOption('Active');
