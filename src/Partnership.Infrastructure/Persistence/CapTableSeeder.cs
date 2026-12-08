@@ -1,8 +1,12 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Partnership.Application.Auth;
 using Partnership.Domain.CapTable;
 using Partnership.Domain.Partners;
+using Partnership.Domain.People;
 using Partnership.Domain.ValueObjects;
+using Partnership.Infrastructure.Auth;
 
 namespace Partnership.Infrastructure.Persistence;
 
@@ -10,6 +14,8 @@ public static class CapTableSeeder
 {
     public static async Task SeedAsync(
         PartnershipDbContext dbContext,
+        UserManager<ApplicationUser> userManager,
+        RoleManager<IdentityRole<Guid>> roleManager,
         ILogger logger,
         CancellationToken cancellationToken = default)
     {
@@ -18,6 +24,11 @@ public static class CapTableSeeder
         if (!await dbContext.CompanyEquities.AnyAsync(cancellationToken))
         {
             dbContext.CompanyEquities.Add(CompanyEquity.Create(100_000, now));
+        }
+
+        if (!await roleManager.RoleExistsAsync(AppRoles.Partner))
+        {
+            await roleManager.CreateAsync(new IdentityRole<Guid>(AppRoles.Partner));
         }
 
         if (!await dbContext.CapTableEntries.AnyAsync(cancellationToken))
@@ -33,13 +44,45 @@ public static class CapTableSeeder
             foreach (var (name, taxIdRaw, emailRaw, tier, status, partnerType, quotas) in seeds)
             {
                 var taxId = TaxId.Create(taxIdRaw);
-                var partner = await dbContext.Partners
+                var email = Email.Create(emailRaw);
+
+                var person = await dbContext.People
                     .FirstOrDefaultAsync(p => p.TaxId == taxId && p.DeletedAt == null, cancellationToken);
+
+                if (person is null)
+                {
+                    person = Person.Create(name, taxId, email, now);
+                    dbContext.People.Add(person);
+                    await dbContext.SaveChangesAsync(cancellationToken);
+                }
+
+                var user = await dbContext.Users
+                    .FirstOrDefaultAsync(u => u.PersonId == person.Id, cancellationToken);
+
+                if (user is null)
+                {
+                    user = new ApplicationUser
+                    {
+                        Id = Guid.NewGuid(),
+                        UserName = email.Value,
+                        Email = email.Value,
+                        EmailConfirmed = true,
+                        FullName = name,
+                        PersonId = person.Id
+                    };
+
+                    await userManager.CreateAsync(user, $"Seed!{taxIdRaw[..6]}Aa");
+                    await userManager.AddToRoleAsync(user, AppRoles.Partner);
+                }
+
+                var partner = await dbContext.Partners
+                    .FirstOrDefaultAsync(p => p.UserId == user.Id && p.DeletedAt == null, cancellationToken);
 
                 if (partner is null)
                 {
-                    partner = Partner.Create(name, taxId, Email.Create(emailRaw), tier, now, status);
+                    partner = Partner.Create(user.Id, tier, now, status);
                     dbContext.Partners.Add(partner);
+                    await dbContext.SaveChangesAsync(cancellationToken);
                 }
 
                 dbContext.CapTableEntries.Add(CapTableEntry.Create(partner.Id, partnerType, quotas, now));

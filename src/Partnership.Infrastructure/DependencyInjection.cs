@@ -8,6 +8,7 @@ using Partnership.Application.Auth;
 using Partnership.Application.Campaigns.Ports;
 using Partnership.Application.CapTable.Ports;
 using Partnership.Application.Partners.Ports;
+using Partnership.Application.People.Ports;
 using Partnership.Infrastructure.Auth;
 using Partnership.Infrastructure.Persistence;
 using Partnership.Infrastructure.Persistence.Repositories;
@@ -51,6 +52,7 @@ public static class DependencyInjection
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<PartnershipDbContext>();
 
+        services.AddScoped<IPersonDirectory, EfPersonDirectory>();
         services.AddScoped<IPartnerRepository, EfPartnerRepository>();
         services.AddScoped<IPartnerReadRepository, DapperPartnerReadRepository>();
         services.AddScoped<ICapTableReadRepository, EfCapTableReadRepository>();
@@ -76,20 +78,22 @@ public static class DependencyInjection
         this IServiceProvider services,
         bool seedDemoUsers,
         string? demoAdminPassword,
-        string? demoOperatorPassword)
+        string? demoPartnerPassword)
     {
         await using var scope = services.CreateAsyncScope();
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var dbContext = scope.ServiceProvider.GetRequiredService<PartnershipDbContext>();
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("IdentitySeeder");
 
         await IdentitySeeder.SeedAsync(
             roleManager,
             userManager,
+            dbContext,
             logger,
             seedDemoUsers,
             demoAdminPassword,
-            demoOperatorPassword);
+            demoPartnerPassword);
     }
 
     public static async Task SeedCapTableAsync(
@@ -98,9 +102,11 @@ public static class DependencyInjection
     {
         await using var scope = services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<PartnershipDbContext>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("CapTableSeeder");
 
-        await CapTableSeeder.SeedAsync(dbContext, logger, cancellationToken);
+        await CapTableSeeder.SeedAsync(dbContext, userManager, roleManager, logger, cancellationToken);
         await CampaignSeeder.SeedAsync(dbContext, logger, cancellationToken);
     }
 }

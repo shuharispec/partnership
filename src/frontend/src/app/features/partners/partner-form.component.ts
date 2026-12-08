@@ -8,6 +8,7 @@ import {
   Partner,
   PartnerStatus,
   PartnerTier,
+  PersonSummary,
   UpdatePartnerRequest
 } from '../../core/models/partner.models';
 import {
@@ -31,9 +32,9 @@ import {
   ],
   template: `
     <ui-drawer
-      [title]="partner ? 'Edit Partner' : 'Register New Partner'"
-      [subtitle]="partner ? 'Update company profile, tier, or lifecycle status.' : 'Onboard a B2B partner into the directory.'"
-      [ariaLabel]="partner ? 'Edit Partner' : 'Register Partner'"
+      [title]="partner ? 'Edit Partner' : 'Promote Person to Partner'"
+      [subtitle]="partner ? 'Update personal profile, tier, or lifecycle status.' : 'Assign the initial Partner tier and lifecycle status for this registered person.'"
+      [ariaLabel]="partner ? 'Edit Partner' : 'Promote Person to Partner'"
       (closed)="cancelled.emit()"
     >
       <form [formGroup]="form" (ngSubmit)="onSubmit()" class="p-6 space-y-5" novalidate>
@@ -45,35 +46,44 @@ import {
           />
         }
 
-        <ui-input
-          id="partner-name"
-          label="Company Name"
-          type="text"
-          formControlName="name"
-          placeholder="Acme Logistics Ltd."
-          [errors]="getFieldErrors('name')"
-        />
+        @if (!partner && promotingPerson) {
+          <div class="rounded-lg border border-edge bg-canvas/60 p-4 space-y-1">
+            <p class="text-xs font-medium uppercase tracking-wider text-ink-muted">Selected Person</p>
+            <p class="text-sm font-semibold text-ink">{{ promotingPerson.name }}</p>
+            <p class="text-xs text-ink-muted">{{ promotingPerson.email }}</p>
+            <p class="font-mono text-xs text-ink-secondary">Tax ID: {{ promotingPerson.taxId }}</p>
+          </div>
+        } @else if (partner) {
+          <ui-input
+            id="partner-name"
+            label="Full Name"
+            type="text"
+            formControlName="name"
+            placeholder="Acme Logistics Ltd."
+            [errors]="getFieldErrors('name')"
+          />
 
-        <ui-input
-          id="partner-taxId"
-          label="Tax ID"
-          type="text"
-          mask="taxId"
-          formControlName="taxId"
-          placeholder="12.345.678/0001-99"
-          hint="Alphanumeric characters are normalized automatically (max 32)."
-          [monospace]="true"
-          [errors]="getFieldErrors('taxId')"
-        />
+          <ui-input
+            id="partner-taxId"
+            label="Tax ID"
+            type="text"
+            mask="taxId"
+            formControlName="taxId"
+            placeholder="12.345.678/0001-99"
+            hint="Alphanumeric characters are normalized automatically (max 32)."
+            [monospace]="true"
+            [errors]="getFieldErrors('taxId')"
+          />
 
-        <ui-input
-          id="partner-email"
-          label="Contact Email"
-          type="email"
-          formControlName="email"
-          placeholder="onboarding@acmelogistics.com"
-          [errors]="getFieldErrors('email')"
-        />
+          <ui-input
+            id="partner-email"
+            label="Contact Email"
+            type="email"
+            formControlName="email"
+            placeholder="onboarding@acmelogistics.com"
+            [errors]="getFieldErrors('email')"
+          />
+        }
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <ui-select
@@ -98,7 +108,7 @@ import {
             Cancel
           </ui-button>
           <ui-button type="submit" variant="primary" [loading]="saving">
-            {{ saving ? 'Saving…' : (partner ? 'Save Changes' : 'Create Partner') }}
+            {{ saving ? 'Saving…' : (partner ? 'Save Changes' : 'Promote to Partner') }}
           </ui-button>
         </footer>
       </form>
@@ -109,6 +119,7 @@ export class PartnerFormComponent implements OnChanges {
   private readonly fb = inject(FormBuilder);
 
   @Input() partner: Partner | null = null;
+  @Input() promotingPerson: PersonSummary | null = null;
   @Input() saving = false;
   @Input() set error(value: ParsedApiError | null) {
     this.apiError.set(value);
@@ -123,15 +134,16 @@ export class PartnerFormComponent implements OnChanges {
   readonly apiError = signal<ParsedApiError | null>(null);
 
   readonly form = this.fb.nonNullable.group({
-    name: ['', [Validators.required, Validators.maxLength(200)]],
-    taxId: ['', [Validators.required, Validators.maxLength(32)]],
-    email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
+    name: [''],
+    taxId: [''],
+    email: [''],
     tier: ['Bronze' as PartnerTier, [Validators.required]],
-    status: ['Pending' as PartnerStatus, [Validators.required]]
+    status: ['Active' as PartnerStatus, [Validators.required]]
   });
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['partner']) {
+    if (changes['partner'] || changes['promotingPerson']) {
+      this.configureValidators();
       if (this.partner) {
         this.form.reset({
           name: this.partner.name,
@@ -146,13 +158,14 @@ export class PartnerFormComponent implements OnChanges {
           taxId: '',
           email: '',
           tier: 'Bronze',
-          status: 'Pending'
+          status: 'Active'
         });
       }
     }
   }
 
   onSubmit(): void {
+    this.configureValidators();
     this.form.markAllAsTouched();
     if (this.form.invalid) {
       return;
@@ -170,11 +183,9 @@ export class PartnerFormComponent implements OnChanges {
           status: raw.status
         }
       });
-    } else {
+    } else if (this.promotingPerson) {
       this.savedCreate.emit({
-        name: raw.name.trim(),
-        taxId: raw.taxId.trim(),
-        email: raw.email.trim(),
+        personId: this.promotingPerson.id,
         tier: raw.tier,
         status: raw.status
       });
@@ -207,5 +218,21 @@ export class PartnerFormComponent implements OnChanges {
     }
 
     return errors;
+  }
+
+  private configureValidators(): void {
+    if (this.partner) {
+      this.form.controls.name.setValidators([Validators.required, Validators.maxLength(200)]);
+      this.form.controls.taxId.setValidators([Validators.required, Validators.maxLength(32)]);
+      this.form.controls.email.setValidators([Validators.required, Validators.email, Validators.maxLength(254)]);
+    } else {
+      this.form.controls.name.clearValidators();
+      this.form.controls.taxId.clearValidators();
+      this.form.controls.email.clearValidators();
+    }
+
+    this.form.controls.name.updateValueAndValidity({ emitEvent: false });
+    this.form.controls.taxId.updateValueAndValidity({ emitEvent: false });
+    this.form.controls.email.updateValueAndValidity({ emitEvent: false });
   }
 }

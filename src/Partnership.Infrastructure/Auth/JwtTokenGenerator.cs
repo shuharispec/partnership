@@ -13,7 +13,12 @@ public sealed class JwtTokenGenerator(
 {
     private readonly JwtOptions _options = options.Value;
 
-    public AuthToken GenerateToken(Guid userId, string email, IReadOnlyList<string> roles)
+    public AuthToken GenerateToken(
+        Guid userId,
+        string email,
+        IReadOnlyList<string> roles,
+        Guid personId,
+        Guid? partnerId = null)
     {
         var now = timeProvider.GetUtcNow();
         var expiresAt = now.AddMinutes(_options.ExpirationMinutes);
@@ -24,8 +29,14 @@ public sealed class JwtTokenGenerator(
             new(JwtRegisteredClaimNames.Email, email),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new(ClaimTypes.NameIdentifier, userId.ToString()),
-            new(ClaimTypes.Email, email)
+            new(ClaimTypes.Email, email),
+            new("person_id", personId.ToString())
         };
+
+        if (partnerId.HasValue)
+        {
+            claims.Add(new Claim("partner_id", partnerId.Value.ToString()));
+        }
 
         foreach (var role in roles)
         {
@@ -43,7 +54,6 @@ public sealed class JwtTokenGenerator(
             expires: expiresAt.UtcDateTime,
             signingCredentials: credentials);
 
-        var serialized = new JwtSecurityTokenHandler().WriteToken(token);
-        return new AuthToken(serialized, expiresAt);
+        return new AuthToken(new JwtSecurityTokenHandler().WriteToken(token), expiresAt);
     }
 }

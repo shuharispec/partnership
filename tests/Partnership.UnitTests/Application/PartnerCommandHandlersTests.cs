@@ -6,6 +6,7 @@ using Partnership.Application.Partners.Commands.UpdatePartner;
 using Partnership.Application.Partners.Ports;
 using Partnership.Domain.Common;
 using Partnership.Domain.Partners;
+using Partnership.Domain.People;
 using Partnership.Domain.ValueObjects;
 using Partnership.UnitTests.Builders;
 using Shouldly;
@@ -16,18 +17,18 @@ namespace Partnership.UnitTests.Application;
 public sealed class PartnerCommandHandlersTests
 {
     [Fact]
-    public async Task CreatePartnerCommandHandler_ShouldPersistAndReturnDto_WhenUnique()
+    public async Task CreatePartnerCommandHandler_ShouldPromoteRegisteredPersonAndGrantPartnerRole()
     {
+        var person = PartnerBuilder.Default().WithName("Acme Logistics").WithTaxId("12.345.678/0001-99").WithEmail("ops@acme.com").BuildPerson();
+        var userId = Guid.NewGuid();
         var repository = Substitute.For<IPartnerRepository>();
-        repository
-            .FindConflictAsync(Arg.Any<TaxId>(), Arg.Any<Email>(), null, Arg.Any<CancellationToken>())
-            .Returns((PartnerConflictInfo?)null);
+        repository.GetPersonByIdAsync(person.Id, Arg.Any<CancellationToken>())
+            .Returns(new RegisteredPersonAccount(person, userId));
+        repository.ExistsByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns(false);
 
         var handler = new CreatePartnerCommandHandler(repository, TimeProvider.System);
         var command = new CreatePartnerCommand(
-            "  Acme Logistics  ",
-            "12.345.678/0001-99",
-            "Ops@Acme.com",
+            person.Id,
             PartnerTier.Gold,
             PartnerStatus.Pending);
 
@@ -38,26 +39,46 @@ public sealed class PartnerCommandHandlersTests
         dto.Email.ShouldBe("ops@acme.com");
         dto.Tier.ShouldBe(PartnerTier.Gold);
         dto.Status.ShouldBe(PartnerStatus.Pending);
+        dto.UserId.ShouldBe(userId);
+        dto.PersonId.ShouldBe(person.Id);
         repository.Received(1).Add(Arg.Any<Partner>());
+        await repository.Received(1).GrantPartnerRoleAsync(userId, CancellationToken.None);
         await repository.Received(1).SaveChangesAsync(CancellationToken.None);
     }
 
     [Fact]
-    public async Task CreatePartnerCommandHandler_ShouldThrowConflict_WhenTaxIdExists()
+    public async Task CreatePartnerCommandHandler_ShouldThrowConflict_WhenPersonIsAlreadyPartner()
     {
+        var person = PartnerBuilder.Default().BuildPerson();
+        var userId = Guid.NewGuid();
         var repository = Substitute.For<IPartnerRepository>();
-        repository
-            .FindConflictAsync(Arg.Any<TaxId>(), Arg.Any<Email>(), null, Arg.Any<CancellationToken>())
-            .Returns(new PartnerConflictInfo(TaxId.Create("12345678000199"), Email.Create("other@acme.com")));
+        repository.GetPersonByIdAsync(person.Id, Arg.Any<CancellationToken>())
+            .Returns(new RegisteredPersonAccount(person, userId));
+        repository.ExistsByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns(true);
 
         var handler = new CreatePartnerCommandHandler(repository, TimeProvider.System);
-        var command = new CreatePartnerCommand("Acme", "12.345.678/0001-99", "new@acme.com", PartnerTier.Bronze);
+        var command = new CreatePartnerCommand(person.Id, PartnerTier.Bronze);
 
         var ex = await Should.ThrowAsync<PartnerConflictException>(
             () => handler.HandleAsync(command, CancellationToken.None));
 
-        ex.Message.ShouldContain("12345678000199");
+        ex.Message.ShouldContain("already registered as an active partner");
         repository.DidNotReceiveWithAnyArgs().Add(default!);
+    }
+
+    [Fact]
+    public async Task CreatePartnerCommandHandler_ShouldThrowDomainException_WhenPersonNotFound()
+    {
+        var repository = Substitute.For<IPartnerRepository>();
+        repository.GetPersonByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns((RegisteredPersonAccount?)null);
+
+        var handler = new CreatePartnerCommandHandler(repository, TimeProvider.System);
+
+        var ex = await Should.ThrowAsync<DomainException>(
+            () => handler.HandleAsync(new CreatePartnerCommand(Guid.NewGuid(), PartnerTier.Bronze), CancellationToken.None));
+
+        ex.Code.ShouldBe("partner.person_not_found");
     }
 
     [Fact]
@@ -78,19 +99,22 @@ public sealed class PartnerCommandHandlersTests
     [Fact]
     public async Task UpdatePartnerCommandHandler_ShouldThrowDomainException_OnInvalidStatusTransition()
     {
-        var existing = PartnerBuilder.Default().WithStatus(PartnerStatus.Active).Build();
+        var builder = PartnerBuilder.Default().WithStatus(PartnerStatus.Active);
+        var existing = builder.Build();
+        var person = builder.BuildPerson();
         var repository = Substitute.For<IPartnerRepository>();
         repository.GetByIdAsync(existing.Id, Arg.Any<CancellationToken>()).Returns(existing);
+        repository.GetPersonByPartnerIdAsync(existing.Id, Arg.Any<CancellationToken>()).Returns(person);
         repository
-            .FindConflictAsync(Arg.Any<TaxId>(), Arg.Any<Email>(), existing.Id, Arg.Any<CancellationToken>())
+            .FindPersonConflictAsync(Arg.Any<TaxId>(), Arg.Any<Email>(), person.Id, Arg.Any<CancellationToken>())
             .Returns((PartnerConflictInfo?)null);
 
         var handler = new UpdatePartnerCommandHandler(repository, TimeProvider.System);
         var command = new UpdatePartnerCommand(
             existing.Id,
-            existing.Name,
-            existing.TaxId.Value,
-            existing.Email.Value,
+            person.Name,
+            person.TaxId.Value,
+            person.Email.Value,
             existing.Tier,
             PartnerStatus.Pending);
 
@@ -114,6 +138,7 @@ public sealed class PartnerCommandHandlersTests
 
         deleted.ShouldBeTrue();
         existing.IsDeleted.ShouldBeTrue();
+        await repository.Received(1).RevokePartnerRoleAsync(existing.UserId, CancellationToken.None);
         await repository.Received(1).SaveChangesAsync(CancellationToken.None);
     }
 }

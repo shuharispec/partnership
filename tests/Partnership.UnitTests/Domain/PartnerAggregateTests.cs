@@ -1,6 +1,7 @@
 using Partnership.Domain.Common;
 using Partnership.Domain.Partners;
 using Partnership.Domain.Partners.Events;
+using Partnership.Domain.People;
 using Partnership.Domain.ValueObjects;
 using Shouldly;
 using Xunit;
@@ -14,15 +15,12 @@ public sealed class PartnerAggregateTests
     [Fact]
     public void Create_ShouldInitializeStateAndRaisePartnerCreatedEvent()
     {
-        var taxId = TaxId.Create("12.345.678/0001-99");
-        var email = Email.Create("Ops@Acme.com");
+        var userId = Guid.NewGuid();
 
-        var partner = Partner.Create("  Acme Corp  ", taxId, email, PartnerTier.Silver, BaseTime);
+        var partner = Partner.Create(userId, PartnerTier.Silver, BaseTime);
 
         partner.Id.ShouldNotBe(Guid.Empty);
-        partner.Name.ShouldBe("Acme Corp");
-        partner.TaxId.ShouldBe(taxId);
-        partner.Email.ShouldBe(email);
+        partner.UserId.ShouldBe(userId);
         partner.Tier.ShouldBe(PartnerTier.Silver);
         partner.Status.ShouldBe(PartnerStatus.Pending);
         partner.CreatedAt.ShouldBe(BaseTime);
@@ -31,25 +29,31 @@ public sealed class PartnerAggregateTests
 
         var createdEvent = partner.DomainEvents.ShouldHaveSingleItem().ShouldBeOfType<PartnerCreatedDomainEvent>();
         createdEvent.PartnerId.ShouldBe(partner.Id);
-        createdEvent.TaxId.ShouldBe("12345678000199");
-        createdEvent.Email.ShouldBe("ops@acme.com");
+        createdEvent.UserId.ShouldBe(userId);
         createdEvent.Tier.ShouldBe(PartnerTier.Silver);
         createdEvent.Status.ShouldBe(PartnerStatus.Pending);
         createdEvent.OccurredAt.ShouldBe(BaseTime);
     }
 
     [Fact]
-    public void Create_ShouldThrowDomainException_WhenNameIsEmptyOrTooLong()
+    public void Create_ShouldThrowDomainException_WhenUserIdIsEmpty()
+    {
+        Should.Throw<DomainException>(() => Partner.Create(Guid.Empty, PartnerTier.Bronze, BaseTime))
+            .Code.ShouldBe("partner.user_required");
+    }
+
+    [Fact]
+    public void Person_Create_ShouldThrowDomainException_WhenNameIsEmptyOrTooLong()
     {
         var taxId = TaxId.Create("12345678000199");
         var email = Email.Create("ops@acme.com");
 
-        Should.Throw<DomainException>(() => Partner.Create("   ", taxId, email, PartnerTier.Bronze, BaseTime))
-            .Code.ShouldBe("partner.name_required");
+        Should.Throw<DomainException>(() => Person.Create("   ", taxId, email, BaseTime))
+            .Code.ShouldBe("person.name_required");
 
-        var tooLongName = new string('A', Partner.MaxNameLength + 1);
-        Should.Throw<DomainException>(() => Partner.Create(tooLongName, taxId, email, PartnerTier.Bronze, BaseTime))
-            .Code.ShouldBe("partner.name_too_long");
+        var tooLongName = new string('A', Person.MaxNameLength + 1);
+        Should.Throw<DomainException>(() => Person.Create(tooLongName, taxId, email, BaseTime))
+            .Code.ShouldBe("person.name_too_long");
     }
 
     [Fact]
@@ -114,9 +118,7 @@ public sealed class PartnerAggregateTests
         PartnerStatus status = PartnerStatus.Pending)
     {
         return Partner.Create(
-            name: "Acme Logistics",
-            taxId: TaxId.Create("12345678000199"),
-            email: Email.Create("ops@acme.com"),
+            userId: Guid.NewGuid(),
             tier: tier,
             utcNow: BaseTime,
             status: status);

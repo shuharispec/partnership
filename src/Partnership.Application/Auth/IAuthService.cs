@@ -9,5 +9,10 @@ public interface IAuthService
 
 public interface IJwtTokenGenerator
 {
-    AuthToken GenerateToken(Guid userId, string email, IReadOnlyList<string> roles);
+    AuthToken GenerateToken(
+        Guid userId,
+        string email,
+        IReadOnlyList<string> roles,
+        Guid personId,
+        Guid? partnerId = null);
 }

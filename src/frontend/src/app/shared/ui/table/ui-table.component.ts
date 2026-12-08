@@ -104,6 +104,9 @@ export class UiColumnDirective {
             [dataSource]="data()"
             [trackBy]="cdkTrackBy"
             class="min-w-full divide-y divide-edge text-left text-[13px]"
+            [class.table-fixed]="fixedLayout()"
+            [class.w-full]="fixedLayout()"
+            [style.minWidth]="fixedLayout() ? (minTableWidth() || '960px') : null"
           >
             @if (selectable() !== 'none') {
               <ng-container cdkColumnDef="__select">
@@ -228,6 +231,8 @@ export class UiTableComponent<T extends object> {
   readonly pageSizeOptions = input<readonly number[]>([10, 25, 50]);
   readonly exportFileName = input<string | undefined>(undefined);
   readonly stickyHeader = input(false);
+  readonly fixedLayout = input(false);
+  readonly minTableWidth = input<string | undefined>(undefined);
 
   readonly sortChange = output<UiTableSort>();
   readonly pageChange = output<UiTablePageEvent>();

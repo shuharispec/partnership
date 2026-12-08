@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Partnership.Domain.Campaigns;
+using Partnership.Domain.Partners;
 
 namespace Partnership.Infrastructure.Persistence.Configurations;
 
@@ -32,9 +33,8 @@ public sealed class AdhesionRequestConfiguration : IEntityTypeConfiguration<Adhe
             .HasColumnName("campaign_id")
             .IsRequired();
 
-        builder.Property(a => a.UserId)
-            .HasColumnName("user_id")
-            .HasMaxLength(AdhesionRequest.MaxUserIdLength)
+        builder.Property(a => a.PartnerId)
+            .HasColumnName("partner_id")
             .IsRequired();
 
         builder.Property(a => a.PartnerName)
@@ -79,6 +79,11 @@ public sealed class AdhesionRequestConfiguration : IEntityTypeConfiguration<Adhe
             .HasForeignKey(a => a.CampaignId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasIndex(a => new { a.CampaignId, a.UserId, a.Status });
+        builder.HasOne<Partner>()
+            .WithMany()
+            .HasForeignKey(a => a.PartnerId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasIndex(a => new { a.CampaignId, a.PartnerId, a.Status });
     }
 }

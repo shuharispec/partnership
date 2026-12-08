@@ -19,6 +19,12 @@ public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest
             })
             .WithMessage($"Email must be a valid email address up to {Email.MaxLength} characters.");
 
+        RuleFor(x => x.TaxId)
+            .Must(taxId => Domain.ValueObjects.TaxId.Normalize(taxId).Length > 0)
+            .WithMessage("TaxId is required and must contain alphanumeric characters.")
+            .Must(taxId => Domain.ValueObjects.TaxId.Normalize(taxId).Length <= Domain.ValueObjects.TaxId.MaxLength)
+            .WithMessage($"TaxId must not exceed {Domain.ValueObjects.TaxId.MaxLength} alphanumeric characters.");
+
         RuleFor(x => x.Password)
             .NotEmpty()
             .WithMessage("Password is required.")

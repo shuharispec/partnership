@@ -1,14 +1,16 @@
 using FluentValidation;
 using Partnership.Application.Campaigns.Ports;
 using Partnership.Application.Common.CQRS;
+using Partnership.Application.Partners.Ports;
 using Partnership.Domain.Campaigns;
 using Partnership.Domain.Common;
+using Partnership.Domain.Partners;
 
 namespace Partnership.Application.Campaigns.Commands;
 
 public sealed record SubmitAdhesionCommand(
     Guid CampaignId,
-    string UserId,
+    Guid PartnerId,
     string PartnerName,
     long RequestedQuotas);
 
@@ -17,7 +19,7 @@ public sealed class SubmitAdhesionCommandValidator : AbstractValidator<SubmitAdh
     public SubmitAdhesionCommandValidator()
     {
         RuleFor(x => x.CampaignId).NotEmpty();
-        RuleFor(x => x.UserId).NotEmpty();
+        RuleFor(x => x.PartnerId).NotEmpty();
         RuleFor(x => x.RequestedQuotas).GreaterThan(0);
     }
 }
@@ -25,6 +27,7 @@ public sealed class SubmitAdhesionCommandValidator : AbstractValidator<SubmitAdh
 public sealed class SubmitAdhesionCommandHandler(
     ICampaignRepository campaignRepository,
     IAdhesionRepository adhesionRepository,
+    IPartnerRepository partnerRepository,
     TimeProvider timeProvider)
     : ICommandHandler<SubmitAdhesionCommand, AdhesionRequestDto?>
 {
@@ -38,9 +41,17 @@ public sealed class SubmitAdhesionCommandHandler(
             return null;
         }
 
-        var existingPending = await adhesionRepository.GetPendingByCampaignAndUserAsync(
+        var partner = await partnerRepository.GetByIdAsync(command.PartnerId, cancellationToken);
+        if (partner is null || partner.Status != PartnerStatus.Active)
+        {
+            throw new DomainException(
+                "adhesion.partner_not_active",
+                "Only Active partners can submit adhesion requests.");
+        }
+
+        var existingPending = await adhesionRepository.GetPendingByCampaignAndPartnerAsync(
             command.CampaignId,
-            command.UserId,
+            command.PartnerId,
             cancellationToken);
 
         if (existingPending is not null)
@@ -52,7 +63,7 @@ public sealed class SubmitAdhesionCommandHandler(
 
         var adhesion = AdhesionRequest.Create(
             campaign,
-            command.UserId,
+            command.PartnerId,
             command.PartnerName,
             command.RequestedQuotas,
             timeProvider.GetUtcNow());

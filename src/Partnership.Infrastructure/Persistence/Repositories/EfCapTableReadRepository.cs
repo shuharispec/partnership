@@ -18,12 +18,14 @@ public sealed class EfCapTableReadRepository(PartnershipDbContext dbContext) : I
         var rows = await (
             from entry in dbContext.CapTableEntries.AsNoTracking()
             join partner in dbContext.Partners.AsNoTracking() on entry.PartnerId equals partner.Id
-            where partner.DeletedAt == null
+            join user in dbContext.Users.AsNoTracking() on partner.UserId equals user.Id
+            join person in dbContext.People.AsNoTracking() on user.PersonId equals person.Id
+            where partner.DeletedAt == null && person.DeletedAt == null
             orderby entry.Quotas descending
             select new
             {
                 entry.PartnerId,
-                partner.Name,
+                person.Name,
                 PartnerType = entry.PartnerType.ToString(),
                 entry.Quotas,
                 Status = partner.Status.ToString()

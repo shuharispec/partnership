@@ -5,7 +5,7 @@ namespace Partnership.Application.Campaigns;
 public sealed record AdhesionRequestDto(
     Guid Id,
     Guid CampaignId,
-    string UserId,
+    Guid PartnerId,
     string PartnerName,
     long RequestedQuotas,
     decimal UnitPrice,
@@ -17,7 +17,7 @@ public sealed record AdhesionRequestDto(
     public static AdhesionRequestDto FromEntity(AdhesionRequest entity) => new(
         entity.Id,
         entity.CampaignId,
-        entity.UserId,
+        entity.PartnerId,
         entity.PartnerName,
         entity.RequestedQuotas,
         entity.UnitPrice,

@@ -1,21 +1,34 @@
 import { expect, test } from '@playwright/test';
 
-interface MockPartner {
+interface MockPerson {
   id: string;
   name: string;
   taxId: string;
   email: string;
-  tier: 'Bronze' | 'Silver' | 'Gold';
-  status: 'Pending' | 'Active' | 'Suspended';
-  createdAt: string;
-  updatedAt: string;
+  userId: string;
+  roles: string[];
+  partnerId: string | null;
+  partnerTier: 'Bronze' | 'Silver' | 'Gold' | null;
+  partnerStatus: 'Pending' | 'Active' | 'Suspended' | null;
 }
 
-test.describe('Partnership Auth & Partner CRUD E2E', () => {
-  test('redirects unauthenticated users to /login, logs in, manages partners, handles validation errors, and signs out', async ({
+test.describe('Partnership Auth & People/Partner Unified Directory E2E', () => {
+  test('redirects unauthenticated users to /login, signs in as Admin, filters People/Partners, promotes a Person from the row, updates Partner, and signs out', async ({
     page
   }) => {
-    const partners: MockPartner[] = [];
+    const people: MockPerson[] = [
+      {
+        id: 'person-1',
+        name: 'Acme Logistics Ltd.',
+        taxId: '12345678000199',
+        email: 'onboarding@acmelogistics.com',
+        userId: 'user-1',
+        roles: ['NewUser'],
+        partnerId: null,
+        partnerTier: null,
+        partnerStatus: null
+      }
+    ];
 
     await page.route('**/api/v1/auth/login', async (route) => {
       const body = route.request().postDataJSON() as { email: string; password: string };
@@ -28,7 +41,9 @@ test.describe('Partnership Auth & Partner CRUD E2E', () => {
             expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
             userId: '11111111-1111-1111-1111-111111111111',
             email: 'admin@partnership.local',
-            roles: ['Admin']
+            roles: ['Admin'],
+            personId: 'admin-person-1',
+            partnerId: null
           })
         });
         return;
@@ -49,6 +64,14 @@ test.describe('Partnership Auth & Partner CRUD E2E', () => {
       });
     });
 
+    await page.route(/\/api\/v1\/people(\?|$)/, async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(people)
+      });
+    });
+
     await page.route(/\/api\/v1\/partners(\/|\?|$)/, async (route) => {
       const req = route.request();
       const authHeader = req.headers()['authorization'];
@@ -57,90 +80,76 @@ test.describe('Partnership Auth & Partner CRUD E2E', () => {
         return;
       }
 
-      if (req.method() === 'GET') {
-        const url = new URL(req.url());
-        const search = (url.searchParams.get('search') ?? '').toLowerCase();
-        const tier = url.searchParams.get('tier') ?? '';
-
-        const filtered = partners.filter((p) => {
-          const matchesSearch =
-            !search ||
-            p.name.toLowerCase().includes(search) ||
-            p.email.toLowerCase().includes(search) ||
-            p.taxId.toLowerCase().includes(search);
-          const matchesTier = !tier || p.tier === tier;
-          return matchesSearch && matchesTier;
-        });
-
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            items: filtered,
-            page: 1,
-            pageSize: 10,
-            totalCount: filtered.length,
-            totalPages: filtered.length > 0 ? 1 : 0
-          })
-        });
-        return;
-      }
-
       if (req.method() === 'POST') {
-        const payload = req.postDataJSON() as Omit<MockPartner, 'id' | 'createdAt' | 'updatedAt'>;
-        if (payload.taxId === '000') {
-          await route.fulfill({
-            status: 400,
-            contentType: 'application/problem+json',
-            body: JSON.stringify({
-              title: 'One or more validation errors occurred.',
-              status: 400,
-              errors: {
-                taxId: ['TaxId is required and must contain alphanumeric characters.']
-              }
-            })
-          });
+        const payload = req.postDataJSON() as {
+          personId: string;
+          tier: 'Bronze' | 'Silver' | 'Gold';
+          status?: 'Pending' | 'Active' | 'Suspended';
+        };
+        const person = people.find((p) => p.id === payload.personId);
+        if (!person) {
+          await route.fulfill({ status: 422 });
           return;
         }
 
         const now = new Date().toISOString();
-        const created: MockPartner = {
-          id: `partner-${partners.length + 1}`,
-          name: payload.name,
-          taxId: payload.taxId.replace(/[^a-zA-Z0-9]/g, ''),
-          email: payload.email.toLowerCase(),
-          tier: payload.tier,
-          status: payload.status ?? 'Pending',
-          createdAt: now,
-          updatedAt: now
-        };
-        partners.push(created);
+        const partnerId = 'partner-1';
+        person.partnerId = partnerId;
+        person.partnerTier = payload.tier;
+        person.partnerStatus = payload.status ?? 'Pending';
+        person.roles = ['Partner'];
 
         await route.fulfill({
           status: 201,
           contentType: 'application/json',
-          body: JSON.stringify(created)
+          body: JSON.stringify({
+            id: partnerId,
+            name: person.name,
+            taxId: person.taxId,
+            email: person.email,
+            tier: person.partnerTier,
+            status: person.partnerStatus,
+            createdAt: now,
+            updatedAt: now
+          })
         });
         return;
       }
 
       if (req.method() === 'PUT') {
         const id = req.url().split('/').pop()!;
-        const payload = req.postDataJSON() as Omit<MockPartner, 'id' | 'createdAt' | 'updatedAt'>;
-        const target = partners.find((p) => p.id === id);
-        if (!target) {
+        const payload = req.postDataJSON() as {
+          name: string;
+          taxId: string;
+          email: string;
+          tier: 'Bronze' | 'Silver' | 'Gold';
+          status: 'Pending' | 'Active' | 'Suspended';
+        };
+        const person = people.find((p) => p.partnerId === id);
+        if (!person) {
           await route.fulfill({ status: 404 });
           return;
         }
-        target.name = payload.name;
-        target.tier = payload.tier;
-        target.status = payload.status;
-        target.updatedAt = new Date().toISOString();
+
+        person.name = payload.name;
+        person.taxId = payload.taxId.replace(/[^a-zA-Z0-9]/g, '');
+        person.email = payload.email.toLowerCase();
+        person.partnerTier = payload.tier;
+        person.partnerStatus = payload.status;
 
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify(target)
+          body: JSON.stringify({
+            id,
+            name: person.name,
+            taxId: person.taxId,
+            email: person.email,
+            tier: person.partnerTier,
+            status: person.partnerStatus,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          })
         });
         return;
       }
@@ -153,38 +162,36 @@ test.describe('Partnership Auth & Partner CRUD E2E', () => {
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.getByRole('heading', { name: 'Sign in to Partnership' })).toBeVisible();
 
-    // 2. Sign in with valid credentials
-    await page.getByLabel('Email').fill('admin@partnership.local');
-    await page.getByLabel('Password').fill('Admin123!ChangeMe');
+    // 2. Quick-fill Admin demo credentials and sign in
+    await page.getByRole('button', { name: 'Use Admin' }).click();
     await page.getByRole('button', { name: 'Sign in' }).click();
 
     await expect(page).toHaveURL(/\/dashboard$/);
-    await page.getByRole('link', { name: 'Partners', exact: true }).click();
+    await page.getByRole('link', { name: 'People & Partners', exact: true }).click();
     await expect(page).toHaveURL(/\/partners$/);
-    await expect(page.getByRole('heading', { name: 'Partner Directory' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'People & Partners' })).toBeVisible();
 
-    // 3. Backend ValidationProblemDetails error handling on Create
-    await page.getByRole('button', { name: 'New Partner' }).click();
-    await page.getByLabel('Company Name').fill('Acme Logistics Ltd.');
-    await page.getByLabel('Tax ID').fill('000');
-    await page.getByLabel('Contact Email').fill('onboarding@acmelogistics.com');
-    await page.getByRole('button', { name: 'Create Partner' }).click();
-    await expect(page.getByText('TaxId is required and must contain alphanumeric characters.')).toBeVisible();
-
-    // 4. Create Partner successfully
-    await page.getByLabel('Tax ID').fill('12.345.678/0001-99');
-    await page.getByLabel('Tier', { exact: true }).selectOption('Gold');
-    await page.getByRole('button', { name: 'Create Partner' }).click();
+    // 3. Verify quick filters and promote Person directly from the table row
+    await page.getByRole('button', { name: /Pending Promotion/ }).click();
     await expect(page.getByText('Acme Logistics Ltd.')).toBeVisible();
-    await expect(page.getByText('12345678000199')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Grant Admin' })).toBeVisible();
 
-    // 5. Update Partner Tier & Status
+    await page.getByRole('button', { name: 'Promote to Partner' }).click();
+    await page.getByLabel('Tier', { exact: true }).selectOption('Gold');
+    await page.getByLabel('Status', { exact: true }).selectOption('Pending');
+    await page.getByRole('dialog', { name: 'Promote Person to Partner' }).getByRole('button', { name: 'Promote to Partner' }).click();
+
+    // 4. Filter to Partners and update status to Active
+    await page.getByRole('button', { name: /Partners \(1\)/ }).click();
+    await expect(page.locator('tbody').getByText('Acme Logistics Ltd.', { exact: true })).toBeVisible();
+    await expect(page.locator('tbody').getByText('12345678000199')).toBeVisible();
+
     await page.getByRole('button', { name: 'Edit' }).click();
     await page.getByLabel('Status', { exact: true }).selectOption('Active');
     await page.getByRole('button', { name: 'Save Changes' }).click();
     await expect(page.locator('tbody').getByText('Active')).toBeVisible();
 
-    // 6. Sign out returns to /login
+    // 5. Sign out returns to /login
     await page.getByRole('button', { name: 'Sign out' }).last().click();
     await expect(page).toHaveURL(/\/login$/);
   });

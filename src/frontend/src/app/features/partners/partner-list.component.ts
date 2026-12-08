@@ -8,6 +8,7 @@ import {
   Partner,
   PartnerStatus,
   PartnerTier,
+  PersonSummary,
   UpdatePartnerRequest
 } from '../../core/models/partner.models';
 import { AuthService } from '../../core/services/auth.service';
@@ -28,10 +29,11 @@ import {
   UiSelectComponent,
   UiStatCardComponent,
   UiTableComponent,
-  UiTablePageEvent,
   UiToastService
 } from '../../shared/ui';
 import { PartnerFormComponent } from './partner-form.component';
+
+type QuickFilter = 'all' | 'partners' | 'admins' | 'pending';
 
 @Component({
   selector: 'app-partner-list',
@@ -53,110 +55,166 @@ import { PartnerFormComponent } from './partner-form.component';
   ],
   template: `
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <ui-breadcrumb [items]="[{ label: 'Directory', link: '/partners' }, { label: 'Partners' }]" />
-          <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Partner Directory</h1>
-          <p class="text-sm text-ink-muted mt-1">
-            Manage B2B onboarding, tier progression, and partner lifecycle status.
-          </p>
-        </div>
-        <ui-button variant="primary" (clicked)="openCreateDrawer()">
-          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-          </svg>
-          New Partner
-        </ui-button>
+      <header>
+        <ui-breadcrumb [items]="[{ label: 'Directory', link: '/partners' }, { label: 'People & Partners' }]" />
+        <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">People &amp; Partners</h1>
+        <p class="text-sm text-ink-muted mt-1">
+          Unified directory of registered people, partnership users, and promoted partners. Use row actions to promote, grant Admin, edit, or delete.
+        </p>
       </header>
 
       <section aria-label="Directory Summary" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <ui-stat-card label="Total Matching" [value]="totalCount()" [loading]="loading()" />
-        <ui-stat-card label="Active (Page)" [value]="activeCount()" tone="active" [loading]="loading()" />
-        <ui-stat-card label="Pending (Page)" [value]="pendingCount()" tone="pending" [loading]="loading()" />
-        <ui-stat-card label="Gold Tier (Page)" [value]="goldCount()" tone="brand" [loading]="loading()" />
+        <ui-stat-card label="Total Users" [value]="allPeople().length" [loading]="loading()" />
+        <ui-stat-card label="Partners" [value]="partnersCount()" tone="active" [loading]="loading()" />
+        <ui-stat-card label="Admins" [value]="adminsCount()" tone="brand" [loading]="loading()" />
+        <ui-stat-card label="Pending Promotion" [value]="pendingCount()" tone="pending" [loading]="loading()" />
       </section>
 
       <ui-card padding="none">
-        <div class="p-4 border-b border-edge flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between bg-canvas/50 rounded-t-xl">
-          <div class="flex flex-col sm:flex-row gap-3 flex-1">
-            <div class="w-full sm:max-w-xs">
-              <ui-input
-                type="search"
-                ariaLabel="Search partners"
-                placeholder="Search name, Tax ID, or email…"
-                [ngModel]="search()"
-                (ngModelChange)="onSearchChange($event)"
-              />
-            </div>
-            <div class="w-full sm:w-40">
-              <ui-select
-                ariaLabel="Filter by tier"
-                emptyOptionLabel="All Tiers"
-                [options]="tiers"
-                [ngModel]="selectedTier()"
-                (ngModelChange)="onTierFilterChange($event)"
-              />
-            </div>
-            <div class="w-full sm:w-44">
-              <ui-select
-                ariaLabel="Filter by status"
-                emptyOptionLabel="All Statuses"
-                [options]="statuses"
-                [ngModel]="selectedStatus()"
-                (ngModelChange)="onStatusFilterChange($event)"
-              />
-            </div>
-          </div>
-          @if (search() || selectedTier() || selectedStatus()) {
-            <ui-button variant="ghost" size="sm" (clicked)="clearFilters()">
-              Clear filters
+        <div class="p-4 border-b border-edge space-y-3 bg-canvas/50 rounded-t-xl">
+          <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Quick filters">
+            <ui-button
+              [variant]="quickFilter() === 'all' ? 'primary' : 'secondary'"
+              size="sm"
+              (clicked)="quickFilter.set('all')"
+            >
+              All Users ({{ allPeople().length }})
             </ui-button>
-          }
+            <ui-button
+              [variant]="quickFilter() === 'partners' ? 'primary' : 'secondary'"
+              size="sm"
+              (clicked)="quickFilter.set('partners')"
+            >
+              Partners ({{ partnersCount() }})
+            </ui-button>
+            <ui-button
+              [variant]="quickFilter() === 'admins' ? 'primary' : 'secondary'"
+              size="sm"
+              (clicked)="quickFilter.set('admins')"
+            >
+              Admins ({{ adminsCount() }})
+            </ui-button>
+            <ui-button
+              [variant]="quickFilter() === 'pending' ? 'primary' : 'secondary'"
+              size="sm"
+              (clicked)="quickFilter.set('pending')"
+            >
+              Pending Promotion ({{ pendingCount() }})
+            </ui-button>
+          </div>
+
+          <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+            <div class="flex flex-col sm:flex-row gap-3 flex-1">
+              <div class="w-full sm:max-w-xs">
+                <ui-input
+                  type="search"
+                  ariaLabel="Search people and partners"
+                  placeholder="Search name, Tax ID, or email…"
+                  [ngModel]="search()"
+                  (ngModelChange)="search.set($event)"
+                />
+              </div>
+              <div class="w-full sm:w-40">
+                <ui-select
+                  ariaLabel="Filter by tier"
+                  emptyOptionLabel="All Tiers"
+                  [options]="tiers"
+                  [ngModel]="selectedTier()"
+                  (ngModelChange)="selectedTier.set($event)"
+                />
+              </div>
+              <div class="w-full sm:w-44">
+                <ui-select
+                  ariaLabel="Filter by status"
+                  emptyOptionLabel="All Statuses"
+                  [options]="statuses"
+                  [ngModel]="selectedStatus()"
+                  (ngModelChange)="selectedStatus.set($event)"
+                />
+              </div>
+            </div>
+            @if (hasActiveFilters()) {
+              <ui-button variant="ghost" size="sm" (clicked)="clearFilters()">
+                Clear filters
+              </ui-button>
+            }
+          </div>
         </div>
 
         <ui-table
-          [data]="partners()"
+          [data]="filteredPeople()"
           trackBy="id"
           [loading]="loading()"
           [error]="bannerError()?.message ?? null"
-          emptyTitle="No partners found"
-          emptyDescription="Adjust your filters or onboard your first partner."
-          [page]="page()"
-          [pageSize]="pageSize"
-          [totalCount]="totalCount()"
-          exportFileName="partners-ledger.csv"
-          (pageChange)="onPageChange($event)"
-          (retryClicked)="loadPartners()"
+          [page]="1"
+          [pageSize]="filteredPeople().length || 10"
+          [totalCount]="filteredPeople().length"
+          [fixedLayout]="true"
+          minTableWidth="1120px"
+          emptyTitle="No people found"
+          emptyDescription="Adjust your filters or wait for users to register via /register."
+          exportFileName="people-and-partners.csv"
+          (retryClicked)="loadPeople()"
         >
-          <ui-column key="name" header="Partner">
-            <ng-template uiCell let-partner>
-              <p class="font-semibold text-ink">{{ partner.name }}</p>
-              <p class="text-xs text-ink-muted">{{ partner.email }}</p>
+          <ui-column key="name" header="Person" width="23%">
+            <ng-template uiCell let-person>
+              <p class="font-semibold text-ink truncate" [title]="person.name">{{ person.name }}</p>
+              <p class="text-xs text-ink-muted truncate" [title]="person.email">{{ person.email }}</p>
             </ng-template>
           </ui-column>
-          <ui-column key="taxId" header="Tax ID" [numeric]="true" align="start">
-            <ng-template uiCell let-partner>
-              <span class="font-mono text-xs tabular-nums text-ink-secondary">{{ partner.taxId }}</span>
+          <ui-column key="taxId" header="Tax ID" [numeric]="true" align="start" width="18%">
+            <ng-template uiCell let-person>
+              <span class="block truncate font-mono text-xs tabular-nums text-ink-secondary" [title]="person.taxId">{{ person.taxId }}</span>
             </ng-template>
           </ui-column>
-          <ui-column key="tier" header="Tier">
-            <ng-template uiCell let-partner>
-              <ui-badge [tone]="tierBadgeTone(partner.tier)">{{ partner.tier }}</ui-badge>
+          <ui-column key="roles" header="Roles" width="12%">
+            <ng-template uiCell let-person>
+              <div class="flex flex-wrap gap-1">
+                @for (role of person.roles; track role) {
+                  <ui-badge [tone]="roleBadgeTone(role)">{{ role }}</ui-badge>
+                }
+              </div>
             </ng-template>
           </ui-column>
-          <ui-column key="status" header="Status">
-            <ng-template uiCell let-partner>
-              <ui-badge [tone]="statusBadgeTone(partner.status)">{{ partner.status }}</ui-badge>
+          <ui-column key="partnerTier" header="Tier" width="9%">
+            <ng-template uiCell let-person>
+              @if (person.partnerTier) {
+                <ui-badge [tone]="tierBadgeTone(person.partnerTier)">{{ person.partnerTier }}</ui-badge>
+              } @else {
+                <span class="text-xs text-ink-muted">—</span>
+              }
             </ng-template>
           </ui-column>
-          <ui-column key="actions" header="Actions" align="end">
-            <ng-template uiCell let-partner>
+          <ui-column key="partnerStatus" header="Status" width="14%">
+            <ng-template uiCell let-person>
+              @if (person.partnerStatus) {
+                <ui-badge [tone]="statusBadgeTone(person.partnerStatus)">{{ person.partnerStatus }}</ui-badge>
+              } @else if (person.roles.includes('Admin')) {
+                <span class="text-xs text-ink-muted">—</span>
+              } @else {
+                <ui-badge tone="pending">Pending Promotion</ui-badge>
+              }
+            </ng-template>
+          </ui-column>
+          <ui-column key="actions" header="Actions" align="end" width="24%">
+            <ng-template uiCell let-person>
               <div class="hidden sm:inline-flex items-center justify-end whitespace-nowrap gap-2">
-                <ui-button variant="secondary" size="sm" (clicked)="openEditDrawer(partner)">
-                  Edit
-                </ui-button>
-                @if (auth.isAdmin()) {
-                  <ui-button variant="danger" size="sm" (clicked)="deletePartner(partner)">
+                @if (!person.partnerId) {
+                  <ui-button variant="primary" size="sm" (clicked)="openPromoteDrawer(person)">
+                    Promote to Partner
+                  </ui-button>
+                } @else {
+                  <ui-button variant="secondary" size="sm" (clicked)="openEditDrawer(person)">
+                    Edit
+                  </ui-button>
+                }
+                @if (!person.roles.includes('Admin')) {
+                  <ui-button variant="ghost" size="sm" (clicked)="promotePersonToAdmin(person)">
+                    Grant Admin
+                  </ui-button>
+                }
+                @if (person.partnerId && auth.isAdmin()) {
+                  <ui-button variant="danger" size="sm" (clicked)="deletePartner(person)">
                     Delete
                   </ui-button>
                 }
@@ -164,9 +222,9 @@ import { PartnerFormComponent } from './partner-form.component';
               <div class="sm:hidden flex justify-end">
                 <ui-dropdown
                   triggerVariant="icon"
-                  ariaLabel="Partner actions"
-                  [items]="rowActionItems()"
-                  (itemSelected)="onRowAction($event, partner)"
+                  ariaLabel="Person actions"
+                  [items]="rowActionItems(person)"
+                  (itemSelected)="onRowAction($event, person)"
                 />
               </div>
             </ng-template>
@@ -178,6 +236,7 @@ import { PartnerFormComponent } from './partner-form.component';
     @if (drawerOpen()) {
       <app-partner-form
         [partner]="editingPartner()"
+        [promotingPerson]="promotingPerson()"
         [saving]="saving()"
         [error]="formError()"
         (savedCreate)="handleCreate($event)"
@@ -192,17 +251,12 @@ export class PartnerListComponent implements OnInit {
   private readonly confirm = inject(UiConfirmService);
   private readonly toast = inject(UiToastService);
   protected readonly auth = inject(AuthService);
-  protected readonly Math = Math;
 
   readonly tiers = PARTNER_TIERS;
   readonly statuses = PARTNER_STATUSES;
 
-  readonly partners = signal<Partner[]>([]);
-  readonly totalCount = signal(0);
-  readonly totalPages = signal(0);
-  readonly page = signal(1);
-  readonly pageSize = 10;
-
+  readonly allPeople = signal<PersonSummary[]>([]);
+  readonly quickFilter = signal<QuickFilter>('all');
   readonly search = signal('');
   readonly selectedTier = signal<PartnerTier | ''>('');
   readonly selectedStatus = signal<PartnerStatus | ''>('');
@@ -213,88 +267,99 @@ export class PartnerListComponent implements OnInit {
 
   readonly drawerOpen = signal(false);
   readonly editingPartner = signal<Partner | null>(null);
+  readonly promotingPerson = signal<PersonSummary | null>(null);
   readonly formError = signal<ParsedApiError | null>(null);
 
-  readonly activeCount = computed(() => this.partners().filter((p) => p.status === 'Active').length);
-  readonly pendingCount = computed(() => this.partners().filter((p) => p.status === 'Pending').length);
-  readonly goldCount = computed(() => this.partners().filter((p) => p.tier === 'Gold').length);
+  readonly partnersCount = computed(() => this.allPeople().filter((p) => !!p.partnerId).length);
+  readonly adminsCount = computed(() => this.allPeople().filter((p) => p.roles.includes('Admin')).length);
+  readonly pendingCount = computed(
+    () => this.allPeople().filter((p) => !p.partnerId && !p.roles.includes('Admin')).length
+  );
+
+  readonly hasActiveFilters = computed(
+    () =>
+      this.quickFilter() !== 'all' ||
+      !!this.search().trim() ||
+      !!this.selectedTier() ||
+      !!this.selectedStatus()
+  );
+
+  readonly filteredPeople = computed(() => {
+    const qf = this.quickFilter();
+    const term = this.search().trim().toLowerCase();
+    const tier = this.selectedTier();
+    const status = this.selectedStatus();
+
+    return this.allPeople().filter((person) => {
+      if (qf === 'pending' && (person.partnerId || person.roles.includes('Admin'))) return false;
+      if (qf === 'partners' && !person.partnerId) return false;
+      if (qf === 'admins' && !person.roles.includes('Admin')) return false;
+
+      if (
+        term &&
+        !person.name.toLowerCase().includes(term) &&
+        !person.email.toLowerCase().includes(term) &&
+        !person.taxId.toLowerCase().includes(term)
+      ) {
+        return false;
+      }
+
+      if (tier && person.partnerTier !== tier) return false;
+      if (status && person.partnerStatus !== status) return false;
+
+      return true;
+    });
+  });
 
   ngOnInit(): void {
-    this.loadPartners();
+    this.loadPeople();
   }
 
-  loadPartners(): void {
+  loadPeople(): void {
     this.loading.set(true);
     this.bannerError.set(null);
 
-    this.api
-      .list({
-        search: this.search(),
-        tier: this.selectedTier(),
-        status: this.selectedStatus(),
-        page: this.page(),
-        pageSize: this.pageSize
-      })
-      .subscribe({
-        next: (response) => {
-          this.partners.set(response.items);
-          this.totalCount.set(response.totalCount);
-          this.totalPages.set(response.totalPages);
-          this.loading.set(false);
-        },
-        error: (err) => {
-          this.bannerError.set(parseApiError(err));
-          this.loading.set(false);
-        }
-      });
-  }
-
-  onSearchChange(value: string): void {
-    this.search.set(value);
-    this.page.set(1);
-    this.loadPartners();
-  }
-
-  onTierFilterChange(value: string): void {
-    this.selectedTier.set(value as PartnerTier | '');
-    this.page.set(1);
-    this.loadPartners();
-  }
-
-  onStatusFilterChange(value: string): void {
-    this.selectedStatus.set(value as PartnerStatus | '');
-    this.page.set(1);
-    this.loadPartners();
+    this.api.getPeople().subscribe({
+      next: (people) => {
+        this.allPeople.set(people);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        this.bannerError.set(parseApiError(err));
+        this.loading.set(false);
+      }
+    });
   }
 
   clearFilters(): void {
+    this.quickFilter.set('all');
     this.search.set('');
     this.selectedTier.set('');
     this.selectedStatus.set('');
-    this.page.set(1);
-    this.loadPartners();
   }
 
-  onPageChange(event: UiTablePageEvent): void {
-    this.goToPage(event.page);
-  }
-
-  goToPage(nextPage: number): void {
-    if (nextPage < 1 || nextPage > this.totalPages()) {
-      return;
-    }
-    this.page.set(nextPage);
-    this.loadPartners();
-  }
-
-  openCreateDrawer(): void {
+  openPromoteDrawer(person: PersonSummary): void {
     this.editingPartner.set(null);
+    this.promotingPerson.set(person);
     this.formError.set(null);
     this.drawerOpen.set(true);
   }
 
-  openEditDrawer(partner: Partner): void {
-    this.editingPartner.set(partner);
+  openEditDrawer(person: PersonSummary): void {
+    if (!person.partnerId) return;
+    this.promotingPerson.set(null);
+    this.editingPartner.set({
+      id: person.partnerId,
+      name: person.name,
+      taxId: person.taxId,
+      email: person.email,
+      tier: person.partnerTier ?? 'Bronze',
+      status: person.partnerStatus ?? 'Pending',
+      createdAt: '',
+      updatedAt: '',
+      userId: person.userId,
+      personId: person.id
+    });
     this.formError.set(null);
     this.drawerOpen.set(true);
   }
@@ -302,6 +367,7 @@ export class PartnerListComponent implements OnInit {
   closeDrawer(): void {
     this.drawerOpen.set(false);
     this.editingPartner.set(null);
+    this.promotingPerson.set(null);
     this.formError.set(null);
   }
 
@@ -310,10 +376,11 @@ export class PartnerListComponent implements OnInit {
     this.formError.set(null);
 
     this.api.create(request).subscribe({
-      next: () => {
+      next: (created) => {
         this.saving.set(false);
         this.closeDrawer();
-        this.loadPartners();
+        this.toast.success(`"${created.name}" promoted to Partner.`);
+        this.loadPeople();
       },
       error: (err) => {
         this.saving.set(false);
@@ -330,7 +397,8 @@ export class PartnerListComponent implements OnInit {
       next: () => {
         this.saving.set(false);
         this.closeDrawer();
-        this.loadPartners();
+        this.toast.success('Partner updated.');
+        this.loadPeople();
       },
       error: (err) => {
         this.saving.set(false);
@@ -339,10 +407,34 @@ export class PartnerListComponent implements OnInit {
     });
   }
 
-  async deletePartner(partner: Partner): Promise<void> {
+  async promotePersonToAdmin(person: PersonSummary): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: 'Grant Admin role?',
+      message: `Grant Admin management access to ${person.name} (${person.email})?`,
+      confirmLabel: 'Grant Admin',
+      cancelLabel: 'Cancel',
+      tone: 'default'
+    });
+    if (!confirmed) {
+      return;
+    }
+
+    this.api.promoteToAdmin(person.id).subscribe({
+      next: () => {
+        this.toast.success(`${person.name} now has the Admin role.`);
+        this.loadPeople();
+      },
+      error: (err) => {
+        this.toast.error(parseApiError(err).message, { title: 'Promotion failed' });
+      }
+    });
+  }
+
+  async deletePartner(person: PersonSummary): Promise<void> {
+    if (!person.partnerId) return;
     const confirmed = await this.confirm.confirm({
       title: 'Delete partner?',
-      message: `This will permanently remove ${partner.name} (${partner.taxId}).`,
+      message: `This will remove the Partner record for ${person.name} (${person.taxId}).`,
       confirmLabel: 'Delete',
       cancelLabel: 'Cancel',
       tone: 'danger'
@@ -352,10 +444,10 @@ export class PartnerListComponent implements OnInit {
     }
 
     this.bannerError.set(null);
-    this.api.delete(partner.id).subscribe({
+    this.api.delete(person.partnerId).subscribe({
       next: () => {
-        this.toast.success(`Partner "${partner.name}" deleted.`);
-        this.loadPartners();
+        this.toast.success(`Partner "${person.name}" deleted.`);
+        this.loadPeople();
       },
       error: (err) => {
         const parsed = parseApiError(err);
@@ -365,19 +457,42 @@ export class PartnerListComponent implements OnInit {
     });
   }
 
-  rowActionItems(): readonly UiDropdownItem[] {
-    const items: UiDropdownItem[] = [{ label: 'Edit', value: 'edit' }];
-    if (this.auth.isAdmin()) {
+  rowActionItems(person: PersonSummary): readonly UiDropdownItem[] {
+    const items: UiDropdownItem[] = [];
+    if (!person.partnerId) {
+      items.push({ label: 'Promote to Partner', value: 'promote' });
+    } else {
+      items.push({ label: 'Edit', value: 'edit' });
+    }
+    if (!person.roles.includes('Admin')) {
+      items.push({ label: 'Grant Admin', value: 'grant-admin' });
+    }
+    if (person.partnerId && this.auth.isAdmin()) {
       items.push({ label: 'Delete', value: 'delete', tone: 'danger', dividerBefore: true });
     }
     return items;
   }
 
-  onRowAction(action: string, partner: Partner): void {
-    if (action === 'edit') {
-      this.openEditDrawer(partner);
+  onRowAction(action: string, person: PersonSummary): void {
+    if (action === 'promote') {
+      this.openPromoteDrawer(person);
+    } else if (action === 'edit') {
+      this.openEditDrawer(person);
+    } else if (action === 'grant-admin') {
+      void this.promotePersonToAdmin(person);
     } else if (action === 'delete') {
-      void this.deletePartner(partner);
+      void this.deletePartner(person);
+    }
+  }
+
+  roleBadgeTone(role: string): UiBadgeTone {
+    switch (role) {
+      case 'Admin':
+        return 'brand';
+      case 'Partner':
+        return 'active';
+      default:
+        return 'neutral';
     }
   }
 

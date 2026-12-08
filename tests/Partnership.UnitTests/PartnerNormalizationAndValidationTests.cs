@@ -25,9 +25,7 @@ public sealed class PartnerNormalizationAndValidationTests
     public void CreatePartnerCommandValidator_ShouldPass_ForValidCommand()
     {
         var command = new CreatePartnerCommand(
-            Name: "Acme Logistics Ltd.",
-            TaxId: "12.345.678/0001-99",
-            Email: " onboarding@acmelogistics.com ",
+            PersonId: Guid.NewGuid(),
             Tier: PartnerTier.Silver,
             Status: PartnerStatus.Active);
 
@@ -40,9 +38,7 @@ public sealed class PartnerNormalizationAndValidationTests
     public void CreatePartnerCommandValidator_ShouldReturnCamelCaseErrors_ForInvalidFields()
     {
         var command = new CreatePartnerCommand(
-            Name: "   ",
-            TaxId: "---///",
-            Email: "not-an-email",
+            PersonId: Guid.Empty,
             Tier: (PartnerTier)999,
             Status: (PartnerStatus)999);
 
@@ -50,9 +46,7 @@ public sealed class PartnerNormalizationAndValidationTests
         var errors = result.ToErrorDictionary();
 
         result.IsValid.ShouldBeFalse();
-        errors.Keys.ShouldContain("name");
-        errors.Keys.ShouldContain("taxId");
-        errors.Keys.ShouldContain("email");
+        errors.Keys.ShouldContain("personId");
         errors.Keys.ShouldContain("tier");
         errors.Keys.ShouldContain("status");
     }

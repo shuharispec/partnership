@@ -3,7 +3,7 @@ using Partnership.Application.Common.CQRS;
 
 namespace Partnership.Application.Campaigns.Queries.GetCampaignDetail;
 
-public sealed record GetCampaignDetailQuery(Guid CampaignId, string UserId);
+public sealed record GetCampaignDetailQuery(Guid CampaignId, Guid? PartnerId);
 
 public sealed class GetCampaignDetailQueryHandler(IAdhesionRepository adhesionRepository)
     : IQueryHandler<GetCampaignDetailQuery, CampaignDetailDto?>
@@ -11,5 +11,5 @@ public sealed class GetCampaignDetailQueryHandler(IAdhesionRepository adhesionRe
     public Task<CampaignDetailDto?> HandleAsync(
         GetCampaignDetailQuery query,
         CancellationToken cancellationToken = default)
-        => adhesionRepository.GetCampaignDetailAsync(query.CampaignId, query.UserId, cancellationToken);
+        => adhesionRepository.GetCampaignDetailAsync(query.CampaignId, query.PartnerId, cancellationToken);
 }

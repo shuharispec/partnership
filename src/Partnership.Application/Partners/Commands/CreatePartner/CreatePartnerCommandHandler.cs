@@ -1,8 +1,8 @@
 using Partnership.Application.Common.CQRS;
 using Partnership.Application.Common.Exceptions;
 using Partnership.Application.Partners.Ports;
+using Partnership.Domain.Common;
 using Partnership.Domain.Partners;
-using Partnership.Domain.ValueObjects;
 
 namespace Partnership.Application.Partners.Commands.CreatePartner;
 
@@ -14,31 +14,30 @@ public sealed class CreatePartnerCommandHandler(
         CreatePartnerCommand command,
         CancellationToken cancellationToken)
     {
-        var taxId = TaxId.Create(command.TaxId);
-        var email = Email.Create(command.Email);
-
-        var conflict = await repository.FindConflictAsync(taxId, email, excludeId: null, cancellationToken);
-        if (conflict is not null)
+        var account = await repository.GetPersonByIdAsync(command.PersonId, cancellationToken);
+        if (account is null)
         {
-            if (conflict.TaxId == taxId)
-            {
-                throw new PartnerConflictException($"An active partner with taxId '{taxId.Value}' already exists.");
-            }
+            throw new DomainException(
+                "partner.person_not_found",
+                $"Registered person '{command.PersonId}' was not found.");
+        }
 
-            throw new PartnerConflictException($"An active partner with email '{email.Value}' already exists.");
+        if (await repository.ExistsByUserIdAsync(account.UserId, cancellationToken))
+        {
+            throw new PartnerConflictException(
+                $"Person '{account.Person.Name}' is already registered as an active partner.");
         }
 
         var partner = Partner.Create(
-            name: command.Name,
-            taxId: taxId,
-            email: email,
+            userId: account.UserId,
             tier: command.Tier,
             utcNow: timeProvider.GetUtcNow(),
             status: command.Status ?? PartnerStatus.Pending);
 
         repository.Add(partner);
+        await repository.GrantPartnerRoleAsync(account.UserId, cancellationToken);
         await repository.SaveChangesAsync(cancellationToken);
 
-        return PartnerDto.FromEntity(partner);
+        return PartnerDto.FromEntities(partner, account.Person);
     }
 }

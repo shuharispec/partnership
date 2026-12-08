@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Campaign, CampaignStatus } from '../../core/models/campaign.models';
+import { AuthService } from '../../core/services/auth.service';
 import { CampaignApiService } from '../../core/services/campaign-api.service';
 import { parseApiError } from '../../core/utils/api-error.util';
 import {
@@ -55,9 +56,11 @@ import {
           </p>
         </div>
 
-        <ui-button variant="primary" (clicked)="openCreateDrawer()">
-          + New Campaign
-        </ui-button>
+        @if (auth.isAdmin()) {
+          <ui-button variant="primary" (clicked)="openCreateDrawer()">
+            + New Campaign
+          </ui-button>
+        }
       </header>
 
       @if (errorMessage()) {
@@ -175,17 +178,19 @@ import {
                 <ui-button variant="ghost" size="sm" (clicked)="viewDetails(row)">
                   View Details
                 </ui-button>
-                @if (row.status === 'Draft') {
-                  <ui-button variant="secondary" size="sm" (clicked)="openEditDrawer(row)">
-                    Edit
-                  </ui-button>
-                  <ui-button variant="primary" size="sm" (clicked)="publishCampaign(row)">
-                    Publish
-                  </ui-button>
-                } @else if (row.status === 'Active') {
-                  <ui-button variant="danger" size="sm" (clicked)="closeCampaign(row)">
-                    Close
-                  </ui-button>
+                @if (auth.isAdmin()) {
+                  @if (row.status === 'Draft') {
+                    <ui-button variant="secondary" size="sm" (clicked)="openEditDrawer(row)">
+                      Edit
+                    </ui-button>
+                    <ui-button variant="primary" size="sm" (clicked)="publishCampaign(row)">
+                      Publish
+                    </ui-button>
+                  } @else if (row.status === 'Active') {
+                    <ui-button variant="danger" size="sm" (clicked)="closeCampaign(row)">
+                      Close
+                    </ui-button>
+                  }
                 }
               </div>
             </ng-template>
@@ -273,6 +278,7 @@ import {
 export class CampaignsComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
+  protected readonly auth = inject(AuthService);
   private readonly campaignApi = inject(CampaignApiService);
   private readonly confirm = inject(UiConfirmService);
   private readonly toast = inject(UiToastService);

@@ -16,7 +16,7 @@ public sealed class PartnerQueryHandlersTests
     [Fact]
     public async Task GetPartnerByIdQueryHandler_ShouldReturnDtoFromReadRepository()
     {
-        var expected = PartnerDto.FromEntity(PartnerBuilder.Default().Build());
+        var expected = PartnerBuilder.Default().BuildDto();
         var readRepository = Substitute.For<IPartnerReadRepository>();
         readRepository.GetByIdAsync(expected.Id, Arg.Any<CancellationToken>()).Returns(expected);
 
@@ -30,7 +30,7 @@ public sealed class PartnerQueryHandlersTests
     [Fact]
     public async Task GetPartnersQueryHandler_ShouldForwardParsedFilterToReadRepository()
     {
-        var dto = PartnerDto.FromEntity(PartnerBuilder.Default().WithTier(PartnerTier.Gold).Build());
+        var dto = PartnerBuilder.Default().WithTier(PartnerTier.Gold).BuildDto();
         var expected = PagedResult<PartnerDto>.Create([dto], page: 1, pageSize: 20, totalCount: 1);
         var readRepository = Substitute.For<IPartnerReadRepository>();
         readRepository

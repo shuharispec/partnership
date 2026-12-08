@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Partnership.Domain.Partners;
-using Partnership.Domain.ValueObjects;
+using Partnership.Infrastructure.Auth;
 
 namespace Partnership.Infrastructure.Persistence.Configurations;
 
@@ -28,25 +28,8 @@ public sealed class PartnerConfiguration : IEntityTypeConfiguration<Partner>
             .HasColumnName("id")
             .ValueGeneratedNever();
 
-        builder.Property(partner => partner.Name)
-            .HasColumnName("name")
-            .HasMaxLength(Partner.MaxNameLength)
-            .IsRequired();
-
-        builder.Property(partner => partner.TaxId)
-            .HasColumnName("tax_id")
-            .HasConversion(
-                taxId => taxId.Value,
-                value => TaxId.Create(value))
-            .HasMaxLength(TaxId.MaxLength)
-            .IsRequired();
-
-        builder.Property(partner => partner.Email)
-            .HasColumnName("email")
-            .HasConversion(
-                email => email.Value,
-                value => Email.Create(value))
-            .HasMaxLength(Email.MaxLength)
+        builder.Property(partner => partner.UserId)
+            .HasColumnName("user_id")
             .IsRequired();
 
         builder.Property(partner => partner.Tier)
@@ -74,8 +57,13 @@ public sealed class PartnerConfiguration : IEntityTypeConfiguration<Partner>
 
         builder.HasQueryFilter(partner => partner.DeletedAt == null);
 
-        builder.HasIndex(partner => partner.TaxId)
-            .HasDatabaseName("ux_partners_tax_id_active")
+        builder.HasOne<ApplicationUser>()
+            .WithOne()
+            .HasForeignKey<Partner>(partner => partner.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasIndex(partner => partner.UserId)
+            .HasDatabaseName("ux_partners_user_id_active")
             .IsUnique()
             .HasFilter("deleted_at IS NULL");
 

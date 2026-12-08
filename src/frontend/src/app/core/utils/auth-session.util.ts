@@ -35,7 +35,9 @@ export function parseStoredSession(raw: string | null, nowMs: number = Date.now(
       expiresAt: parsed.expiresAt,
       userId: parsed.userId,
       email: parsed.email,
-      roles: parsed.roles.map(String)
+      roles: parsed.roles.map(String),
+      personId: typeof parsed.personId === 'string' ? parsed.personId : undefined,
+      partnerId: typeof parsed.partnerId === 'string' ? parsed.partnerId : null
     };
 
     return isSessionExpired(session, nowMs) ? null : session;

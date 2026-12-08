@@ -1,8 +1,11 @@
+using NSubstitute;
 using Partnership.Application.Campaigns;
 using Partnership.Application.Campaigns.Commands;
 using Partnership.Application.Campaigns.Ports;
+using Partnership.Application.Partners.Ports;
 using Partnership.Domain.Campaigns;
 using Partnership.Domain.Common;
+using Partnership.Domain.Partners;
 using Xunit;
 
 namespace Partnership.UnitTests.Domain;
@@ -27,10 +30,12 @@ public sealed class AdhesionRequestTests
     public void Create_OnActiveCampaign_ComputesTotalAndSetsPending()
     {
         var campaign = CreateCampaign(CampaignStatus.Active, 5_000);
+        var partnerId = Guid.NewGuid();
 
-        var adhesion = AdhesionRequest.Create(campaign, "partner@mirox.com", "Ana Paula", 200, Now);
+        var adhesion = AdhesionRequest.Create(campaign, partnerId, "Ana Paula", 200, Now);
 
         Assert.Equal(campaign.Id, adhesion.CampaignId);
+        Assert.Equal(partnerId, adhesion.PartnerId);
         Assert.Equal(200, adhesion.RequestedQuotas);
         Assert.Equal(42.50m, adhesion.UnitPrice);
         Assert.Equal(8_500.00m, adhesion.TotalAmount);
@@ -45,7 +50,7 @@ public sealed class AdhesionRequestTests
         var campaign = CreateCampaign(status);
 
         var ex = Assert.Throws<DomainException>(() =>
-            AdhesionRequest.Create(campaign, "partner@mirox.com", "Ana Paula", 100, Now));
+            AdhesionRequest.Create(campaign, Guid.NewGuid(), "Ana Paula", 100, Now));
 
         Assert.Equal("adhesion.campaign_not_active", ex.Code);
     }
@@ -56,7 +61,7 @@ public sealed class AdhesionRequestTests
         var campaign = CreateCampaign(CampaignStatus.Active, 500);
 
         var ex = Assert.Throws<DomainException>(() =>
-            AdhesionRequest.Create(campaign, "partner@mirox.com", "Ana Paula", 501, Now));
+            AdhesionRequest.Create(campaign, Guid.NewGuid(), "Ana Paula", 501, Now));
 
         Assert.Equal("adhesion.exceeds_remaining_quotas", ex.Code);
     }
@@ -65,16 +70,41 @@ public sealed class AdhesionRequestTests
     public async Task SubmitAdhesionCommandHandler_WhenPendingExists_ThrowsDuplicateException()
     {
         var campaign = CreateCampaign(CampaignStatus.Active, 5_000);
-        var existing = AdhesionRequest.Create(campaign, "partner@mirox.com", "Ana Paula", 100, Now);
+        var partner = Partner.Create(Guid.NewGuid(), PartnerTier.Gold, Now, PartnerStatus.Active);
+        var existing = AdhesionRequest.Create(campaign, partner.Id, "Ana Paula", 100, Now);
 
         var campaignRepo = new FakeCampaignRepository(campaign);
         var adhesionRepo = new FakeAdhesionRepository(existing);
-        var handler = new SubmitAdhesionCommandHandler(campaignRepo, adhesionRepo, TimeProvider.System);
+        var partnerRepo = Substitute.For<IPartnerRepository>();
+        partnerRepo.GetByIdAsync(partner.Id, Arg.Any<CancellationToken>()).Returns(partner);
+
+        var handler = new SubmitAdhesionCommandHandler(campaignRepo, adhesionRepo, partnerRepo, TimeProvider.System);
 
         var ex = await Assert.ThrowsAsync<DomainException>(() =>
-            handler.HandleAsync(new SubmitAdhesionCommand(campaign.Id, "partner@mirox.com", "Ana Paula", 200)));
+            handler.HandleAsync(new SubmitAdhesionCommand(campaign.Id, partner.Id, "Ana Paula", 200)));
 
         Assert.Equal("adhesion.duplicate_pending", ex.Code);
+    }
+
+    [Theory]
+    [InlineData(PartnerStatus.Pending)]
+    [InlineData(PartnerStatus.Suspended)]
+    public async Task SubmitAdhesionCommandHandler_WhenPartnerIsNotActive_ThrowsPartnerNotActive(PartnerStatus status)
+    {
+        var campaign = CreateCampaign(CampaignStatus.Active, 5_000);
+        var partner = Partner.Create(Guid.NewGuid(), PartnerTier.Silver, Now, status);
+
+        var campaignRepo = new FakeCampaignRepository(campaign);
+        var adhesionRepo = new FakeAdhesionRepository(null);
+        var partnerRepo = Substitute.For<IPartnerRepository>();
+        partnerRepo.GetByIdAsync(partner.Id, Arg.Any<CancellationToken>()).Returns(partner);
+
+        var handler = new SubmitAdhesionCommandHandler(campaignRepo, adhesionRepo, partnerRepo, TimeProvider.System);
+
+        var ex = await Assert.ThrowsAsync<DomainException>(() =>
+            handler.HandleAsync(new SubmitAdhesionCommand(campaign.Id, partner.Id, "Ana Paula", 100)));
+
+        Assert.Equal("adhesion.partner_not_active", ex.Code);
     }
 
     private sealed class FakeCampaignRepository(Campaign? campaign) : ICampaignRepository
@@ -92,9 +122,9 @@ public sealed class AdhesionRequestTests
 
     private sealed class FakeAdhesionRepository(AdhesionRequest? pending) : IAdhesionRepository
     {
-        public Task<AdhesionRequest?> GetPendingByCampaignAndUserAsync(
+        public Task<AdhesionRequest?> GetPendingByCampaignAndPartnerAsync(
             Guid campaignId,
-            string userId,
+            Guid partnerId,
             CancellationToken cancellationToken = default)
             => Task.FromResult(pending);
 
@@ -106,7 +136,7 @@ public sealed class AdhesionRequestTests
 
         public Task<CampaignDetailDto?> GetCampaignDetailAsync(
             Guid campaignId,
-            string userId,
+            Guid? partnerId,
             CancellationToken cancellationToken = default)
             => Task.FromResult<CampaignDetailDto?>(null);
     }

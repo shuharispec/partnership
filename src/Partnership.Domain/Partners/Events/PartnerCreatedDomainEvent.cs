@@ -5,9 +5,7 @@ namespace Partnership.Domain.Partners.Events;
 public sealed record PartnerCreatedDomainEvent(
     Guid EventId,
     Guid PartnerId,
-    string Name,
-    string TaxId,
-    string Email,
+    Guid UserId,
     PartnerTier Tier,
     PartnerStatus Status,
     DateTimeOffset OccurredAt) : IDomainEvent;

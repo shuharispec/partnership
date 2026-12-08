@@ -6,7 +6,12 @@ using Partnership.Application.Common.Validation;
 
 namespace Partnership.Api.Endpoints;
 
-public sealed record CurrentUserResponse(Guid Id, string Email, IReadOnlyList<string> Roles);
+public sealed record CurrentUserResponse(
+    Guid Id,
+    string Email,
+    IReadOnlyList<string> Roles,
+    Guid? PersonId = null,
+    Guid? PartnerId = null);
 
 public static class AuthEndpoints
 {
@@ -32,7 +37,7 @@ public static class AuthEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         group.MapGet("/me", GetCurrentUser)
-            .RequireAuthorization()
+            .RequireAuthorization(AuthPolicies.Authenticated)
             .WithName("GetCurrentUser")
             .WithSummary("Return the currently authenticated user's profile and roles")
             .Produces<CurrentUserResponse>(StatusCodes.Status200OK)
@@ -58,7 +63,7 @@ public static class AuthEndpoints
         {
             return TypedResults.Problem(
                 title: "Conflict",
-                detail: "A user with this email address already exists.",
+                detail: result.ConflictDetail ?? "A user with this email address or taxId already exists.",
                 statusCode: StatusCodes.Status409Conflict);
         }
 
@@ -109,6 +114,13 @@ public static class AuthEndpoints
                 statusCode: StatusCodes.Status401Unauthorized);
         }
 
-        return TypedResults.Ok(new CurrentUserResponse(userId, email, roles));
+        var personId = Guid.TryParse(user.FindFirstValue("person_id"), out var parsedPersonId)
+            ? parsedPersonId
+            : (Guid?)null;
+        var partnerId = Guid.TryParse(user.FindFirstValue("partner_id"), out var parsedPartnerId)
+            ? parsedPartnerId
+            : (Guid?)null;
+
+        return TypedResults.Ok(new CurrentUserResponse(userId, email, roles, personId, partnerId));
     }
 }
