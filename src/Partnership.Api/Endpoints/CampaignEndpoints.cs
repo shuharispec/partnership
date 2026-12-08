@@ -1,9 +1,11 @@
+using System.Security.Claims;
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Partnership.Application.Auth;
 using Partnership.Application.Campaigns;
 using Partnership.Application.Campaigns.Commands;
+using Partnership.Application.Campaigns.Queries.GetCampaignDetail;
 using Partnership.Application.Campaigns.Queries.GetCampaigns;
 using Partnership.Application.Common.CQRS;
 using Partnership.Application.Common.Validation;
@@ -18,6 +20,8 @@ public sealed record UpsertCampaignRequest(
     decimal UnitPrice,
     int VestingMonths,
     int LockUpMonths);
+
+public sealed record SubmitAdhesionRequest(long RequestedQuotas);
 
 public static class CampaignEndpoints
 {
@@ -66,6 +70,22 @@ public static class CampaignEndpoints
             .WithName("CloseCampaign")
             .WithSummary("Close an Active campaign")
             .Produces<CampaignDto>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+
+        group.MapGet("/{id:guid}", GetCampaignDetailAsync)
+            .RequireAuthorization(AuthPolicies.PartnerReadWrite)
+            .WithName("GetCampaignDetail")
+            .WithSummary("Get campaign detail, equity context, and any pending adhesion request for the current user")
+            .Produces<CampaignDetailDto>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPost("/{id:guid}/adhesions", SubmitAdhesionAsync)
+            .RequireAuthorization(AuthPolicies.PartnerReadWrite)
+            .WithName("SubmitAdhesion")
+            .WithSummary("Submit a Pending adhesion request for an Active campaign")
+            .Produces<AdhesionRequestDto>(StatusCodes.Status201Created)
+            .ProducesValidationProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
@@ -151,4 +171,45 @@ public static class CampaignEndpoints
         var closed = await handler.HandleAsync(new CloseCampaignCommand(id), cancellationToken);
         return closed is null ? TypedResults.NotFound() : TypedResults.Ok(closed);
     }
+
+    public static async Task<Results<Ok<CampaignDetailDto>, NotFound>> GetCampaignDetailAsync(
+        Guid id,
+        ClaimsPrincipal principal,
+        IQueryHandler<GetCampaignDetailQuery, CampaignDetailDto?> handler,
+        CancellationToken cancellationToken)
+    {
+        var userId = ResolveUserId(principal);
+        var detail = await handler.HandleAsync(new GetCampaignDetailQuery(id, userId), cancellationToken);
+        return detail is null ? TypedResults.NotFound() : TypedResults.Ok(detail);
+    }
+
+    public static async Task<Results<Created<AdhesionRequestDto>, NotFound, ValidationProblem>> SubmitAdhesionAsync(
+        Guid id,
+        SubmitAdhesionRequest request,
+        ClaimsPrincipal principal,
+        IValidator<SubmitAdhesionCommand> validator,
+        ICommandHandler<SubmitAdhesionCommand, AdhesionRequestDto?> handler,
+        CancellationToken cancellationToken)
+    {
+        var userId = ResolveUserId(principal);
+        var partnerName = principal.FindFirstValue(ClaimTypes.Name) ?? userId;
+        var command = new SubmitAdhesionCommand(id, userId, partnerName, request.RequestedQuotas);
+
+        var validation = await validator.ValidateAsync(command, cancellationToken);
+        if (!validation.IsValid)
+        {
+            return TypedResults.ValidationProblem(validation.ToErrorDictionary());
+        }
+
+        var created = await handler.HandleAsync(command, cancellationToken);
+        return created is null
+            ? TypedResults.NotFound()
+            : TypedResults.Created($"/api/v1/campaigns/{id}/adhesions/{created.Id}", created);
+    }
+
+    private static string ResolveUserId(ClaimsPrincipal principal)
+        => principal.FindFirstValue(ClaimTypes.Email)
+           ?? principal.FindFirstValue(ClaimTypes.NameIdentifier)
+           ?? principal.Identity?.Name
+           ?? "anonymous";
 }

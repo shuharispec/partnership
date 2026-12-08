@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
 import { Campaign, CampaignStatus } from '../../core/models/campaign.models';
 import { CampaignApiService } from '../../core/services/campaign-api.service';
 import { parseApiError } from '../../core/utils/api-error.util';
@@ -171,6 +172,9 @@ import {
           <ui-column key="actions" header="Actions" align="end">
             <ng-template uiCell let-row>
               <div class="flex items-center justify-end gap-2">
+                <ui-button variant="ghost" size="sm" (clicked)="viewDetails(row)">
+                  View Details
+                </ui-button>
                 @if (row.status === 'Draft') {
                   <ui-button variant="secondary" size="sm" (clicked)="openEditDrawer(row)">
                     Edit
@@ -182,8 +186,6 @@ import {
                   <ui-button variant="danger" size="sm" (clicked)="closeCampaign(row)">
                     Close
                   </ui-button>
-                } @else {
-                  <span class="text-xs text-ink-muted italic">Archived</span>
                 }
               </div>
             </ng-template>
@@ -270,6 +272,7 @@ import {
 })
 export class CampaignsComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
+  private readonly router = inject(Router);
   private readonly campaignApi = inject(CampaignApiService);
   private readonly confirm = inject(UiConfirmService);
   private readonly toast = inject(UiToastService);
@@ -322,6 +325,10 @@ export class CampaignsComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadCampaigns();
+  }
+
+  viewDetails(campaign: Campaign): void {
+    void this.router.navigate(['/campaigns', campaign.id]);
   }
 
   loadCampaigns(): void {

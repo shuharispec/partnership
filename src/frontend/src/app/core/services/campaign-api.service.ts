@@ -1,7 +1,14 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Campaign, CampaignsSummary, UpsertCampaignRequest } from '../models/campaign.models';
+import {
+  AdhesionRequest,
+  Campaign,
+  CampaignDetail,
+  CampaignsSummary,
+  SubmitAdhesionRequest,
+  UpsertCampaignRequest
+} from '../models/campaign.models';
 
 @Injectable({ providedIn: 'root' })
 export class CampaignApiService {
@@ -33,5 +40,13 @@ export class CampaignApiService {
 
   close(id: string): Observable<Campaign> {
     return this.http.post<Campaign>(`${this.baseUrl}/${id}/close`, {});
+  }
+
+  getDetail(id: string): Observable<CampaignDetail> {
+    return this.http.get<CampaignDetail>(`${this.baseUrl}/${id}`);
+  }
+
+  submitAdhesion(id: string, payload: SubmitAdhesionRequest): Observable<AdhesionRequest> {
+    return this.http.post<AdhesionRequest>(`${this.baseUrl}/${id}/adhesions`, payload);
   }
 }

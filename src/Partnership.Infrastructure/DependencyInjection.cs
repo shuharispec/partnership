@@ -56,6 +56,7 @@ public static class DependencyInjection
         services.AddScoped<ICapTableReadRepository, EfCapTableReadRepository>();
         services.AddScoped<ICampaignRepository, EfCampaignRepository>();
         services.AddScoped<ICampaignReadRepository, EfCampaignRepository>();
+        services.AddScoped<IAdhesionRepository, EfAdhesionRepository>();
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddScoped<IAuthService, IdentityAuthService>();
 
