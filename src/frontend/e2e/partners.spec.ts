@@ -229,14 +229,15 @@ test.describe('Partnership Auth & Partner Promotion E2E', () => {
     await page.getByLabel('Status', { exact: true }).selectOption('Pending');
     await page.getByRole('dialog', { name: 'Promote Person to Partner' }).getByRole('button', { name: 'Promote to Partner' }).click();
 
-    await expect(page.getByText('Acme Logistics Ltd.')).toBeVisible();
-    await expect(page.getByText('12345678000199')).toBeVisible();
+    const partnersPanel = page.getByRole('tabpanel').first();
+    await expect(partnersPanel.getByText('Acme Logistics Ltd.', { exact: true })).toBeVisible();
+    await expect(partnersPanel.getByText('12345678000199')).toBeVisible();
 
     // 4. Update Partner Status & validate error handling
-    await page.getByRole('button', { name: 'Edit' }).click();
+    await partnersPanel.getByRole('button', { name: 'Edit' }).click();
     await page.getByLabel('Status', { exact: true }).selectOption('Active');
     await page.getByRole('button', { name: 'Save Changes' }).click();
-    await expect(page.locator('tbody').getByText('Active')).toBeVisible();
+    await expect(partnersPanel.locator('tbody').getByText('Active')).toBeVisible();
 
     // 5. Sign out returns to /login
     await page.getByRole('button', { name: 'Sign out' }).last().click();
