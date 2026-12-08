@@ -1,3 +1,6 @@
+default:
+  interruptible: true
+
 include:
   - local: '/.gitlab/kanban-sync.yml'
 
@@ -21,6 +24,7 @@ stages:
   - deploy-prod
 
 variables:
+  GIT_DEPTH: "1"
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "true"
   NUGET_PACKAGES: "$CI_PROJECT_DIR/.nuget/packages"
@@ -36,12 +40,49 @@ variables:
     paths:
       - .nuget/packages/
 
-.code-ci-rules:
+.dotnet-rules:
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
-    - if: '$CI_COMMIT_BRANCH =~ /^(feature|fix|chore|hotfix)\/\d+/'
+    - if: '$CI_COMMIT_BRANCH =~ /^hotfix\/\d+/'
     - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+(-rc\.\d+)?$/'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - "**/*.cs"
+        - "**/*.csproj"
+        - "*.sln"
+        - "Directory.*.props"
+        - "tests/**"
+    - if: '$CI_COMMIT_BRANCH =~ /^(feature|fix|chore)\/\d+/'
+      changes:
+        - "**/*.cs"
+        - "**/*.csproj"
+        - "*.sln"
+        - "Directory.*.props"
+        - "tests/**"
+
+.frontend-rules:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_COMMIT_BRANCH =~ /^hotfix\/\d+/'
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+(-rc\.\d+)?$/'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - src/frontend/**
+    - if: '$CI_COMMIT_BRANCH =~ /^(feature|fix|chore)\/\d+/'
+      changes:
+        - src/frontend/**
+
+.scripts-rules:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_COMMIT_BRANCH =~ /^hotfix\/\d+/'
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+(-rc\.\d+)?$/'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - scripts/ci/**
+    - if: '$CI_COMMIT_BRANCH =~ /^(feature|fix|chore)\/\d+/'
+      changes:
+        - scripts/ci/**
 
 .docker-dind:
   image: docker:27
@@ -55,7 +96,7 @@ dotnet:build:
   image: mcr.microsoft.com/dotnet/sdk:8.0
   extends:
     - .nuget-cache
-    - .code-ci-rules
+    - .dotnet-rules
   script:
     - mkdir -p .ci-artifacts
     - dotnet restore Partnership.sln --packages "$NUGET_PACKAGES"
@@ -78,7 +119,7 @@ dotnet:test:
       artifacts: true
   extends:
     - .nuget-cache
-    - .code-ci-rules
+    - .dotnet-rules
   script:
     - dotnet test Partnership.sln --no-build --configuration Release --logger "trx;LogFileName=test-results.trx" --results-directory .ci-artifacts/test-results
   artifacts:
@@ -92,7 +133,7 @@ ci:scripts-test:
   image: python:3.12-alpine
   needs: []
   extends:
-    - .code-ci-rules
+    - .scripts-rules
   script:
     - python3 -m unittest discover -s scripts/ci -p "test_*.py" -v
 
@@ -101,7 +142,7 @@ frontend:build-test:
   image: node:22-alpine
   needs: []
   extends:
-    - .code-ci-rules
+    - .frontend-rules
   cache:
     key:
       files:
@@ -114,13 +155,27 @@ frontend:build-test:
     - npm run typecheck
     - npm test
     - npm run build
+  artifacts:
+    expire_in: 1 hour
+    paths:
+      - src/frontend/dist/partnership-frontend/browser/
 
 frontend:e2e:
   stage: test
   image: mcr.microsoft.com/playwright:v1.50.1-noble
   needs: []
-  extends:
-    - .code-ci-rules
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_COMMIT_BRANCH =~ /^hotfix\/\d+/'
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+(-rc\.\d+)?$/'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - src/frontend/**
+    - if: '$CI_COMMIT_BRANCH =~ /^(feature|fix|chore)\/\d+/'
+      changes:
+        - src/frontend/**
+      when: manual
+      allow_failure: true
   cache:
     key:
       files:
@@ -145,7 +200,7 @@ dotnet:compliance:
       artifacts: true
   extends:
     - .nuget-cache
-    - .code-ci-rules
+    - .dotnet-rules
   script:
     - python3 scripts/ci/check_compliance.py --repo-root "$CI_PROJECT_DIR" --packages-dir "$NUGET_PACKAGES" --vuln-json .ci-artifacts/vulnerable-packages.json
 
@@ -158,12 +213,20 @@ docker:build-verify:
   extends:
     - .docker-dind
   needs:
-    - dotnet:test
-    - ci:scripts-test
-    - frontend:build-test
-    - dotnet:compliance
+    - job: dotnet:test
+      optional: true
+    - job: ci:scripts-test
+      optional: true
+    - job: frontend:build-test
+      optional: true
+    - job: dotnet:compliance
+      optional: true
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - src/**
+        - "*.sln"
+        - "Directory.*.props"
   script:
     - docker build -f src/Partnership.Api/Dockerfile -t "partnership-api:mr-$CI_COMMIT_SHORT_SHA" .
     - docker build -f src/frontend/Dockerfile -t "partnership-web:mr-$CI_COMMIT_SHORT_SHA" src/frontend
@@ -273,16 +336,13 @@ deploy:prod:
 
 pages:
   stage: deploy-prod
-  image: node:20-alpine
+  image: alpine:3.21
   needs:
-    - frontend:build-test
+    - job: frontend:build-test
+      artifacts: true
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
   script:
-    - cd src/frontend
-    - npm ci --prefer-offline --no-audit
-    - npx ng build --configuration production --base-href /
-    - cd "$CI_PROJECT_DIR"
     - mkdir -p public
     - cp -r src/frontend/dist/partnership-frontend/browser/* public/
     - cp public/index.html public/404.html

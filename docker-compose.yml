@@ -34,6 +34,9 @@ services:
       Database__ApplyMigrationsOnStartup: ${DATABASE_APPLY_MIGRATIONS:-true}
       Jwt__SigningKey: ${JWT_SIGNING_KEY:-dev-only-partnership-jwt-signing-key-min-32-chars!}
       Auth__SeedDemoUsers: ${AUTH_SEED_DEMO_USERS:-false}
+      Auth__DemoAdminPassword: ${AUTH_DEMO_ADMIN_PASSWORD:-}
+      Auth__DemoPartnerPassword: ${AUTH_DEMO_PARTNER_PASSWORD:-}
+      Auth__DemoOperatorPassword: ${AUTH_DEMO_OPERATOR_PASSWORD:-}
       Cors__AllowedOrigins__0: ${CORS_ALLOWED_ORIGIN:-http://localhost:4200}
       Cors__AllowedOrigins__1: http://localhost:${WEB_PORT:-4201}
       Messaging__Transport: ${MESSAGING_TRANSPORT:-Postgres}
