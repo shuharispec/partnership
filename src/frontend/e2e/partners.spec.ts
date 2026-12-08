@@ -41,6 +41,14 @@ test.describe('Partnership Auth & Partner CRUD E2E', () => {
       });
     });
 
+    await page.route('**/api/v1/cap-table', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ totalAuthorized: 100000, inTreasury: 100000, distributed: 0, entries: [] })
+      });
+    });
+
     await page.route(/\/api\/v1\/partners(\/|\?|$)/, async (route) => {
       const req = route.request();
       const authHeader = req.headers()['authorization'];
