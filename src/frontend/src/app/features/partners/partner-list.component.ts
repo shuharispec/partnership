@@ -149,23 +149,25 @@ type QuickFilter = 'all' | 'partners' | 'admins' | 'pending';
           [page]="1"
           [pageSize]="filteredPeople().length || 10"
           [totalCount]="filteredPeople().length"
+          [fixedLayout]="true"
+          minTableWidth="1120px"
           emptyTitle="No people found"
           emptyDescription="Adjust your filters or wait for users to register via /register."
           exportFileName="people-and-partners.csv"
           (retryClicked)="loadPeople()"
         >
-          <ui-column key="name" header="Person">
+          <ui-column key="name" header="Person" width="23%">
             <ng-template uiCell let-person>
-              <p class="font-semibold text-ink">{{ person.name }}</p>
-              <p class="text-xs text-ink-muted">{{ person.email }}</p>
+              <p class="font-semibold text-ink truncate" [title]="person.name">{{ person.name }}</p>
+              <p class="text-xs text-ink-muted truncate" [title]="person.email">{{ person.email }}</p>
             </ng-template>
           </ui-column>
-          <ui-column key="taxId" header="Tax ID" [numeric]="true" align="start">
+          <ui-column key="taxId" header="Tax ID" [numeric]="true" align="start" width="18%">
             <ng-template uiCell let-person>
-              <span class="font-mono text-xs tabular-nums text-ink-secondary">{{ person.taxId }}</span>
+              <span class="block truncate font-mono text-xs tabular-nums text-ink-secondary" [title]="person.taxId">{{ person.taxId }}</span>
             </ng-template>
           </ui-column>
-          <ui-column key="roles" header="Roles">
+          <ui-column key="roles" header="Roles" width="12%">
             <ng-template uiCell let-person>
               <div class="flex flex-wrap gap-1">
                 @for (role of person.roles; track role) {
@@ -174,7 +176,7 @@ type QuickFilter = 'all' | 'partners' | 'admins' | 'pending';
               </div>
             </ng-template>
           </ui-column>
-          <ui-column key="partnerTier" header="Tier">
+          <ui-column key="partnerTier" header="Tier" width="9%">
             <ng-template uiCell let-person>
               @if (person.partnerTier) {
                 <ui-badge [tone]="tierBadgeTone(person.partnerTier)">{{ person.partnerTier }}</ui-badge>
@@ -183,7 +185,7 @@ type QuickFilter = 'all' | 'partners' | 'admins' | 'pending';
               }
             </ng-template>
           </ui-column>
-          <ui-column key="partnerStatus" header="Status">
+          <ui-column key="partnerStatus" header="Status" width="14%">
             <ng-template uiCell let-person>
               @if (person.partnerStatus) {
                 <ui-badge [tone]="statusBadgeTone(person.partnerStatus)">{{ person.partnerStatus }}</ui-badge>
@@ -194,7 +196,7 @@ type QuickFilter = 'all' | 'partners' | 'admins' | 'pending';
               }
             </ng-template>
           </ui-column>
-          <ui-column key="actions" header="Actions" align="end">
+          <ui-column key="actions" header="Actions" align="end" width="24%">
             <ng-template uiCell let-person>
               <div class="hidden sm:inline-flex items-center justify-end whitespace-nowrap gap-2">
                 @if (!person.partnerId) {
