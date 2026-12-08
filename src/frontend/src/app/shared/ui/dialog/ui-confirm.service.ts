@@ -73,7 +73,7 @@ export class UiConfirmService {
     const ref = this.dialog.open<boolean, UiConfirmOptions>(UiConfirmDialogComponent, {
       data: options,
       hasBackdrop: true,
-      backdropClass: ['fixed', 'inset-0', 'bg-chrome/50', 'backdrop-blur-[1px]'],
+      backdropClass: ['fixed', 'inset-0', 'bg-ink/40', 'backdrop-blur-[1px]'],
       panelClass: ['w-full', 'max-w-sm', 'mx-4']
     });
     const result = await firstValueFrom(ref.closed);
