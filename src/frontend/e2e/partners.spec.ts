@@ -162,8 +162,19 @@ test.describe('Partnership Auth & People/Partner Unified Directory E2E', () => {
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.getByRole('heading', { name: 'Sign in to Partnership' })).toBeVisible();
 
-    // 2. Quick-fill Admin demo credentials and sign in
-    await page.getByRole('button', { name: 'Use Admin' }).click();
+    // 2. Verify high-contrast tooltip on demo quick-fill button, then sign in as Admin
+    const useAdminButton = page.getByRole('button', { name: 'Use Admin' });
+    await useAdminButton.hover();
+    const tooltip = page.getByRole('tooltip');
+    await expect(tooltip).toBeVisible();
+    await expect(tooltip).toContainText('admin@partnership.local / Admin123!ChangeMe');
+    const hasDistinctContrast = await tooltip.evaluate((el) => {
+      const style = window.getComputedStyle(el);
+      return style.color !== style.backgroundColor;
+    });
+    expect(hasDistinctContrast).toBe(true);
+
+    await useAdminButton.click();
     await page.getByRole('button', { name: 'Sign in' }).click();
 
     await expect(page).toHaveURL(/\/dashboard$/);

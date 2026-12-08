@@ -31,7 +31,7 @@ const HOVER_DELAY_MS = 300;
   template: `
     <div
       role="tooltip"
-      class="pointer-events-none max-w-xs break-words rounded-md bg-chrome px-2.5 py-1.5 text-xs font-medium text-surface shadow-lg border border-chrome-border"
+      class="pointer-events-none max-w-xs break-words rounded-md bg-brand px-2.5 py-1.5 text-xs font-medium text-surface shadow-lg border border-brand-hover"
     >
       {{ text }}
     </div>
