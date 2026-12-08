@@ -23,9 +23,9 @@ public static class PartnerEndpoints
             .WithTags("Partners");
 
         group.MapPost("/", CreatePartnerAsync)
-            .RequireAuthorization(AuthPolicies.PartnerReadWrite)
+            .RequireAuthorization(AuthPolicies.AdminOnly)
             .WithName("CreatePartner")
-            .WithSummary("Register a new partner")
+            .WithSummary("Promote a registered person to Partner (Admin only)")
             .Produces<PartnerResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
@@ -34,7 +34,7 @@ public static class PartnerEndpoints
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
         group.MapGet("/", GetPartnersAsync)
-            .RequireAuthorization(AuthPolicies.PartnerReadWrite)
+            .RequireAuthorization(AuthPolicies.AdminOnly)
             .WithName("GetPartners")
             .WithSummary("List partners with optional filtering and pagination")
             .Produces<PagedResponse<PartnerResponse>>(StatusCodes.Status200OK)
@@ -43,7 +43,7 @@ public static class PartnerEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
         group.MapGet("/{id:guid}", GetPartnerByIdAsync)
-            .RequireAuthorization(AuthPolicies.PartnerReadWrite)
+            .RequireAuthorization(AuthPolicies.AdminOnly)
             .WithName("GetPartnerById")
             .WithSummary("Get an active partner by ID")
             .Produces<PartnerResponse>(StatusCodes.Status200OK)
@@ -52,7 +52,7 @@ public static class PartnerEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPut("/{id:guid}", UpdatePartnerAsync)
-            .RequireAuthorization(AuthPolicies.PartnerReadWrite)
+            .RequireAuthorization(AuthPolicies.AdminOnly)
             .WithName("UpdatePartner")
             .WithSummary("Update an existing partner")
             .Produces<PartnerResponse>(StatusCodes.Status200OK)
@@ -64,7 +64,7 @@ public static class PartnerEndpoints
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
         group.MapDelete("/{id:guid}", DeletePartnerAsync)
-            .RequireAuthorization(AuthPolicies.PartnerAdmin)
+            .RequireAuthorization(AuthPolicies.AdminOnly)
             .WithName("DeletePartner")
             .WithSummary("Soft-delete an active partner (Admin only)")
             .Produces(StatusCodes.Status204NoContent)
@@ -82,9 +82,7 @@ public static class PartnerEndpoints
         CancellationToken cancellationToken)
     {
         var command = new CreatePartnerCommand(
-            request.Name,
-            request.TaxId,
-            request.Email,
+            request.PersonId,
             request.Tier,
             request.Status);
 

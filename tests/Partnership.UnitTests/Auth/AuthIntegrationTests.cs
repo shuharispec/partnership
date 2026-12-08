@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,10 +8,9 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 using Partnership.Application.Auth;
-using Partnership.Application.Common.Models;
-using Partnership.Application.Partners;
+using Partnership.Application.Campaigns;
+using Partnership.Application.Campaigns.Ports;
 using Partnership.Application.Partners.Ports;
-using Partnership.Domain.Partners;
 using Partnership.Infrastructure.Auth;
 using Partnership.UnitTests.Builders;
 using Shouldly;
@@ -34,28 +34,60 @@ public sealed class AuthIntegrationTests
     }
 
     [Fact]
-    public async Task GetPartners_WithValidOperatorJwt_ShouldReturn200Ok()
+    public async Task GetPartners_WithPartnerJwt_ShouldReturn403Forbidden()
     {
-        var readRepo = Substitute.For<IPartnerReadRepository>();
-        readRepo
-            .GetPagedAsync(Arg.Any<Partnership.Application.Partners.Queries.GetPartners.GetPartnersFilter>(), Arg.Any<CancellationToken>())
-            .Returns(PagedResult<PartnerDto>.Create([], page: 1, pageSize: 20, totalCount: 0));
-
-        using var factory = CreateFactory(readRepository: readRepo);
+        using var factory = CreateFactory();
         using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", IssueToken(AppRoles.Operator));
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer",
+            IssueToken(Guid.NewGuid(), AppRoles.Partner));
 
         var response = await client.GetAsync("/api/v1/partners");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task GetCampaigns_WithPartnerJwt_ShouldReturn200Ok()
+    {
+        var campaignReadRepo = Substitute.For<ICampaignReadRepository>();
+        campaignReadRepo
+            .GetSummaryAsync(Arg.Any<string?>(), Arg.Any<Partnership.Domain.Campaigns.CampaignStatus?>(), Arg.Any<CancellationToken>())
+            .Returns(new CampaignsSummaryDto([], 100_000));
+
+        using var factory = CreateFactory(campaignReadRepository: campaignReadRepo);
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer",
+            IssueToken(Guid.NewGuid(), AppRoles.Partner));
+
+        var response = await client.GetAsync("/api/v1/campaigns");
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     [Fact]
-    public async Task DeletePartner_WithOperatorJwt_ShouldReturn403Forbidden()
+    public async Task GetCampaigns_WithUnpromotedUserJwt_ShouldReturn403Forbidden()
     {
         using var factory = CreateFactory();
         using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", IssueToken(AppRoles.Operator));
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer",
+            IssueToken(null, AppRoles.User));
+
+        var response = await client.GetAsync("/api/v1/campaigns");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task DeletePartner_WithPartnerJwt_ShouldReturn403Forbidden()
+    {
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer",
+            IssueToken(Guid.NewGuid(), AppRoles.Partner));
 
         var response = await client.DeleteAsync($"/api/v1/partners/{Guid.NewGuid()}");
 
@@ -71,14 +103,32 @@ public sealed class AuthIntegrationTests
 
         using var factory = CreateFactory(writeRepository: writeRepo);
         using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", IssueToken(AppRoles.Admin));
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer",
+            IssueToken(null, AppRoles.Admin));
 
         var response = await client.DeleteAsync($"/api/v1/partners/{partner.Id}");
 
         response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
     }
 
-    private static string IssueToken(params string[] roles)
+    [Fact]
+    public async Task SubmitAdhesion_WithAdminJwtWithoutPartnerId_ShouldReturn403Forbidden()
+    {
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer",
+            IssueToken(null, AppRoles.Admin));
+
+        var response = await client.PostAsJsonAsync(
+            $"/api/v1/campaigns/{Guid.NewGuid()}/adhesions",
+            new { requestedQuotas = 100 });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    private static string IssueToken(Guid? partnerId, params string[] roles)
     {
         var generator = new JwtTokenGenerator(
             Options.Create(new JwtOptions
@@ -90,36 +140,36 @@ public sealed class AuthIntegrationTests
             }),
             TimeProvider.System);
 
-        return generator.GenerateToken(Guid.NewGuid(), "tester@partnership.local", roles).AccessToken;
+        return generator.GenerateToken(
+            Guid.NewGuid(),
+            "tester@partnership.local",
+            roles,
+            Guid.NewGuid(),
+            partnerId).AccessToken;
     }
 
     private static WebApplicationFactory<Program> CreateFactory(
         IPartnerReadRepository? readRepository = null,
-        IPartnerRepository? writeRepository = null)
+        IPartnerRepository? writeRepository = null,
+        ICampaignReadRepository? campaignReadRepository = null)
     {
         return new WebApplicationFactory<Program>()
             .WithWebHostBuilder(builder =>
             {
-                builder.UseEnvironment("Testing");
-                builder.UseSetting(
-                    "ConnectionStrings:Default",
-                    "Host=localhost;Port=5432;Database=partnership_test;Username=postgres;Password=postgres");
+                builder.UseEnvironment("Production");
+                builder.UseSetting("ConnectionStrings:Default", "Host=localhost;Database=partnership_test;Username=postgres;Password=postgres");
+                builder.UseSetting("Jwt:Issuer", "Partnership.Api");
+                builder.UseSetting("Jwt:Audience", "Partnership.Client");
                 builder.UseSetting("Jwt:SigningKey", TestSigningKey);
                 builder.UseSetting("Database:ApplyMigrationsOnStartup", "false");
-
                 builder.ConfigureServices(services =>
                 {
-                    if (readRepository is not null)
-                    {
-                        services.RemoveAll<IPartnerReadRepository>();
-                        services.AddScoped(_ => readRepository);
-                    }
-
-                    if (writeRepository is not null)
-                    {
-                        services.RemoveAll<IPartnerRepository>();
-                        services.AddScoped(_ => writeRepository);
-                    }
+                    services.RemoveAll<IPartnerReadRepository>();
+                    services.RemoveAll<IPartnerRepository>();
+                    services.RemoveAll<ICampaignReadRepository>();
+                    services.AddScoped(_ => readRepository ?? Substitute.For<IPartnerReadRepository>());
+                    services.AddScoped(_ => writeRepository ?? Substitute.For<IPartnerRepository>());
+                    services.AddScoped(_ => campaignReadRepository ?? Substitute.For<ICampaignReadRepository>());
                 });
             });
     }

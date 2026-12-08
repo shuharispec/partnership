@@ -6,6 +6,7 @@ import {
   PagedResponse,
   Partner,
   PartnerListParams,
+  PersonSummary,
   UpdatePartnerRequest
 } from '../models/partner.models';
 import { buildPartnerQueryRecord } from '../utils/partner-query.util';
@@ -14,6 +15,7 @@ import { buildPartnerQueryRecord } from '../utils/partner-query.util';
 export class PartnerApiService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = '/api/v1/partners';
+  private readonly peopleUrl = '/api/v1/people';
 
   list(params: PartnerListParams = {}): Observable<PagedResponse<Partner>> {
     const httpParams = new HttpParams({ fromObject: buildPartnerQueryRecord(params) });
@@ -34,5 +36,17 @@ export class PartnerApiService {
 
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  }
+
+  getPeople(promoted?: boolean): Observable<PersonSummary[]> {
+    let params = new HttpParams();
+    if (promoted !== undefined) {
+      params = params.set('promoted', String(promoted));
+    }
+    return this.http.get<PersonSummary[]>(this.peopleUrl, { params });
+  }
+
+  promoteToAdmin(personId: string): Observable<PersonSummary> {
+    return this.http.post<PersonSummary>(`${this.peopleUrl}/${personId}/promote-admin`, {});
   }
 }

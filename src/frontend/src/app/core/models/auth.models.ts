@@ -6,6 +6,7 @@ export interface LoginRequest {
 export interface RegisterRequest {
   email: string;
   password: string;
+  taxId: string;
   fullName?: string;
 }
 
@@ -15,6 +16,8 @@ export interface AuthResponse {
   userId: string;
   email: string;
   roles: string[];
+  personId?: string;
+  partnerId?: string | null;
 }
 
 export interface AuthSession {
@@ -23,4 +26,6 @@ export interface AuthSession {
   userId: string;
   email: string;
   roles: string[];
+  personId?: string;
+  partnerId?: string | null;
 }

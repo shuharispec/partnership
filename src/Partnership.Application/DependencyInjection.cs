@@ -14,6 +14,9 @@ using Partnership.Application.Partners.Commands.DeletePartner;
 using Partnership.Application.Partners.Commands.UpdatePartner;
 using Partnership.Application.Partners.Queries.GetPartnerById;
 using Partnership.Application.Partners.Queries.GetPartners;
+using Partnership.Application.People;
+using Partnership.Application.People.Commands.PromoteToAdmin;
+using Partnership.Application.People.Queries.GetPeople;
 
 namespace Partnership.Application;
 
@@ -37,6 +40,9 @@ public static class DependencyInjection
         services.AddScoped<ICommandHandler<PublishCampaignCommand, CampaignDto?>, PublishCampaignCommandHandler>();
         services.AddScoped<ICommandHandler<CloseCampaignCommand, CampaignDto?>, CloseCampaignCommandHandler>();
         services.AddScoped<ICommandHandler<SubmitAdhesionCommand, AdhesionRequestDto?>, SubmitAdhesionCommandHandler>();
+
+        services.AddScoped<IQueryHandler<GetPeopleQuery, IReadOnlyList<PersonSummaryDto>>, GetPeopleQueryHandler>();
+        services.AddScoped<ICommandHandler<PromoteToAdminCommand, PersonSummaryDto?>, PromoteToAdminCommandHandler>();
 
         return services;
     }

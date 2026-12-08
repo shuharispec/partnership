@@ -13,14 +13,22 @@ namespace Partnership.Infrastructure.Persistence.Repositories;
 public sealed class DapperPartnerReadRepository(IDbConnection dbConnection) : IPartnerReadRepository
 {
     private const string SelectColumns = """
-        id AS Id,
-        name AS Name,
-        tax_id AS TaxId,
-        email AS Email,
-        tier AS Tier,
-        status AS Status,
-        created_at AS CreatedAt,
-        updated_at AS UpdatedAt
+        p.id AS Id,
+        pe.name AS Name,
+        pe.tax_id AS TaxId,
+        pe.email AS Email,
+        p.tier AS Tier,
+        p.status AS Status,
+        p.created_at AS CreatedAt,
+        p.updated_at AS UpdatedAt,
+        p.user_id AS UserId,
+        pe.id AS PersonId
+        """;
+
+    private const string FromJoins = """
+        FROM partners p
+        INNER JOIN partnership_users u ON u."Id" = p.user_id
+        INNER JOIN people pe ON pe.id = u.person_id
         """;
 
     public async Task<PartnerDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
@@ -29,9 +37,10 @@ public sealed class DapperPartnerReadRepository(IDbConnection dbConnection) : IP
 
         const string sql = $"""
             SELECT {SelectColumns}
-            FROM partners
-            WHERE id = @Id
-              AND deleted_at IS NULL;
+            {FromJoins}
+            WHERE p.id = @Id
+              AND p.deleted_at IS NULL
+              AND pe.deleted_at IS NULL;
             """;
 
         var command = new CommandDefinition(
@@ -49,30 +58,34 @@ public sealed class DapperPartnerReadRepository(IDbConnection dbConnection) : IP
     {
         await EnsureOpenAsync(cancellationToken);
 
-        var whereBuilder = new StringBuilder("WHERE deleted_at IS NULL");
+        var whereBuilder = new StringBuilder("WHERE p.deleted_at IS NULL AND pe.deleted_at IS NULL");
         var parameters = new DynamicParameters();
 
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
             whereBuilder.Append(
-                " AND (name ILIKE @SearchPattern OR email ILIKE @SearchPattern OR tax_id ILIKE @SearchPattern)");
+                " AND (pe.name ILIKE @SearchPattern OR pe.email ILIKE @SearchPattern OR pe.tax_id ILIKE @SearchPattern)");
             parameters.Add("SearchPattern", $"%{filter.Search.Trim()}%");
         }
 
         if (filter.Tier.HasValue)
         {
-            whereBuilder.Append(" AND tier = @Tier");
+            whereBuilder.Append(" AND p.tier = @Tier");
             parameters.Add("Tier", filter.Tier.Value.ToString());
         }
 
         if (filter.Status.HasValue)
         {
-            whereBuilder.Append(" AND status = @Status");
+            whereBuilder.Append(" AND p.status = @Status");
             parameters.Add("Status", filter.Status.Value.ToString());
         }
 
         var whereClause = whereBuilder.ToString();
-        var countSql = $"SELECT COUNT(*) FROM partners {whereClause};";
+        var countSql = $"""
+            SELECT COUNT(*)
+            {FromJoins}
+            {whereClause};
+            """;
         var countCommand = new CommandDefinition(
             countSql,
             parameters,
@@ -89,9 +102,9 @@ public sealed class DapperPartnerReadRepository(IDbConnection dbConnection) : IP
 
         var itemsSql = $"""
             SELECT {SelectColumns}
-            FROM partners
+            {FromJoins}
             {whereClause}
-            ORDER BY created_at DESC, id DESC
+            ORDER BY p.created_at DESC, p.id DESC
             LIMIT @Limit OFFSET @Offset;
             """;
 
@@ -132,6 +145,8 @@ public sealed class DapperPartnerReadRepository(IDbConnection dbConnection) : IP
         public string Status { get; init; } = string.Empty;
         public DateTimeOffset CreatedAt { get; init; }
         public DateTimeOffset UpdatedAt { get; init; }
+        public Guid UserId { get; init; }
+        public Guid PersonId { get; init; }
 
         public PartnerDto ToDto() => new(
             Id,
@@ -141,6 +156,8 @@ public sealed class DapperPartnerReadRepository(IDbConnection dbConnection) : IP
             Enum.Parse<PartnerTier>(Tier, ignoreCase: false),
             Enum.Parse<PartnerStatus>(Status, ignoreCase: false),
             CreatedAt,
-            UpdatedAt);
+            UpdatedAt,
+            UserId,
+            PersonId);
     }
 }

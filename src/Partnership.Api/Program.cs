@@ -50,8 +50,9 @@ builder.Services
     });
 
 builder.Services.AddAuthorizationBuilder()
-    .AddPolicy(AuthPolicies.PartnerReadWrite, policy => policy.RequireRole(AppRoles.Admin, AppRoles.Operator))
-    .AddPolicy(AuthPolicies.PartnerAdmin, policy => policy.RequireRole(AppRoles.Admin));
+    .AddPolicy(AuthPolicies.Authenticated, policy => policy.RequireAuthenticatedUser())
+    .AddPolicy(AuthPolicies.PartnerOrAdmin, policy => policy.RequireRole(AppRoles.Admin, AppRoles.Partner))
+    .AddPolicy(AuthPolicies.AdminOnly, policy => policy.RequireRole(AppRoles.Admin));
 
 // CORS for Angular SPA
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
@@ -126,7 +127,7 @@ if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
     await app.Services.SeedIdentityAsync(
         seedDemoUsers: allowDemoSeeding,
         demoAdminPassword: app.Configuration["Auth:DemoAdminPassword"],
-        demoOperatorPassword: app.Configuration["Auth:DemoOperatorPassword"]);
+        demoPartnerPassword: app.Configuration["Auth:DemoPartnerPassword"] ?? app.Configuration["Auth:DemoOperatorPassword"]);
 
     if (allowDemoSeeding)
     {
@@ -162,6 +163,7 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 }).AllowAnonymous();
 
 app.MapAuthEndpoints();
+app.MapPeopleEndpoints();
 app.MapPartnerEndpoints();
 app.MapCapTableEndpoints();
 app.MapCampaignEndpoints();

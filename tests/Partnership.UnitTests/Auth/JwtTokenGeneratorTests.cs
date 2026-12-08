@@ -27,9 +27,11 @@ public sealed class JwtTokenGeneratorTests
 
         var generator = new JwtTokenGenerator(options, TimeProvider.System);
         var userId = Guid.NewGuid();
-        var roles = new[] { AppRoles.Admin, AppRoles.Operator };
+        var personId = Guid.NewGuid();
+        var partnerId = Guid.NewGuid();
+        var roles = new[] { AppRoles.Admin, AppRoles.Partner };
 
-        var token = generator.GenerateToken(userId, "admin@partnership.local", roles);
+        var token = generator.GenerateToken(userId, "admin@partnership.local", roles, personId, partnerId);
 
         token.AccessToken.ShouldNotBeNullOrWhiteSpace();
         token.ExpiresAt.ShouldBeGreaterThan(DateTimeOffset.UtcNow.AddMinutes(40));
@@ -52,8 +54,10 @@ public sealed class JwtTokenGeneratorTests
         validatedToken.ShouldBeOfType<JwtSecurityToken>().Header.Alg.ShouldBe(SecurityAlgorithms.HmacSha256);
         principal.FindFirstValue(ClaimTypes.NameIdentifier).ShouldBe(userId.ToString());
         principal.FindFirstValue(ClaimTypes.Email).ShouldBe("admin@partnership.local");
+        principal.FindFirstValue("person_id").ShouldBe(personId.ToString());
+        principal.FindFirstValue("partner_id").ShouldBe(partnerId.ToString());
         principal.IsInRole(AppRoles.Admin).ShouldBeTrue();
-        principal.IsInRole(AppRoles.Operator).ShouldBeTrue();
+        principal.IsInRole(AppRoles.Partner).ShouldBeTrue();
     }
 
     [Fact]

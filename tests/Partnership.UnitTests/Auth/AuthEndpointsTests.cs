@@ -14,8 +14,16 @@ public sealed class AuthEndpointsTests
     [Fact]
     public async Task RegisterAsync_WithValidRequest_ShouldReturn201Created()
     {
-        var request = new RegisterRequest("ops@acme.com", "StrongPass123", "Ops User");
-        var expected = new AuthResponse("jwt-token", DateTimeOffset.UtcNow.AddHours(1), Guid.NewGuid(), "ops@acme.com", [AppRoles.Operator]);
+        var request = new RegisterRequest("person@acme.com", "StrongPass123", "12.345.678/0001-99", "Alex Rivera");
+        var personId = Guid.NewGuid();
+        var expected = new AuthResponse(
+            "jwt-token",
+            DateTimeOffset.UtcNow.AddHours(1),
+            Guid.NewGuid(),
+            "person@acme.com",
+            [AppRoles.User],
+            personId,
+            PartnerId: null);
         var authService = Substitute.For<IAuthService>();
         authService.RegisterAsync(request, Arg.Any<CancellationToken>()).Returns(AuthOperationResult.Success(expected));
 
@@ -28,7 +36,7 @@ public sealed class AuthEndpointsTests
     [Fact]
     public async Task RegisterAsync_WithWeakPassword_ShouldReturn400ValidationProblem()
     {
-        var request = new RegisterRequest("ops@acme.com", "weak", null);
+        var request = new RegisterRequest("person@acme.com", "weak", "12345678901", null);
         var authService = Substitute.For<IAuthService>();
 
         var result = await AuthEndpoints.RegisterAsync(request, new RegisterRequestValidator(), authService, CancellationToken.None);
@@ -41,7 +49,7 @@ public sealed class AuthEndpointsTests
     [Fact]
     public async Task RegisterAsync_WhenDuplicateEmail_ShouldReturn409Problem()
     {
-        var request = new RegisterRequest("dup@acme.com", "StrongPass123", null);
+        var request = new RegisterRequest("dup@acme.com", "StrongPass123", "12345678901", null);
         var authService = Substitute.For<IAuthService>();
         authService.RegisterAsync(request, Arg.Any<CancellationToken>()).Returns(AuthOperationResult.Conflict());
 
@@ -54,7 +62,7 @@ public sealed class AuthEndpointsTests
     [Fact]
     public async Task LoginAsync_WhenInvalidCredentials_ShouldReturn401Problem()
     {
-        var request = new LoginRequest("ops@acme.com", "WrongPass123");
+        var request = new LoginRequest("person@acme.com", "WrongPass123");
         var authService = Substitute.For<IAuthService>();
         authService.LoginAsync(request, Arg.Any<CancellationToken>()).Returns((AuthResponse?)null);
 
@@ -68,11 +76,15 @@ public sealed class AuthEndpointsTests
     public void GetCurrentUser_WithAuthenticatedPrincipal_ShouldReturn200Ok()
     {
         var userId = Guid.NewGuid();
+        var personId = Guid.NewGuid();
+        var partnerId = Guid.NewGuid();
         var identity = new ClaimsIdentity(
         [
             new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
-            new Claim(ClaimTypes.Email, "admin@partnership.local"),
-            new Claim(ClaimTypes.Role, AppRoles.Admin)
+            new Claim(ClaimTypes.Email, "partner@partnership.local"),
+            new Claim(ClaimTypes.Role, AppRoles.Partner),
+            new Claim("person_id", personId.ToString()),
+            new Claim("partner_id", partnerId.ToString())
         ], "Bearer");
 
         var result = AuthEndpoints.GetCurrentUser(new ClaimsPrincipal(identity));
@@ -80,7 +92,9 @@ public sealed class AuthEndpointsTests
         var ok = result.Result.ShouldBeOfType<Ok<CurrentUserResponse>>();
         ok.Value.ShouldNotBeNull();
         ok.Value.Id.ShouldBe(userId);
-        ok.Value.Email.ShouldBe("admin@partnership.local");
-        ok.Value.Roles.ShouldContain(AppRoles.Admin);
+        ok.Value.Email.ShouldBe("partner@partnership.local");
+        ok.Value.Roles.ShouldContain(AppRoles.Partner);
+        ok.Value.PersonId.ShouldBe(personId);
+        ok.Value.PartnerId.ShouldBe(partnerId);
     }
 }

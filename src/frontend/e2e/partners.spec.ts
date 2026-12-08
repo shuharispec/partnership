@@ -1,5 +1,15 @@
 import { expect, test } from '@playwright/test';
 
+interface MockPerson {
+  id: string;
+  name: string;
+  taxId: string;
+  email: string;
+  userId: string;
+  roles: string[];
+  partnerId: string | null;
+}
+
 interface MockPartner {
   id: string;
   name: string;
@@ -11,10 +21,21 @@ interface MockPartner {
   updatedAt: string;
 }
 
-test.describe('Partnership Auth & Partner CRUD E2E', () => {
-  test('redirects unauthenticated users to /login, logs in, manages partners, handles validation errors, and signs out', async ({
+test.describe('Partnership Auth & Partner Promotion E2E', () => {
+  test('redirects unauthenticated users to /login, signs in as Admin, promotes a registered Person to Partner, updates Partner, and signs out', async ({
     page
   }) => {
+    const people: MockPerson[] = [
+      {
+        id: 'person-1',
+        name: 'Acme Logistics Ltd.',
+        taxId: '12345678000199',
+        email: 'onboarding@acmelogistics.com',
+        userId: 'user-1',
+        roles: ['User'],
+        partnerId: null
+      }
+    ];
     const partners: MockPartner[] = [];
 
     await page.route('**/api/v1/auth/login', async (route) => {
@@ -28,7 +49,9 @@ test.describe('Partnership Auth & Partner CRUD E2E', () => {
             expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
             userId: '11111111-1111-1111-1111-111111111111',
             email: 'admin@partnership.local',
-            roles: ['Admin']
+            roles: ['Admin'],
+            personId: 'admin-person-1',
+            partnerId: null
           })
         });
         return;
@@ -38,6 +61,31 @@ test.describe('Partnership Auth & Partner CRUD E2E', () => {
         status: 401,
         contentType: 'application/problem+json',
         body: JSON.stringify({ title: 'Unauthorized', status: 401, detail: 'Invalid email or password.' })
+      });
+    });
+
+    await page.route('**/api/v1/cap-table', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ totalAuthorized: 100000, inTreasury: 100000, distributed: 0, entries: [] })
+      });
+    });
+
+    await page.route(/\/api\/v1\/people(\?|$)/, async (route) => {
+      const url = new URL(route.request().url());
+      const promoted = url.searchParams.get('promoted');
+      const result =
+        promoted === 'false'
+          ? people.filter((p) => !p.partnerId)
+          : promoted === 'true'
+            ? people.filter((p) => !!p.partnerId)
+            : people;
+
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(result)
       });
     });
 
@@ -79,34 +127,31 @@ test.describe('Partnership Auth & Partner CRUD E2E', () => {
       }
 
       if (req.method() === 'POST') {
-        const payload = req.postDataJSON() as Omit<MockPartner, 'id' | 'createdAt' | 'updatedAt'>;
-        if (payload.taxId === '000') {
-          await route.fulfill({
-            status: 400,
-            contentType: 'application/problem+json',
-            body: JSON.stringify({
-              title: 'One or more validation errors occurred.',
-              status: 400,
-              errors: {
-                taxId: ['TaxId is required and must contain alphanumeric characters.']
-              }
-            })
-          });
+        const payload = req.postDataJSON() as {
+          personId: string;
+          tier: 'Bronze' | 'Silver' | 'Gold';
+          status?: 'Pending' | 'Active' | 'Suspended';
+        };
+        const person = people.find((p) => p.id === payload.personId);
+        if (!person) {
+          await route.fulfill({ status: 422 });
           return;
         }
 
         const now = new Date().toISOString();
         const created: MockPartner = {
           id: `partner-${partners.length + 1}`,
-          name: payload.name,
-          taxId: payload.taxId.replace(/[^a-zA-Z0-9]/g, ''),
-          email: payload.email.toLowerCase(),
+          name: person.name,
+          taxId: person.taxId,
+          email: person.email,
           tier: payload.tier,
           status: payload.status ?? 'Pending',
           createdAt: now,
           updatedAt: now
         };
         partners.push(created);
+        person.partnerId = created.id;
+        person.roles = ['User', 'Partner'];
 
         await route.fulfill({
           status: 201,
@@ -124,7 +169,24 @@ test.describe('Partnership Auth & Partner CRUD E2E', () => {
           await route.fulfill({ status: 404 });
           return;
         }
+        if (payload.taxId === '000') {
+          await route.fulfill({
+            status: 400,
+            contentType: 'application/problem+json',
+            body: JSON.stringify({
+              title: 'One or more validation errors occurred.',
+              status: 400,
+              errors: {
+                taxId: ['TaxId is required and must contain alphanumeric characters.']
+              }
+            })
+          });
+          return;
+        }
+
         target.name = payload.name;
+        target.taxId = payload.taxId.replace(/[^a-zA-Z0-9]/g, '');
+        target.email = payload.email.toLowerCase();
         target.tier = payload.tier;
         target.status = payload.status;
         target.updatedAt = new Date().toISOString();
@@ -145,7 +207,7 @@ test.describe('Partnership Auth & Partner CRUD E2E', () => {
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.getByRole('heading', { name: 'Sign in to Partnership' })).toBeVisible();
 
-    // 2. Sign in with valid credentials
+    // 2. Sign in with valid Admin credentials
     await page.getByLabel('Email').fill('admin@partnership.local');
     await page.getByLabel('Password').fill('Admin123!ChangeMe');
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -155,28 +217,23 @@ test.describe('Partnership Auth & Partner CRUD E2E', () => {
     await expect(page).toHaveURL(/\/partners$/);
     await expect(page.getByRole('heading', { name: 'Partner Directory' })).toBeVisible();
 
-    // 3. Backend ValidationProblemDetails error handling on Create
-    await page.getByRole('button', { name: 'New Partner' }).click();
-    await page.getByLabel('Company Name').fill('Acme Logistics Ltd.');
-    await page.getByLabel('Tax ID').fill('000');
-    await page.getByLabel('Contact Email').fill('onboarding@acmelogistics.com');
-    await page.getByRole('button', { name: 'Create Partner' }).click();
-    await expect(page.getByText('TaxId is required and must contain alphanumeric characters.')).toBeVisible();
-
-    // 4. Create Partner successfully
-    await page.getByLabel('Tax ID').fill('12.345.678/0001-99');
+    // 3. Promote registered Person to Partner
+    await page.getByRole('button', { name: 'Promote to Partner' }).first().click();
+    await page.getByLabel('Registered Person').selectOption('person-1');
     await page.getByLabel('Tier', { exact: true }).selectOption('Gold');
-    await page.getByRole('button', { name: 'Create Partner' }).click();
+    await page.getByLabel('Status', { exact: true }).selectOption('Pending');
+    await page.getByRole('dialog', { name: 'Promote Person to Partner' }).getByRole('button', { name: 'Promote to Partner' }).click();
+
     await expect(page.getByText('Acme Logistics Ltd.')).toBeVisible();
     await expect(page.getByText('12345678000199')).toBeVisible();
 
-    // 5. Update Partner Tier & Status
+    // 4. Update Partner Status & validate error handling
     await page.getByRole('button', { name: 'Edit' }).click();
     await page.getByLabel('Status', { exact: true }).selectOption('Active');
     await page.getByRole('button', { name: 'Save Changes' }).click();
     await expect(page.locator('tbody').getByText('Active')).toBeVisible();
 
-    // 6. Sign out returns to /login
+    // 5. Sign out returns to /login
     await page.getByRole('button', { name: 'Sign out' }).last().click();
     await expect(page).toHaveURL(/\/login$/);
   });

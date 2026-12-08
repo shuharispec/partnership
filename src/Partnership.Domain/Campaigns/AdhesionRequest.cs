@@ -11,12 +11,11 @@ public enum AdhesionStatus
 
 public sealed class AdhesionRequest : Entity
 {
-    public const int MaxUserIdLength = 256;
     public const int MaxPartnerNameLength = 200;
     public const int MaxRejectionReasonLength = 500;
 
     public Guid CampaignId { get; private set; }
-    public string UserId { get; private set; } = string.Empty;
+    public Guid PartnerId { get; private set; }
     public string PartnerName { get; private set; } = string.Empty;
     public long RequestedQuotas { get; private set; }
     public decimal UnitPrice { get; private set; }
@@ -33,7 +32,7 @@ public sealed class AdhesionRequest : Entity
     private AdhesionRequest(
         Guid id,
         Guid campaignId,
-        string userId,
+        Guid partnerId,
         string partnerName,
         long requestedQuotas,
         decimal unitPrice,
@@ -41,7 +40,7 @@ public sealed class AdhesionRequest : Entity
     {
         Id = id;
         CampaignId = campaignId;
-        UserId = userId;
+        PartnerId = partnerId;
         PartnerName = partnerName;
         RequestedQuotas = requestedQuotas;
         UnitPrice = unitPrice;
@@ -53,7 +52,7 @@ public sealed class AdhesionRequest : Entity
 
     public static AdhesionRequest Create(
         Campaign campaign,
-        string? userId,
+        Guid partnerId,
         string? partnerName,
         long requestedQuotas,
         DateTimeOffset utcNow,
@@ -66,6 +65,11 @@ public sealed class AdhesionRequest : Entity
             throw new DomainException(
                 "adhesion.campaign_not_active",
                 "Only Active campaigns accept adhesion requests.");
+        }
+
+        if (partnerId == Guid.Empty)
+        {
+            throw new DomainException("adhesion.partner_required", "Partner identifier is required.");
         }
 
         if (requestedQuotas < 1)
@@ -82,20 +86,9 @@ public sealed class AdhesionRequest : Entity
                 $"Requested quotas ({requestedQuotas}) exceed campaign remaining quotas ({campaign.RemainingQuotas}).");
         }
 
-        var normalizedUserId = userId?.Trim();
-        if (string.IsNullOrWhiteSpace(normalizedUserId))
-        {
-            throw new DomainException("adhesion.user_required", "User identifier is required.");
-        }
-
         var normalizedPartnerName = string.IsNullOrWhiteSpace(partnerName)
-            ? normalizedUserId
+            ? partnerId.ToString()
             : partnerName.Trim();
-
-        if (normalizedUserId.Length > MaxUserIdLength)
-        {
-            normalizedUserId = normalizedUserId[..MaxUserIdLength];
-        }
 
         if (normalizedPartnerName.Length > MaxPartnerNameLength)
         {
@@ -105,7 +98,7 @@ public sealed class AdhesionRequest : Entity
         return new AdhesionRequest(
             id ?? Guid.NewGuid(),
             campaign.Id,
-            normalizedUserId,
+            partnerId,
             normalizedPartnerName,
             requestedQuotas,
             campaign.UnitPrice,

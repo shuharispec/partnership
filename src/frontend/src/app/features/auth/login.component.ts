@@ -61,7 +61,7 @@ import { UiAlertComponent, UiButtonComponent, UiCardComponent, UiInputComponent 
             </div>
 
             <p class="text-center text-xs text-ink-muted">
-              Need an operator account?
+              Need an account?
               <a routerLink="/register" class="font-semibold text-brand hover:text-brand-hover">Create account</a>
             </p>
           </div>
@@ -96,7 +96,8 @@ export class LoginComponent {
     this.auth.login({ email: email.trim(), password }).subscribe({
       next: () => {
         this.submitting.set(false);
-        void this.router.navigate(['/dashboard']);
+        const target = this.auth.canAccessWorkspace() ? '/dashboard' : '/pending-activation';
+        void this.router.navigate([target]);
       },
       error: (err) => {
         this.submitting.set(false);

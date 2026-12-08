@@ -166,6 +166,10 @@ namespace Partnership.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<Guid>("PartnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("partner_id");
+
                     b.Property<string>("PartnerName")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -201,15 +205,11 @@ namespace Partnership.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
-                    b.Property<string>("UserId")
-                        .IsRequired()
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)")
-                        .HasColumnName("user_id");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("CampaignId", "UserId", "Status");
+                    b.HasIndex("PartnerId");
+
+                    b.HasIndex("CampaignId", "PartnerId", "Status");
 
                     b.ToTable("adhesion_requests", null, t =>
                         {
@@ -362,29 +362,11 @@ namespace Partnership.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at");
 
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasMaxLength(254)
-                        .HasColumnType("character varying(254)")
-                        .HasColumnName("email");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("name");
-
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
                         .HasColumnName("status");
-
-                    b.Property<string>("TaxId")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)")
-                        .HasColumnName("tax_id");
 
                     b.Property<string>("Tier")
                         .IsRequired()
@@ -396,11 +378,15 @@ namespace Partnership.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("TaxId")
+                    b.HasIndex("UserId")
                         .IsUnique()
-                        .HasDatabaseName("ux_partners_tax_id_active")
+                        .HasDatabaseName("ux_partners_user_id_active")
                         .HasFilter("deleted_at IS NULL");
 
                     b.HasIndex("Status", "Tier")
@@ -413,6 +399,57 @@ namespace Partnership.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_partners_tier", "tier IN ('Bronze', 'Silver', 'Gold')");
                         });
+                });
+
+            modelBuilder.Entity("Partnership.Domain.People.Person", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("TaxId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("tax_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasDatabaseName("ux_people_email_active")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.HasIndex("TaxId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_people_tax_id_active")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.ToTable("people", (string)null);
                 });
 
             modelBuilder.Entity("Partnership.Infrastructure.Auth.ApplicationUser", b =>
@@ -455,6 +492,10 @@ namespace Partnership.Infrastructure.Persistence.Migrations
                     b.Property<string>("PasswordHash")
                         .HasColumnType("text");
 
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("person_id");
+
                     b.Property<string>("PhoneNumber")
                         .HasColumnType("text");
 
@@ -480,7 +521,11 @@ namespace Partnership.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("UserNameIndex");
 
-                    b.ToTable("AspNetUsers", (string)null);
+                    b.HasIndex("PersonId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_partnership_users_person_id");
+
+                    b.ToTable("partnership_users", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -541,6 +586,12 @@ namespace Partnership.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CampaignId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Partnership.Domain.Partners.Partner", null)
+                        .WithMany()
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Partnership.Domain.CapTable.CapTableEntry", b =>
@@ -548,6 +599,24 @@ namespace Partnership.Infrastructure.Persistence.Migrations
                     b.HasOne("Partnership.Domain.Partners.Partner", null)
                         .WithMany()
                         .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Partnership.Domain.Partners.Partner", b =>
+                {
+                    b.HasOne("Partnership.Infrastructure.Auth.ApplicationUser", null)
+                        .WithOne()
+                        .HasForeignKey("Partnership.Domain.Partners.Partner", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Partnership.Infrastructure.Auth.ApplicationUser", b =>
+                {
+                    b.HasOne("Partnership.Domain.People.Person", null)
+                        .WithOne()
+                        .HasForeignKey("Partnership.Infrastructure.Auth.ApplicationUser", "PersonId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

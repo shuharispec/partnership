@@ -20,8 +20,8 @@ import { UiAlertComponent, UiButtonComponent, UiCardComponent, UiInputComponent 
                 PS
               </span>
               <div>
-                <h1 class="text-xl font-bold tracking-tight text-ink">Create Operator Account</h1>
-                <p class="text-xs text-ink-muted">Register to manage B2B partners</p>
+                <h1 class="text-xl font-bold tracking-tight text-ink">Create Account</h1>
+                <p class="text-xs text-ink-muted">Register as a person to request partnership access</p>
               </div>
             </div>
 
@@ -32,10 +32,22 @@ import { UiAlertComponent, UiButtonComponent, UiCardComponent, UiInputComponent 
             <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4" novalidate>
               <ui-input
                 id="register-fullName"
-                label="Full Name (optional)"
+                label="Full Name"
                 type="text"
                 formControlName="fullName"
                 placeholder="Alex Rivera"
+                [errors]="getFieldErrors('fullName')"
+              />
+
+              <ui-input
+                id="register-taxId"
+                label="Tax ID"
+                type="text"
+                mask="taxId"
+                formControlName="taxId"
+                placeholder="123.456.789-00"
+                [monospace]="true"
+                [errors]="getFieldErrors('taxId')"
               />
 
               <ui-input
@@ -44,7 +56,7 @@ import { UiAlertComponent, UiButtonComponent, UiCardComponent, UiInputComponent 
                 type="email"
                 formControlName="email"
                 autocomplete="email"
-                placeholder="operator@company.com"
+                placeholder="alex@company.com"
                 [errors]="getFieldErrors('email')"
               />
 
@@ -83,6 +95,7 @@ export class RegisterComponent {
 
   readonly form = this.fb.nonNullable.group({
     fullName: ['', [Validators.maxLength(150)]],
+    taxId: ['', [Validators.required, Validators.maxLength(32)]],
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(8)]]
   });
@@ -96,17 +109,19 @@ export class RegisterComponent {
     this.submitting.set(true);
     this.apiError.set(null);
 
-    const { fullName, email, password } = this.form.getRawValue();
+    const { fullName, taxId, email, password } = this.form.getRawValue();
     this.auth
       .register({
         email: email.trim(),
         password,
+        taxId: taxId.trim(),
         fullName: fullName.trim() || undefined
       })
       .subscribe({
         next: () => {
           this.submitting.set(false);
-          void this.router.navigate(['/dashboard']);
+          const target = this.auth.canAccessWorkspace() ? '/dashboard' : '/pending-activation';
+          void this.router.navigate([target]);
         },
         error: (err) => {
           this.submitting.set(false);
@@ -115,19 +130,22 @@ export class RegisterComponent {
       });
   }
 
-  getFieldErrors(field: 'email' | 'password'): string[] {
+  getFieldErrors(field: 'fullName' | 'taxId' | 'email' | 'password'): string[] {
     const errors: string[] = [];
     const control = this.form.controls[field];
 
     if (control.touched && control.errors) {
       if (control.errors['required']) {
-        errors.push(`${field.charAt(0).toUpperCase() + field.slice(1)} is required.`);
+        errors.push(`${field === 'taxId' ? 'Tax ID' : field.charAt(0).toUpperCase() + field.slice(1)} is required.`);
       }
       if (control.errors['email']) {
         errors.push('Enter a valid email address.');
       }
       if (control.errors['minlength']) {
-        errors.push(`Minimum length is ${control.errors['minlength'].requiredLength} characters.`);
+        errors.push(`Password must be at least ${control.errors['minlength'].requiredLength} characters.`);
+      }
+      if (control.errors['maxlength']) {
+        errors.push(`Maximum length is ${control.errors['maxlength'].requiredLength} characters.`);
       }
     }
 

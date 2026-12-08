@@ -19,27 +19,33 @@ public sealed class UpdatePartnerCommandHandler(
             return null;
         }
 
+        var person = await repository.GetPersonByPartnerIdAsync(command.Id, cancellationToken);
+        if (person is null)
+        {
+            return null;
+        }
+
         var taxId = TaxId.Create(command.TaxId);
         var email = Email.Create(command.Email);
 
-        var conflict = await repository.FindConflictAsync(taxId, email, excludeId: command.Id, cancellationToken);
+        var conflict = await repository.FindPersonConflictAsync(taxId, email, excludePersonId: person.Id, cancellationToken);
         if (conflict is not null)
         {
             if (conflict.TaxId == taxId)
             {
-                throw new PartnerConflictException($"An active partner with taxId '{taxId.Value}' already exists.");
+                throw new PartnerConflictException($"An active person with taxId '{taxId.Value}' already exists.");
             }
 
-            throw new PartnerConflictException($"An active partner with email '{email.Value}' already exists.");
+            throw new PartnerConflictException($"An active person with email '{email.Value}' already exists.");
         }
 
         var now = timeProvider.GetUtcNow();
-        partner.UpdateDetails(command.Name, taxId, email, now);
+        person.UpdateDetails(command.Name, taxId, email, now);
         partner.ChangeTier(command.Tier, now);
         partner.ChangeStatus(command.Status, now);
 
         await repository.SaveChangesAsync(cancellationToken);
 
-        return PartnerDto.FromEntity(partner);
+        return PartnerDto.FromEntities(partner, person);
     }
 }

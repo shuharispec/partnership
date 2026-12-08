@@ -1,4 +1,5 @@
 using Partnership.Domain.Partners;
+using Partnership.Domain.People;
 
 namespace Partnership.Application.Partners;
 
@@ -10,15 +11,19 @@ public sealed record PartnerDto(
     PartnerTier Tier,
     PartnerStatus Status,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt)
+    DateTimeOffset UpdatedAt,
+    Guid UserId = default,
+    Guid PersonId = default)
 {
-    public static PartnerDto FromEntity(Partner partner) => new(
+    public static PartnerDto FromEntities(Partner partner, Person person) => new(
         partner.Id,
-        partner.Name,
-        partner.TaxId.Value,
-        partner.Email.Value,
+        person.Name,
+        person.TaxId.Value,
+        person.Email.Value,
         partner.Tier,
         partner.Status,
         partner.CreatedAt,
-        partner.UpdatedAt);
+        partner.UpdatedAt,
+        partner.UserId,
+        person.Id);
 }

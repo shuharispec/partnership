@@ -19,7 +19,12 @@ export class AuthService {
   readonly isAuthenticated = computed(() => !isSessionExpired(this._session()));
   readonly userEmail = computed(() => this._session()?.email ?? '');
   readonly roles = computed(() => this._session()?.roles ?? []);
+  readonly personId = computed(() => this._session()?.personId ?? null);
+  readonly partnerId = computed(() => this._session()?.partnerId ?? null);
   readonly isAdmin = computed(() => this.roles().includes('Admin'));
+  readonly isPartner = computed(() => this.roles().includes('Partner'));
+  readonly canAccessWorkspace = computed(() => this.isAdmin() || this.isPartner());
+  readonly isPendingPromotion = computed(() => this.isAuthenticated() && !this.canAccessWorkspace());
 
   getAccessToken(): string | null {
     const current = this._session();
@@ -58,7 +63,9 @@ export class AuthService {
       expiresAt: response.expiresAt,
       userId: response.userId,
       email: response.email,
-      roles: response.roles
+      roles: response.roles,
+      personId: response.personId,
+      partnerId: response.partnerId ?? null
     };
     this._session.set(session);
     try {

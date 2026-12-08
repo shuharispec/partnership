@@ -14,7 +14,7 @@ public static class CapTableEndpoints
             .WithTags("CapTable");
 
         group.MapGet("/", GetSummaryAsync)
-            .RequireAuthorization(AuthPolicies.PartnerReadWrite)
+            .RequireAuthorization(AuthPolicies.PartnerOrAdmin)
             .WithName("GetCapTableSummary")
             .WithSummary("Get Cap Table equity summary and shareholder distribution")
             .Produces<CapTableSummaryDto>(StatusCodes.Status200OK)

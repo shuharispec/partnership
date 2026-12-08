@@ -28,7 +28,7 @@ public sealed class PartnerEndpointsTests
             .WithTier(PartnerTier.Gold)
             .WithStatus(PartnerStatus.Pending);
         var request = builder.BuildCreateRequest();
-        var expectedDto = PartnerDto.FromEntity(builder.Build());
+        var expectedDto = builder.BuildDto();
         var expectedResponse = PartnerResponse.FromDto(expectedDto);
         var validator = new CreatePartnerCommandValidator();
         var handler = Substitute.For<ICommandHandler<CreatePartnerCommand, PartnerDto>>();
@@ -37,9 +37,7 @@ public sealed class PartnerEndpointsTests
         handler
             .HandleAsync(
                 Arg.Is<CreatePartnerCommand>(c =>
-                    c.Name == request.Name
-                    && c.TaxId == request.TaxId
-                    && c.Email == request.Email
+                    c.PersonId == request.PersonId
                     && c.Tier == request.Tier
                     && c.Status == request.Status),
                 cts.Token)
@@ -56,26 +54,22 @@ public sealed class PartnerEndpointsTests
     [Fact]
     public async Task CreatePartnerAsync_WithInvalidRequest_ShouldReturnValidationProblemWithoutCallingHandler()
     {
-        var invalidRequest = PartnerBuilder.Default()
-            .WithName("   ")
-            .WithEmail("invalid-email")
-            .BuildCreateRequest();
+        var invalidRequest = new CreatePartnerRequest(Guid.Empty, (PartnerTier)999, null);
         var validator = new CreatePartnerCommandValidator();
         var handler = Substitute.For<ICommandHandler<CreatePartnerCommand, PartnerDto>>();
 
         var result = await PartnerEndpoints.CreatePartnerAsync(invalidRequest, validator, handler, CancellationToken.None);
 
         var validationProblem = result.Result.ShouldBeOfType<ValidationProblem>();
-        validationProblem.ProblemDetails.Errors.ShouldContainKey("name");
-        validationProblem.ProblemDetails.Errors.ShouldContainKey("email");
+        validationProblem.ProblemDetails.Errors.ShouldContainKey("personId");
+        validationProblem.ProblemDetails.Errors.ShouldContainKey("tier");
         await handler.DidNotReceiveWithAnyArgs().HandleAsync(default!, default);
     }
 
     [Fact]
     public async Task GetPartnersAsync_WithValidFilters_ShouldReturn200OkAndForwardQuery()
     {
-        var partnerDto = PartnerDto.FromEntity(
-            PartnerBuilder.Default().WithTier(PartnerTier.Gold).WithStatus(PartnerStatus.Active).Build());
+        var partnerDto = PartnerBuilder.Default().WithTier(PartnerTier.Gold).WithStatus(PartnerStatus.Active).BuildDto();
         var expectedPage = PagedResult<PartnerDto>.Create([partnerDto], page: 2, pageSize: 10, totalCount: 11);
         var validator = new GetPartnersQueryValidator();
         var handler = Substitute.For<IQueryHandler<GetPartnersQuery, PagedResult<PartnerDto>>>();
@@ -129,7 +123,7 @@ public sealed class PartnerEndpointsTests
         var builder = PartnerBuilder.Default().WithName("Updated Partner").WithTier(PartnerTier.Gold);
         var entity = builder.Build();
         var request = builder.BuildUpdateRequest();
-        var expectedDto = PartnerDto.FromEntity(entity);
+        var expectedDto = builder.BuildDto();
         var validator = new UpdatePartnerCommandValidator();
         var handler = Substitute.For<ICommandHandler<UpdatePartnerCommand, PartnerDto?>>();
 

@@ -14,6 +14,18 @@ export interface Partner {
   status: PartnerStatus;
   createdAt: string;
   updatedAt: string;
+  userId?: string;
+  personId?: string;
+}
+
+export interface PersonSummary {
+  id: string;
+  name: string;
+  taxId: string;
+  email: string;
+  userId: string;
+  roles: string[];
+  partnerId: string | null;
 }
 
 export interface PagedResponse<T> {
@@ -25,9 +37,7 @@ export interface PagedResponse<T> {
 }
 
 export interface CreatePartnerRequest {
-  name: string;
-  taxId: string;
-  email: string;
+  personId: string;
   tier: PartnerTier;
   status?: PartnerStatus;
 }

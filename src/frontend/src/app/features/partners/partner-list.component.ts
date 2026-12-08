@@ -8,6 +8,7 @@ import {
   Partner,
   PartnerStatus,
   PartnerTier,
+  PersonSummary,
   UpdatePartnerRequest
 } from '../../core/models/partner.models';
 import { AuthService } from '../../core/services/auth.service';
@@ -58,14 +59,14 @@ import { PartnerFormComponent } from './partner-form.component';
           <ui-breadcrumb [items]="[{ label: 'Directory', link: '/partners' }, { label: 'Partners' }]" />
           <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Partner Directory</h1>
           <p class="text-sm text-ink-muted mt-1">
-            Manage B2B onboarding, tier progression, and partner lifecycle status.
+            Promote registered people to Partner or Admin and manage partner lifecycle status.
           </p>
         </div>
-        <ui-button variant="primary" (clicked)="openCreateDrawer()">
+        <ui-button variant="primary" (clicked)="openPromoteDrawer()">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
           </svg>
-          New Partner
+          Promote to Partner
         </ui-button>
       </header>
 
@@ -73,7 +74,7 @@ import { PartnerFormComponent } from './partner-form.component';
         <ui-stat-card label="Total Matching" [value]="totalCount()" [loading]="loading()" />
         <ui-stat-card label="Active (Page)" [value]="activeCount()" tone="active" [loading]="loading()" />
         <ui-stat-card label="Pending (Page)" [value]="pendingCount()" tone="pending" [loading]="loading()" />
-        <ui-stat-card label="Gold Tier (Page)" [value]="goldCount()" tone="brand" [loading]="loading()" />
+        <ui-stat-card label="Pending Promotion" [value]="unpromotedPeople().length" tone="brand" [loading]="peopleLoading()" />
       </section>
 
       <ui-card padding="none">
@@ -120,7 +121,7 @@ import { PartnerFormComponent } from './partner-form.component';
           [loading]="loading()"
           [error]="bannerError()?.message ?? null"
           emptyTitle="No partners found"
-          emptyDescription="Adjust your filters or onboard your first partner."
+          emptyDescription="Adjust your filters or promote a registered person to Partner."
           [page]="page()"
           [pageSize]="pageSize"
           [totalCount]="totalCount()"
@@ -173,11 +174,69 @@ import { PartnerFormComponent } from './partner-form.component';
           </ui-column>
         </ui-table>
       </ui-card>
+
+      @if (unpromotedPeople().length > 0) {
+        <ui-card padding="none">
+          <div class="p-4 border-b border-edge bg-canvas/50 rounded-t-xl flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-semibold text-ink">Registered People Awaiting Promotion</h2>
+              <p class="text-xs text-ink-muted mt-0.5">
+                Registered users in <span class="font-mono">people / partnership_users</span> without a Partner profile.
+              </p>
+            </div>
+            <ui-badge tone="pending">{{ unpromotedPeople().length }} pending</ui-badge>
+          </div>
+
+          <ui-table
+            [data]="unpromotedPeople()"
+            trackBy="id"
+            [loading]="peopleLoading()"
+            emptyTitle="No registered people awaiting promotion"
+          >
+            <ui-column key="name" header="Person">
+              <ng-template uiCell let-person>
+                <p class="font-semibold text-ink">{{ person.name }}</p>
+                <p class="text-xs text-ink-muted">{{ person.email }}</p>
+              </ng-template>
+            </ui-column>
+            <ui-column key="taxId" header="Tax ID" [numeric]="true" align="start">
+              <ng-template uiCell let-person>
+                <span class="font-mono text-xs tabular-nums text-ink-secondary">{{ person.taxId }}</span>
+              </ng-template>
+            </ui-column>
+            <ui-column key="roles" header="Current Roles">
+              <ng-template uiCell let-person>
+                <div class="flex flex-wrap gap-1">
+                  @for (role of person.roles; track role) {
+                    <ui-badge [tone]="role === 'Admin' ? 'brand' : 'neutral'">{{ role }}</ui-badge>
+                  }
+                </div>
+              </ng-template>
+            </ui-column>
+            <ui-column key="actions" header="Actions" align="end">
+              <ng-template uiCell let-person>
+                <div class="inline-flex items-center justify-end gap-2">
+                  <ui-button variant="primary" size="sm" (clicked)="openPromoteDrawer(person.id)">
+                    Promote to Partner
+                  </ui-button>
+                  @if (!person.roles.includes('Admin')) {
+                    <ui-button variant="secondary" size="sm" (clicked)="promotePersonToAdmin(person)">
+                      Grant Admin
+                    </ui-button>
+                  }
+                </div>
+              </ng-template>
+            </ui-column>
+          </ui-table>
+        </ui-card>
+      }
     </div>
 
     @if (drawerOpen()) {
       <app-partner-form
         [partner]="editingPartner()"
+        [availablePeople]="unpromotedPeople()"
+        [preselectedPersonId]="preselectedPersonId()"
         [saving]="saving()"
         [error]="formError()"
         (savedCreate)="handleCreate($event)"
@@ -192,12 +251,12 @@ export class PartnerListComponent implements OnInit {
   private readonly confirm = inject(UiConfirmService);
   private readonly toast = inject(UiToastService);
   protected readonly auth = inject(AuthService);
-  protected readonly Math = Math;
 
   readonly tiers = PARTNER_TIERS;
   readonly statuses = PARTNER_STATUSES;
 
   readonly partners = signal<Partner[]>([]);
+  readonly unpromotedPeople = signal<PersonSummary[]>([]);
   readonly totalCount = signal(0);
   readonly totalPages = signal(0);
   readonly page = signal(1);
@@ -208,19 +267,21 @@ export class PartnerListComponent implements OnInit {
   readonly selectedStatus = signal<PartnerStatus | ''>('');
 
   readonly loading = signal(false);
+  readonly peopleLoading = signal(false);
   readonly saving = signal(false);
   readonly bannerError = signal<ParsedApiError | null>(null);
 
   readonly drawerOpen = signal(false);
   readonly editingPartner = signal<Partner | null>(null);
+  readonly preselectedPersonId = signal<string | null>(null);
   readonly formError = signal<ParsedApiError | null>(null);
 
   readonly activeCount = computed(() => this.partners().filter((p) => p.status === 'Active').length);
   readonly pendingCount = computed(() => this.partners().filter((p) => p.status === 'Pending').length);
-  readonly goldCount = computed(() => this.partners().filter((p) => p.tier === 'Gold').length);
 
   ngOnInit(): void {
     this.loadPartners();
+    this.loadUnpromotedPeople();
   }
 
   loadPartners(): void {
@@ -247,6 +308,19 @@ export class PartnerListComponent implements OnInit {
           this.loading.set(false);
         }
       });
+  }
+
+  loadUnpromotedPeople(): void {
+    this.peopleLoading.set(true);
+    this.api.getPeople(false).subscribe({
+      next: (people) => {
+        this.unpromotedPeople.set(people);
+        this.peopleLoading.set(false);
+      },
+      error: () => {
+        this.peopleLoading.set(false);
+      }
+    });
   }
 
   onSearchChange(value: string): void {
@@ -287,14 +361,16 @@ export class PartnerListComponent implements OnInit {
     this.loadPartners();
   }
 
-  openCreateDrawer(): void {
+  openPromoteDrawer(personId: string | null = null): void {
     this.editingPartner.set(null);
+    this.preselectedPersonId.set(personId);
     this.formError.set(null);
     this.drawerOpen.set(true);
   }
 
   openEditDrawer(partner: Partner): void {
     this.editingPartner.set(partner);
+    this.preselectedPersonId.set(null);
     this.formError.set(null);
     this.drawerOpen.set(true);
   }
@@ -302,6 +378,7 @@ export class PartnerListComponent implements OnInit {
   closeDrawer(): void {
     this.drawerOpen.set(false);
     this.editingPartner.set(null);
+    this.preselectedPersonId.set(null);
     this.formError.set(null);
   }
 
@@ -310,10 +387,12 @@ export class PartnerListComponent implements OnInit {
     this.formError.set(null);
 
     this.api.create(request).subscribe({
-      next: () => {
+      next: (created) => {
         this.saving.set(false);
         this.closeDrawer();
+        this.toast.success(`"${created.name}" promoted to Partner.`);
         this.loadPartners();
+        this.loadUnpromotedPeople();
       },
       error: (err) => {
         this.saving.set(false);
@@ -330,11 +409,35 @@ export class PartnerListComponent implements OnInit {
       next: () => {
         this.saving.set(false);
         this.closeDrawer();
+        this.toast.success('Partner updated.');
         this.loadPartners();
       },
       error: (err) => {
         this.saving.set(false);
         this.formError.set(parseApiError(err));
+      }
+    });
+  }
+
+  async promotePersonToAdmin(person: PersonSummary): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: 'Grant Admin role?',
+      message: `Grant Admin management access to ${person.name} (${person.email})?`,
+      confirmLabel: 'Grant Admin',
+      cancelLabel: 'Cancel',
+      tone: 'default'
+    });
+    if (!confirmed) {
+      return;
+    }
+
+    this.api.promoteToAdmin(person.id).subscribe({
+      next: () => {
+        this.toast.success(`${person.name} now has the Admin role.`);
+        this.loadUnpromotedPeople();
+      },
+      error: (err) => {
+        this.toast.error(parseApiError(err).message, { title: 'Promotion failed' });
       }
     });
   }
@@ -356,6 +459,7 @@ export class PartnerListComponent implements OnInit {
       next: () => {
         this.toast.success(`Partner "${partner.name}" deleted.`);
         this.loadPartners();
+        this.loadUnpromotedPeople();
       },
       error: (err) => {
         const parsed = parseApiError(err);

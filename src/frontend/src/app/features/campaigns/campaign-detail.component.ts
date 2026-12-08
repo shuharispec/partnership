@@ -7,6 +7,7 @@ import {
   CampaignDetail,
   CampaignStatus
 } from '../../core/models/campaign.models';
+import { AuthService } from '../../core/services/auth.service';
 import { CampaignApiService } from '../../core/services/campaign-api.service';
 import { parseApiError } from '../../core/utils/api-error.util';
 import {
@@ -127,6 +128,14 @@ import {
             tone="warning"
             title="No quotas remaining"
             message="All quotas in this campaign have been allocated. New adhesion requests are unavailable."
+          />
+        }
+
+        @if (!auth.partnerId()) {
+          <ui-alert
+            tone="info"
+            title="Partner profile required for adhesion"
+            message="You are signed in without an assigned Partner profile. Simulation and adhesion requests are only enabled for accounts promoted to Partner."
           />
         }
 
@@ -305,6 +314,7 @@ import {
 export class CampaignDetailComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  protected readonly auth = inject(AuthService);
   private readonly campaignApi = inject(CampaignApiService);
   private readonly confirm = inject(UiConfirmService);
   private readonly toast = inject(UiToastService);
@@ -350,6 +360,7 @@ export class CampaignDetailComponent {
   readonly canSimulate = computed(() => {
     const current = this.campaign();
     return (
+      !!this.auth.partnerId() &&
       !!current &&
       current.status === 'Active' &&
       current.remainingQuotas > 0 &&
@@ -394,6 +405,9 @@ export class CampaignDetailComponent {
   readonly submitDisabledReason = computed<string | null>(() => {
     const current = this.campaign();
     if (!current) return null;
+    if (!this.auth.partnerId()) {
+      return 'Only users with a Partner profile can submit adhesion requests.';
+    }
     if (current.status !== 'Active') {
       return 'Only Active campaigns accept adhesion requests.';
     }

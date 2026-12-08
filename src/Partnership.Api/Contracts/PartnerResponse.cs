@@ -1,5 +1,6 @@
 using Partnership.Application.Partners;
 using Partnership.Domain.Partners;
+using Partnership.Domain.People;
 
 namespace Partnership.Api.Contracts;
 
@@ -11,17 +12,21 @@ public sealed record PartnerResponse(
     PartnerTier Tier,
     PartnerStatus Status,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt)
+    DateTimeOffset UpdatedAt,
+    Guid UserId = default,
+    Guid PersonId = default)
 {
-    public static PartnerResponse FromEntity(Partner partner) => new(
+    public static PartnerResponse FromEntities(Partner partner, Person person) => new(
         partner.Id,
-        partner.Name,
-        partner.TaxId.Value,
-        partner.Email.Value,
+        person.Name,
+        person.TaxId.Value,
+        person.Email.Value,
         partner.Tier,
         partner.Status,
         partner.CreatedAt,
-        partner.UpdatedAt);
+        partner.UpdatedAt,
+        partner.UserId,
+        person.Id);
 
     public static PartnerResponse FromDto(PartnerDto dto) => new(
         dto.Id,
@@ -31,5 +36,7 @@ public sealed record PartnerResponse(
         dto.Tier,
         dto.Status,
         dto.CreatedAt,
-        dto.UpdatedAt);
+        dto.UpdatedAt,
+        dto.UserId,
+        dto.PersonId);
 }

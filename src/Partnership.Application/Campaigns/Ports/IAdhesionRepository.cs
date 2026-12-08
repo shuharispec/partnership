@@ -4,9 +4,9 @@ namespace Partnership.Application.Campaigns.Ports;
 
 public interface IAdhesionRepository
 {
-    Task<AdhesionRequest?> GetPendingByCampaignAndUserAsync(
+    Task<AdhesionRequest?> GetPendingByCampaignAndPartnerAsync(
         Guid campaignId,
-        string userId,
+        Guid partnerId,
         CancellationToken cancellationToken = default);
 
     Task AddAsync(AdhesionRequest request, CancellationToken cancellationToken = default);
@@ -15,6 +15,6 @@ public interface IAdhesionRepository
 
     Task<CampaignDetailDto?> GetCampaignDetailAsync(
         Guid campaignId,
-        string userId,
+        Guid? partnerId,
         CancellationToken cancellationToken = default);
 }

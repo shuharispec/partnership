@@ -31,7 +31,7 @@ public static class CampaignEndpoints
             .WithTags("Campaigns");
 
         group.MapGet("/", GetCampaignsAsync)
-            .RequireAuthorization(AuthPolicies.PartnerReadWrite)
+            .RequireAuthorization(AuthPolicies.PartnerOrAdmin)
             .WithName("GetCampaigns")
             .WithSummary("List campaigns with optional search and status filter plus available treasury quotas")
             .Produces<CampaignsSummaryDto>(StatusCodes.Status200OK)
@@ -39,7 +39,7 @@ public static class CampaignEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
         group.MapPost("/", CreateCampaignAsync)
-            .RequireAuthorization(AuthPolicies.PartnerReadWrite)
+            .RequireAuthorization(AuthPolicies.AdminOnly)
             .WithName("CreateCampaign")
             .WithSummary("Create a new Draft campaign")
             .Produces<CampaignDto>(StatusCodes.Status201Created)
@@ -49,7 +49,7 @@ public static class CampaignEndpoints
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
         group.MapPut("/{id:guid}", UpdateCampaignAsync)
-            .RequireAuthorization(AuthPolicies.PartnerReadWrite)
+            .RequireAuthorization(AuthPolicies.AdminOnly)
             .WithName("UpdateCampaign")
             .WithSummary("Update a Draft campaign")
             .Produces<CampaignDto>(StatusCodes.Status200OK)
@@ -58,7 +58,7 @@ public static class CampaignEndpoints
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
         group.MapPost("/{id:guid}/publish", PublishCampaignAsync)
-            .RequireAuthorization(AuthPolicies.PartnerReadWrite)
+            .RequireAuthorization(AuthPolicies.AdminOnly)
             .WithName("PublishCampaign")
             .WithSummary("Publish a Draft campaign to Active")
             .Produces<CampaignDto>(StatusCodes.Status200OK)
@@ -66,7 +66,7 @@ public static class CampaignEndpoints
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
         group.MapPost("/{id:guid}/close", CloseCampaignAsync)
-            .RequireAuthorization(AuthPolicies.PartnerReadWrite)
+            .RequireAuthorization(AuthPolicies.AdminOnly)
             .WithName("CloseCampaign")
             .WithSummary("Close an Active campaign")
             .Produces<CampaignDto>(StatusCodes.Status200OK)
@@ -74,18 +74,19 @@ public static class CampaignEndpoints
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
         group.MapGet("/{id:guid}", GetCampaignDetailAsync)
-            .RequireAuthorization(AuthPolicies.PartnerReadWrite)
+            .RequireAuthorization(AuthPolicies.PartnerOrAdmin)
             .WithName("GetCampaignDetail")
-            .WithSummary("Get campaign detail, equity context, and any pending adhesion request for the current user")
+            .WithSummary("Get campaign detail, equity context, and any pending adhesion request for the current partner")
             .Produces<CampaignDetailDto>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPost("/{id:guid}/adhesions", SubmitAdhesionAsync)
-            .RequireAuthorization(AuthPolicies.PartnerReadWrite)
+            .RequireAuthorization(AuthPolicies.PartnerOrAdmin)
             .WithName("SubmitAdhesion")
-            .WithSummary("Submit a Pending adhesion request for an Active campaign")
+            .WithSummary("Submit a Pending adhesion request for an Active campaign (requires Partner profile)")
             .Produces<AdhesionRequestDto>(StatusCodes.Status201Created)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
@@ -178,12 +179,12 @@ public static class CampaignEndpoints
         IQueryHandler<GetCampaignDetailQuery, CampaignDetailDto?> handler,
         CancellationToken cancellationToken)
     {
-        var userId = ResolveUserId(principal);
-        var detail = await handler.HandleAsync(new GetCampaignDetailQuery(id, userId), cancellationToken);
+        var partnerId = ResolvePartnerId(principal);
+        var detail = await handler.HandleAsync(new GetCampaignDetailQuery(id, partnerId), cancellationToken);
         return detail is null ? TypedResults.NotFound() : TypedResults.Ok(detail);
     }
 
-    public static async Task<Results<Created<AdhesionRequestDto>, NotFound, ValidationProblem>> SubmitAdhesionAsync(
+    public static async Task<Results<Created<AdhesionRequestDto>, NotFound, ValidationProblem, ProblemHttpResult>> SubmitAdhesionAsync(
         Guid id,
         SubmitAdhesionRequest request,
         ClaimsPrincipal principal,
@@ -191,9 +192,19 @@ public static class CampaignEndpoints
         ICommandHandler<SubmitAdhesionCommand, AdhesionRequestDto?> handler,
         CancellationToken cancellationToken)
     {
-        var userId = ResolveUserId(principal);
-        var partnerName = principal.FindFirstValue(ClaimTypes.Name) ?? userId;
-        var command = new SubmitAdhesionCommand(id, userId, partnerName, request.RequestedQuotas);
+        var partnerId = ResolvePartnerId(principal);
+        if (!partnerId.HasValue)
+        {
+            return TypedResults.Problem(
+                title: "Forbidden",
+                detail: "Only users with an assigned Partner profile can submit adhesion requests.",
+                statusCode: StatusCodes.Status403Forbidden);
+        }
+
+        var partnerName = principal.FindFirstValue(ClaimTypes.Name)
+                          ?? principal.FindFirstValue(ClaimTypes.Email)
+                          ?? partnerId.Value.ToString();
+        var command = new SubmitAdhesionCommand(id, partnerId.Value, partnerName, request.RequestedQuotas);
 
         var validation = await validator.ValidateAsync(command, cancellationToken);
         if (!validation.IsValid)
@@ -207,9 +218,8 @@ public static class CampaignEndpoints
             : TypedResults.Created($"/api/v1/campaigns/{id}/adhesions/{created.Id}", created);
     }
 
-    private static string ResolveUserId(ClaimsPrincipal principal)
-        => principal.FindFirstValue(ClaimTypes.Email)
-           ?? principal.FindFirstValue(ClaimTypes.NameIdentifier)
-           ?? principal.Identity?.Name
-           ?? "anonymous";
+    private static Guid? ResolvePartnerId(ClaimsPrincipal principal)
+        => Guid.TryParse(principal.FindFirstValue("partner_id"), out var partnerId)
+            ? partnerId
+            : null;
 }

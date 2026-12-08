@@ -2,19 +2,18 @@ using Microsoft.EntityFrameworkCore;
 using Partnership.Application.Campaigns;
 using Partnership.Application.Campaigns.Ports;
 using Partnership.Domain.Campaigns;
-using Partnership.Domain.ValueObjects;
 
 namespace Partnership.Infrastructure.Persistence.Repositories;
 
 public sealed class EfAdhesionRepository(PartnershipDbContext dbContext) : IAdhesionRepository
 {
-    public Task<AdhesionRequest?> GetPendingByCampaignAndUserAsync(
+    public Task<AdhesionRequest?> GetPendingByCampaignAndPartnerAsync(
         Guid campaignId,
-        string userId,
+        Guid partnerId,
         CancellationToken cancellationToken = default)
         => dbContext.AdhesionRequests.FirstOrDefaultAsync(
             a => a.CampaignId == campaignId &&
-                 a.UserId == userId &&
+                 a.PartnerId == partnerId &&
                  a.Status == AdhesionStatus.Pending,
             cancellationToken);
 
@@ -26,7 +25,7 @@ public sealed class EfAdhesionRepository(PartnershipDbContext dbContext) : IAdhe
 
     public async Task<CampaignDetailDto?> GetCampaignDetailAsync(
         Guid campaignId,
-        string userId,
+        Guid? partnerId,
         CancellationToken cancellationToken = default)
     {
         var campaign = await dbContext.Campaigns
@@ -46,25 +45,24 @@ public sealed class EfAdhesionRepository(PartnershipDbContext dbContext) : IAdhe
         var totalAuthorized = equity?.TotalAuthorized ?? 100_000L;
 
         var partnerCurrentQuotas = 0L;
-        if (Email.IsValid(userId))
-        {
-            var partnerEmail = Email.Create(userId);
-            partnerCurrentQuotas = await (
-                from entry in dbContext.CapTableEntries.AsNoTracking()
-                join partner in dbContext.Partners.AsNoTracking() on entry.PartnerId equals partner.Id
-                where partner.Email == partnerEmail
-                select (long?)entry.Quotas
-            ).SumAsync(cancellationToken) ?? 0L;
-        }
+        AdhesionRequestDto? pending = null;
 
-        var pending = await dbContext.AdhesionRequests
-            .AsNoTracking()
-            .Where(a => a.CampaignId == campaignId &&
-                        a.UserId == userId &&
-                        a.Status == AdhesionStatus.Pending)
-            .OrderByDescending(a => a.CreatedAt)
-            .Select(a => AdhesionRequestDto.FromEntity(a))
-            .FirstOrDefaultAsync(cancellationToken);
+        if (partnerId.HasValue)
+        {
+            partnerCurrentQuotas = await dbContext.CapTableEntries
+                .AsNoTracking()
+                .Where(e => e.PartnerId == partnerId.Value)
+                .SumAsync(e => (long?)e.Quotas, cancellationToken) ?? 0L;
+
+            pending = await dbContext.AdhesionRequests
+                .AsNoTracking()
+                .Where(a => a.CampaignId == campaignId &&
+                            a.PartnerId == partnerId.Value &&
+                            a.Status == AdhesionStatus.Pending)
+                .OrderByDescending(a => a.CreatedAt)
+                .Select(a => AdhesionRequestDto.FromEntity(a))
+                .FirstOrDefaultAsync(cancellationToken);
+        }
 
         return new CampaignDetailDto(
             CampaignDto.FromEntity(campaign),

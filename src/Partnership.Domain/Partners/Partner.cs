@@ -1,16 +1,11 @@
 using Partnership.Domain.Common;
 using Partnership.Domain.Partners.Events;
-using Partnership.Domain.ValueObjects;
 
 namespace Partnership.Domain.Partners;
 
 public sealed class Partner : Entity
 {
-    public const int MaxNameLength = 200;
-
-    public string Name { get; private set; } = string.Empty;
-    public TaxId TaxId { get; private set; } = null!;
-    public Email Email { get; private set; } = null!;
+    public Guid UserId { get; private set; }
     public PartnerTier Tier { get; private set; }
     public PartnerStatus Status { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
@@ -24,17 +19,13 @@ public sealed class Partner : Entity
 
     private Partner(
         Guid id,
-        string name,
-        TaxId taxId,
-        Email email,
+        Guid userId,
         PartnerTier tier,
         PartnerStatus status,
         DateTimeOffset utcNow)
     {
         Id = id;
-        Name = name;
-        TaxId = taxId;
-        Email = email;
+        UserId = userId;
         Tier = tier;
         Status = status;
         CreatedAt = utcNow;
@@ -42,17 +33,17 @@ public sealed class Partner : Entity
     }
 
     public static Partner Create(
-        string? name,
-        TaxId taxId,
-        Email email,
+        Guid userId,
         PartnerTier tier,
         DateTimeOffset utcNow,
         PartnerStatus status = PartnerStatus.Pending,
         Guid? id = null)
     {
-        var validatedName = ValidateName(name);
-        ArgumentNullException.ThrowIfNull(taxId);
-        ArgumentNullException.ThrowIfNull(email);
+        if (userId == Guid.Empty)
+        {
+            throw new DomainException("partner.user_required", "UserId is required for a Partner.");
+        }
+
         ValidateTier(tier);
         ValidateStatus(status);
 
@@ -62,31 +53,16 @@ public sealed class Partner : Entity
             throw new DomainException("partner.id_empty", "Partner Id must not be empty.");
         }
 
-        var partner = new Partner(partnerId, validatedName, taxId, email, tier, status, utcNow);
+        var partner = new Partner(partnerId, userId, tier, status, utcNow);
         partner.RaiseDomainEvent(new PartnerCreatedDomainEvent(
             Guid.NewGuid(),
             partner.Id,
-            partner.Name,
-            partner.TaxId.Value,
-            partner.Email.Value,
+            partner.UserId,
             partner.Tier,
             partner.Status,
             utcNow));
 
         return partner;
-    }
-
-    public void UpdateDetails(string? name, TaxId taxId, Email email, DateTimeOffset utcNow)
-    {
-        EnsureNotDeleted();
-        var validatedName = ValidateName(name);
-        ArgumentNullException.ThrowIfNull(taxId);
-        ArgumentNullException.ThrowIfNull(email);
-
-        Name = validatedName;
-        TaxId = taxId;
-        Email = email;
-        UpdatedAt = utcNow;
     }
 
     public void ChangeTier(PartnerTier newTier, DateTimeOffset utcNow)
@@ -154,24 +130,6 @@ public sealed class Partner : Entity
         {
             throw new DomainException("partner.already_deleted", "Cannot modify a deleted partner.");
         }
-    }
-
-    private static string ValidateName(string? rawName)
-    {
-        var trimmed = rawName?.Trim() ?? string.Empty;
-        if (trimmed.Length == 0)
-        {
-            throw new DomainException("partner.name_required", "Name is required.");
-        }
-
-        if (trimmed.Length > MaxNameLength)
-        {
-            throw new DomainException(
-                "partner.name_too_long",
-                $"Name must not exceed {MaxNameLength} characters.");
-        }
-
-        return trimmed;
     }
 
     private static void ValidateTier(PartnerTier tier)

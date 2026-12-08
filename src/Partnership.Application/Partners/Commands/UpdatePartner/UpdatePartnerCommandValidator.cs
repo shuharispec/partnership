@@ -1,5 +1,5 @@
 using FluentValidation;
-using Partnership.Domain.Partners;
+using Partnership.Domain.People;
 using Partnership.Domain.ValueObjects;
 
 namespace Partnership.Application.Partners.Commands.UpdatePartner;
@@ -15,8 +15,8 @@ public sealed class UpdatePartnerCommandValidator : AbstractValidator<UpdatePart
         RuleFor(x => x.Name)
             .Must(name => !string.IsNullOrWhiteSpace(name))
             .WithMessage("Name is required.")
-            .Must(name => (name?.Trim().Length ?? 0) <= Partner.MaxNameLength)
-            .WithMessage($"Name must not exceed {Partner.MaxNameLength} characters.");
+            .Must(name => (name?.Trim().Length ?? 0) <= Person.MaxNameLength)
+            .WithMessage($"Name must not exceed {Person.MaxNameLength} characters.");
 
         RuleFor(x => x.TaxId)
             .Must(taxId => TaxId.Normalize(taxId).Length > 0)
