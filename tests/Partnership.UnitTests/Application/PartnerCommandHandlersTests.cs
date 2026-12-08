@@ -138,6 +138,7 @@ public sealed class PartnerCommandHandlersTests
 
         deleted.ShouldBeTrue();
         existing.IsDeleted.ShouldBeTrue();
+        await repository.Received(1).RevokePartnerRoleAsync(existing.UserId, CancellationToken.None);
         await repository.Received(1).SaveChangesAsync(CancellationToken.None);
     }
 }

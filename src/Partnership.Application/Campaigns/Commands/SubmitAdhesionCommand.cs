@@ -1,8 +1,10 @@
 using FluentValidation;
 using Partnership.Application.Campaigns.Ports;
 using Partnership.Application.Common.CQRS;
+using Partnership.Application.Partners.Ports;
 using Partnership.Domain.Campaigns;
 using Partnership.Domain.Common;
+using Partnership.Domain.Partners;
 
 namespace Partnership.Application.Campaigns.Commands;
 
@@ -25,6 +27,7 @@ public sealed class SubmitAdhesionCommandValidator : AbstractValidator<SubmitAdh
 public sealed class SubmitAdhesionCommandHandler(
     ICampaignRepository campaignRepository,
     IAdhesionRepository adhesionRepository,
+    IPartnerRepository partnerRepository,
     TimeProvider timeProvider)
     : ICommandHandler<SubmitAdhesionCommand, AdhesionRequestDto?>
 {
@@ -36,6 +39,14 @@ public sealed class SubmitAdhesionCommandHandler(
         if (campaign is null)
         {
             return null;
+        }
+
+        var partner = await partnerRepository.GetByIdAsync(command.PartnerId, cancellationToken);
+        if (partner is null || partner.Status != PartnerStatus.Active)
+        {
+            throw new DomainException(
+                "adhesion.partner_not_active",
+                "Only Active partners can submit adhesion requests.");
         }
 
         var existingPending = await adhesionRepository.GetPendingByCampaignAndPartnerAsync(

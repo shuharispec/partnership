@@ -26,6 +26,8 @@ public interface IPartnerRepository
 
     Task GrantPartnerRoleAsync(Guid userId, CancellationToken cancellationToken);
 
+    Task RevokePartnerRoleAsync(Guid userId, CancellationToken cancellationToken);
+
     void Add(Partner partner);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);

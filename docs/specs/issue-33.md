@@ -4,11 +4,12 @@
 Refactors the identity, person, and partner data model so that every authenticated user is explicitly identified upon login as an unpromoted `User`, a `Partner`, an `Admin`, or a dual-role `Admin + Partner`.
 
 **Core Lifecycle:**
-1. **Self-Registration (`POST /api/v1/auth/register`):** Creates a `Person` (`people`) and an authentication account (`partnership_users`) with the base `User` role and **no** `partners` record.
+1. **Self-Registration (`POST /api/v1/auth/register`):** Creates a `Person` (`people`) and an authentication account (`partnership_users`) with the base `NewUser` role and **no** `partners` record.
 2. **Admin Promotion:** An `Admin` promotes an already-registered `Person` to:
-   - **`Partner`** (creates a `partners` row linked via `user_id` + assigns the `Partner` role), and/or
-   - **`Admin`** (assigns the `Admin` role; no `partners` row is required unless the Admin also holds equity).
-3. **JWT Claims & Authorization:** Login issues a JWT containing `role` (`User` | `Partner` | `Admin`), `person_id`, and (when a `partners` record exists) `partner_id`.
+   - **`Partner`** (creates a `partners` row linked via `user_id`, assigns the `Partner` role, and automatically removes `NewUser`), and/or
+   - **`Admin`** (assigns the `Admin` role and automatically removes `NewUser`; no `partners` row is required unless the Admin also holds equity).
+3. **Partner Removal (`DELETE /api/v1/partners/{id}`):** Soft-deletes the `partners` row, revokes the `Partner` role from `AspNetUserRoles`, and restores `NewUser` if the user is not an `Admin` (maintaining `hasRole("Partner") ⇔ hasActivePartnerRow`).
+4. **JWT Claims & Authorization:** Login issues a JWT containing `role` (`NewUser` | `Partner` | `Admin`), `person_id`, and (when an active `partners` record exists) `partner_id`.
 
 ---
 
@@ -86,8 +87,8 @@ erDiagram
 
 ### `AppRoles`
 - `Admin` — Partnership Manager / Committee.
-- `Partner` — Promoted shareholder / partner.
-- `User` — Newly self-registered person awaiting Admin promotion.
+- `Partner` — Promoted shareholder / partner (strictly 1:1 with active `partners` row).
+- `NewUser` — Newly self-registered person awaiting Admin promotion (automatically removed upon promotion to `Partner` or `Admin`).
 
 ### JWT Claims (`JwtTokenGenerator`)
 | Claim | Type | When Included |
@@ -127,7 +128,7 @@ erDiagram
 
 ### Adhesion Endpoints (`/api/v1/campaigns/{id}/adhesions`)
 - `GET /api/v1/campaigns/{id}`: Reads `partner_id` claim (if present) to load `partnerCurrentQuotas` and `existingPendingRequest` directly without email matching.
-- `POST /api/v1/campaigns/{id}/adhesions`: Requires `partner_id` claim (`403 Forbidden` / `422 UnprocessableEntity` if an `Admin` without a `partners` record attempts to submit an adhesion).
+- `POST /api/v1/campaigns/{id}/adhesions`: Requires `partner_id` claim (`403 Forbidden` if an `Admin` without a `partners` record attempts to submit) AND requires `partner.Status == PartnerStatus.Active` (`422 UnprocessableEntity` for `Pending` or `Suspended` partners).
 
 ---
 
@@ -138,7 +139,8 @@ erDiagram
   - Unpromoted `User` is routed to `/pending-activation` showing an informational card ("Account registered — awaiting Admin promotion to Partner") and a Sign out button.
   - `Partner` sees `Dashboard`, `Campaigns`, and `/campaigns/:id` (Adhesion Simulator). Management actions (`+ New Campaign`, `Edit`, `Publish`, `Close`, `Partners` admin CRUD) are hidden/disabled for non-Admins.
   - `Admin` sees `Dashboard`, `Campaigns`, and `People & Partners` (`/partners`), a single unified table of all registered `people` / `partnership_users` with:
-    - **Quick Filter Pills:** `All`, `Partnership Users` (pending promotion), `Partners`, and `Admins`, alongside search, `Tier`, and `Status` filters (no redundant top-right `Promote to Partner` button).
+    - **Quick Filter Pills:** `All Users`, `Partners`, `Admins`, and `Pending Promotion` (`!partnerId && !Admin`), alongside search, `Tier`, and `Status` filters (no redundant top-right `Promote to Partner` button).
+    - **Status Column:** Promoted Partners show `Active` / `Pending` / `Suspended`; pure `Admin`s show `—`; unpromoted `NewUser`s show `Pending Promotion`.
     - **Contextual Row Actions:** Unpromoted rows show **Promote to Partner** and **Grant Admin**; promoted Partner rows show **Edit**, **Grant Admin** (when not yet Admin), and **Delete**.
 - **Login Screen (`/login`):** Displays both `admin@partnership.local` and `partner@partnership.local` demo credentials for local/dev testing.
 - **Identity Seeder (`IdentitySeeder`):** Seeds `admin@partnership.local` (`Admin`) and `partner@partnership.local` (`Partner` + `Person` + `Partner` record) for local/dev testing and E2E suites.

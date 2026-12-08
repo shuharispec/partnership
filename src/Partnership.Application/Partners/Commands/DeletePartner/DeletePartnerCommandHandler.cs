@@ -20,6 +20,7 @@ public sealed class DeletePartnerCommandHandler(
         }
 
         partner.SoftDelete(timeProvider.GetUtcNow());
+        await repository.RevokePartnerRoleAsync(partner.UserId, cancellationToken);
         await repository.SaveChangesAsync(cancellationToken);
 
         return true;

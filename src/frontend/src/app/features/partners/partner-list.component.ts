@@ -187,8 +187,10 @@ type QuickFilter = 'all' | 'partners' | 'admins' | 'pending';
             <ng-template uiCell let-person>
               @if (person.partnerStatus) {
                 <ui-badge [tone]="statusBadgeTone(person.partnerStatus)">{{ person.partnerStatus }}</ui-badge>
+              } @else if (person.roles.includes('Admin')) {
+                <span class="text-xs text-ink-muted">—</span>
               } @else {
-                <ui-badge tone="neutral">Not Promoted</ui-badge>
+                <ui-badge tone="pending">Pending Promotion</ui-badge>
               }
             </ng-template>
           </ui-column>

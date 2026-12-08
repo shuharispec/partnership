@@ -93,6 +93,33 @@ public sealed class EfPartnerRepository(
         }
     }
 
+    public async Task RevokePartnerRoleAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+        {
+            return;
+        }
+
+        if (await userManager.IsInRoleAsync(user, AppRoles.Partner))
+        {
+            await userManager.RemoveFromRoleAsync(user, AppRoles.Partner);
+        }
+
+        if (!await userManager.IsInRoleAsync(user, AppRoles.Admin))
+        {
+            if (!await roleManager.RoleExistsAsync(AppRoles.NewUser))
+            {
+                await roleManager.CreateAsync(new IdentityRole<Guid>(AppRoles.NewUser));
+            }
+
+            if (!await userManager.IsInRoleAsync(user, AppRoles.NewUser))
+            {
+                await userManager.AddToRoleAsync(user, AppRoles.NewUser);
+            }
+        }
+    }
+
     public void Add(Partner partner)
     {
         dbContext.Partners.Add(partner);

@@ -1,8 +1,11 @@
+using NSubstitute;
 using Partnership.Application.Campaigns;
 using Partnership.Application.Campaigns.Commands;
 using Partnership.Application.Campaigns.Ports;
+using Partnership.Application.Partners.Ports;
 using Partnership.Domain.Campaigns;
 using Partnership.Domain.Common;
+using Partnership.Domain.Partners;
 using Xunit;
 
 namespace Partnership.UnitTests.Domain;
@@ -67,17 +70,41 @@ public sealed class AdhesionRequestTests
     public async Task SubmitAdhesionCommandHandler_WhenPendingExists_ThrowsDuplicateException()
     {
         var campaign = CreateCampaign(CampaignStatus.Active, 5_000);
-        var partnerId = Guid.NewGuid();
-        var existing = AdhesionRequest.Create(campaign, partnerId, "Ana Paula", 100, Now);
+        var partner = Partner.Create(Guid.NewGuid(), PartnerTier.Gold, Now, PartnerStatus.Active);
+        var existing = AdhesionRequest.Create(campaign, partner.Id, "Ana Paula", 100, Now);
 
         var campaignRepo = new FakeCampaignRepository(campaign);
         var adhesionRepo = new FakeAdhesionRepository(existing);
-        var handler = new SubmitAdhesionCommandHandler(campaignRepo, adhesionRepo, TimeProvider.System);
+        var partnerRepo = Substitute.For<IPartnerRepository>();
+        partnerRepo.GetByIdAsync(partner.Id, Arg.Any<CancellationToken>()).Returns(partner);
+
+        var handler = new SubmitAdhesionCommandHandler(campaignRepo, adhesionRepo, partnerRepo, TimeProvider.System);
 
         var ex = await Assert.ThrowsAsync<DomainException>(() =>
-            handler.HandleAsync(new SubmitAdhesionCommand(campaign.Id, partnerId, "Ana Paula", 200)));
+            handler.HandleAsync(new SubmitAdhesionCommand(campaign.Id, partner.Id, "Ana Paula", 200)));
 
         Assert.Equal("adhesion.duplicate_pending", ex.Code);
+    }
+
+    [Theory]
+    [InlineData(PartnerStatus.Pending)]
+    [InlineData(PartnerStatus.Suspended)]
+    public async Task SubmitAdhesionCommandHandler_WhenPartnerIsNotActive_ThrowsPartnerNotActive(PartnerStatus status)
+    {
+        var campaign = CreateCampaign(CampaignStatus.Active, 5_000);
+        var partner = Partner.Create(Guid.NewGuid(), PartnerTier.Silver, Now, status);
+
+        var campaignRepo = new FakeCampaignRepository(campaign);
+        var adhesionRepo = new FakeAdhesionRepository(null);
+        var partnerRepo = Substitute.For<IPartnerRepository>();
+        partnerRepo.GetByIdAsync(partner.Id, Arg.Any<CancellationToken>()).Returns(partner);
+
+        var handler = new SubmitAdhesionCommandHandler(campaignRepo, adhesionRepo, partnerRepo, TimeProvider.System);
+
+        var ex = await Assert.ThrowsAsync<DomainException>(() =>
+            handler.HandleAsync(new SubmitAdhesionCommand(campaign.Id, partner.Id, "Ana Paula", 100)));
+
+        Assert.Equal("adhesion.partner_not_active", ex.Code);
     }
 
     private sealed class FakeCampaignRepository(Campaign? campaign) : ICampaignRepository
