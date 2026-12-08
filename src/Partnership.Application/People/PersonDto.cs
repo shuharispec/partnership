@@ -1,3 +1,5 @@
+using Partnership.Domain.Partners;
+
 namespace Partnership.Application.People;
 
 public sealed record PersonSummaryDto(
@@ -7,4 +9,6 @@ public sealed record PersonSummaryDto(
     string Email,
     Guid UserId,
     IReadOnlyList<string> Roles,
-    Guid? PartnerId);
+    Guid? PartnerId,
+    PartnerTier? PartnerTier = null,
+    PartnerStatus? PartnerStatus = null);

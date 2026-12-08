@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, computed, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   CreatePartnerRequest,
@@ -33,7 +33,7 @@ import {
   template: `
     <ui-drawer
       [title]="partner ? 'Edit Partner' : 'Promote Person to Partner'"
-      [subtitle]="partner ? 'Update personal profile, tier, or lifecycle status.' : 'Select a registered person and assign their initial Partner tier and status.'"
+      [subtitle]="partner ? 'Update personal profile, tier, or lifecycle status.' : 'Assign the initial Partner tier and lifecycle status for this registered person.'"
       [ariaLabel]="partner ? 'Edit Partner' : 'Promote Person to Partner'"
       (closed)="cancelled.emit()"
     >
@@ -46,24 +46,14 @@ import {
           />
         }
 
-        @if (!partner) {
-          @if (peopleOptions().length === 0) {
-            <ui-alert
-              tone="info"
-              title="No unpromoted people available"
-              message="Users must register first via /register before an Admin can promote them to Partner."
-            />
-          } @else {
-            <ui-select
-              id="partner-personId"
-              label="Registered Person"
-              emptyOptionLabel="Select a registered person..."
-              formControlName="personId"
-              [options]="peopleOptions()"
-              [errors]="getFieldErrors('personId')"
-            />
-          }
-        } @else {
+        @if (!partner && promotingPerson) {
+          <div class="rounded-lg border border-edge bg-canvas/60 p-4 space-y-1">
+            <p class="text-xs font-medium uppercase tracking-wider text-ink-muted">Selected Person</p>
+            <p class="text-sm font-semibold text-ink">{{ promotingPerson.name }}</p>
+            <p class="text-xs text-ink-muted">{{ promotingPerson.email }}</p>
+            <p class="font-mono text-xs text-ink-secondary">Tax ID: {{ promotingPerson.taxId }}</p>
+          </div>
+        } @else if (partner) {
           <ui-input
             id="partner-name"
             label="Full Name"
@@ -117,12 +107,7 @@ import {
           <ui-button variant="secondary" [disabled]="saving" (clicked)="cancelled.emit()">
             Cancel
           </ui-button>
-          <ui-button
-            type="submit"
-            variant="primary"
-            [loading]="saving"
-            [disabled]="!partner && peopleOptions().length === 0"
-          >
+          <ui-button type="submit" variant="primary" [loading]="saving">
             {{ saving ? 'Saving…' : (partner ? 'Save Changes' : 'Promote to Partner') }}
           </ui-button>
         </footer>
@@ -134,10 +119,7 @@ export class PartnerFormComponent implements OnChanges {
   private readonly fb = inject(FormBuilder);
 
   @Input() partner: Partner | null = null;
-  @Input() set availablePeople(value: readonly PersonSummary[]) {
-    this._availablePeople.set(value);
-  }
-  @Input() preselectedPersonId: string | null = null;
+  @Input() promotingPerson: PersonSummary | null = null;
   @Input() saving = false;
   @Input() set error(value: ParsedApiError | null) {
     this.apiError.set(value);
@@ -147,20 +129,11 @@ export class PartnerFormComponent implements OnChanges {
   @Output() savedUpdate = new EventEmitter<{ id: string; request: UpdatePartnerRequest }>();
   @Output() cancelled = new EventEmitter<void>();
 
-  private readonly _availablePeople = signal<readonly PersonSummary[]>([]);
-  readonly peopleOptions = computed(() =>
-    this._availablePeople().map((p) => ({
-      label: `${p.name} (${p.email})`,
-      value: p.id
-    }))
-  );
-
   readonly tiers = PARTNER_TIERS;
   readonly statuses = PARTNER_STATUSES;
   readonly apiError = signal<ParsedApiError | null>(null);
 
   readonly form = this.fb.nonNullable.group({
-    personId: [''],
     name: [''],
     taxId: [''],
     email: [''],
@@ -169,11 +142,10 @@ export class PartnerFormComponent implements OnChanges {
   });
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['partner'] || changes['preselectedPersonId']) {
+    if (changes['partner'] || changes['promotingPerson']) {
       this.configureValidators();
       if (this.partner) {
         this.form.reset({
-          personId: this.partner.personId ?? '',
           name: this.partner.name,
           taxId: this.partner.taxId,
           email: this.partner.email,
@@ -182,7 +154,6 @@ export class PartnerFormComponent implements OnChanges {
         });
       } else {
         this.form.reset({
-          personId: this.preselectedPersonId ?? '',
           name: '',
           taxId: '',
           email: '',
@@ -212,22 +183,22 @@ export class PartnerFormComponent implements OnChanges {
           status: raw.status
         }
       });
-    } else {
+    } else if (this.promotingPerson) {
       this.savedCreate.emit({
-        personId: raw.personId,
+        personId: this.promotingPerson.id,
         tier: raw.tier,
         status: raw.status
       });
     }
   }
 
-  getFieldErrors(field: 'personId' | 'name' | 'taxId' | 'email' | 'tier' | 'status'): string[] {
+  getFieldErrors(field: 'name' | 'taxId' | 'email' | 'tier' | 'status'): string[] {
     const errors: string[] = [];
     const control = this.form.controls[field];
 
     if (control.touched && control.errors) {
       if (control.errors['required']) {
-        errors.push(`${field === 'personId' ? 'Registered person' : field.charAt(0).toUpperCase() + field.slice(1)} is required.`);
+        errors.push(`${field.charAt(0).toUpperCase() + field.slice(1)} is required.`);
       }
       if (control.errors['email']) {
         errors.push('Enter a valid email address.');
@@ -251,18 +222,15 @@ export class PartnerFormComponent implements OnChanges {
 
   private configureValidators(): void {
     if (this.partner) {
-      this.form.controls.personId.clearValidators();
       this.form.controls.name.setValidators([Validators.required, Validators.maxLength(200)]);
       this.form.controls.taxId.setValidators([Validators.required, Validators.maxLength(32)]);
       this.form.controls.email.setValidators([Validators.required, Validators.email, Validators.maxLength(254)]);
     } else {
-      this.form.controls.personId.setValidators([Validators.required]);
       this.form.controls.name.clearValidators();
       this.form.controls.taxId.clearValidators();
       this.form.controls.email.clearValidators();
     }
 
-    this.form.controls.personId.updateValueAndValidity({ emitEvent: false });
     this.form.controls.name.updateValueAndValidity({ emitEvent: false });
     this.form.controls.taxId.updateValueAndValidity({ emitEvent: false });
     this.form.controls.email.updateValueAndValidity({ emitEvent: false });

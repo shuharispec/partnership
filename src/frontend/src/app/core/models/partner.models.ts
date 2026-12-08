@@ -26,6 +26,8 @@ export interface PersonSummary {
   userId: string;
   roles: string[];
   partnerId: string | null;
+  partnerTier?: PartnerTier | null;
+  partnerStatus?: PartnerStatus | null;
 }
 
 export interface PagedResponse<T> {

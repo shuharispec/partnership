@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Partnership.Application.Auth;
 using Partnership.Application.People;
 using Partnership.Application.People.Ports;
+using Partnership.Domain.Partners;
 using Partnership.Infrastructure.Auth;
 
 namespace Partnership.Infrastructure.Persistence.Repositories;
@@ -29,7 +30,9 @@ public sealed class EfPersonDirectory(
                 TaxId = person.TaxId.Value,
                 Email = person.Email.Value,
                 UserId = user.Id,
-                PartnerId = partner != null ? (Guid?)partner.Id : null
+                PartnerId = partner != null ? (Guid?)partner.Id : null,
+                PartnerTier = partner != null ? (PartnerTier?)partner.Tier : null,
+                PartnerStatus = partner != null ? (PartnerStatus?)partner.Status : null
             }).ToListAsync(cancellationToken);
 
         var filtered = promotedOnly switch
@@ -59,7 +62,9 @@ public sealed class EfPersonDirectory(
                 r.Email,
                 r.UserId,
                 rolesByUser.GetValueOrDefault(r.UserId, []),
-                r.PartnerId))
+                r.PartnerId,
+                r.PartnerTier,
+                r.PartnerStatus))
             .ToList();
     }
 
@@ -90,10 +95,10 @@ public sealed class EfPersonDirectory(
         }
 
         var roles = (await userManager.GetRolesAsync(user)).ToArray();
-        var partnerId = await dbContext.Partners
+        var partner = await dbContext.Partners
             .AsNoTracking()
             .Where(p => p.UserId == user.Id && p.DeletedAt == null)
-            .Select(p => (Guid?)p.Id)
+            .Select(p => new { p.Id, p.Tier, p.Status })
             .FirstOrDefaultAsync(cancellationToken);
 
         return new PersonSummaryDto(
@@ -103,6 +108,8 @@ public sealed class EfPersonDirectory(
             person.Email.Value,
             user.Id,
             roles,
-            partnerId);
+            partner?.Id,
+            partner?.Tier,
+            partner?.Status);
     }
 }
