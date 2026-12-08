@@ -137,7 +137,10 @@ erDiagram
 - **Route Guards & AppShell Navigation:**
   - Unpromoted `User` is routed to `/pending-activation` showing an informational card ("Account registered — awaiting Admin promotion to Partner") and a Sign out button.
   - `Partner` sees `Dashboard`, `Campaigns`, and `/campaigns/:id` (Adhesion Simulator). Management actions (`+ New Campaign`, `Edit`, `Publish`, `Close`, `Partners` admin CRUD) are hidden/disabled for non-Admins.
-  - `Admin` sees `Dashboard`, `Campaigns`, `Partners` (including a **"Promote Registered Person"** flow listing unpromoted `people` to promote to `Partner` or `Admin`).
+  - `Admin` sees `Dashboard`, `Campaigns`, and `People & Partners` (`/partners`), which uses `ui-tabs` with two tabs:
+    - **Partners Tab:** Manages promoted equity partners (`Tier`, `Status`, `Edit`, `Delete`) and allows granting `Admin` to an existing Partner (dual-role `Admin + Partner`).
+    - **People & Access Tab:** Lists all registered `people` / `partnership_users` with their current roles (`User`, `Partner`, `Admin`), badge count of pending promotions, and actions to **Promote to Partner** or **Grant Admin**.
+- **Login Screen (`/login`):** Displays both `admin@partnership.local` and `partner@partnership.local` demo credentials for local/dev testing.
 - **Identity Seeder (`IdentitySeeder`):** Seeds `admin@partnership.local` (`Admin`) and `partner@partnership.local` (`Partner` + `Person` + `Partner` record) for local/dev testing and E2E suites.
 
 ---

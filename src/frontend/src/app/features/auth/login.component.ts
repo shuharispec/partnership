@@ -55,9 +55,10 @@ import { UiAlertComponent, UiButtonComponent, UiCardComponent, UiInputComponent 
               </ui-button>
             </form>
 
-            <div class="rounded-lg bg-canvas border border-edge px-3.5 py-2.5 text-xs text-ink-secondary space-y-0.5">
-              <p class="font-medium text-ink">Local Dev Demo Account:</p>
-              <p class="font-mono">admin&#64;partnership.local / Admin123!ChangeMe</p>
+            <div class="rounded-lg bg-canvas border border-edge px-3.5 py-2.5 text-xs text-ink-secondary space-y-1">
+              <p class="font-medium text-ink">Local Dev Demo Accounts:</p>
+              <p class="font-mono"><span class="font-semibold text-ink">Admin:</span> admin&#64;partnership.local / Admin123!ChangeMe</p>
+              <p class="font-mono"><span class="font-semibold text-ink">Partner:</span> partner&#64;partnership.local / Partner123!ChangeMe</p>
             </div>
 
             <p class="text-center text-xs text-ink-muted">

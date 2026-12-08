@@ -213,9 +213,14 @@ test.describe('Partnership Auth & Partner Promotion E2E', () => {
     await page.getByRole('button', { name: 'Sign in' }).click();
 
     await expect(page).toHaveURL(/\/dashboard$/);
-    await page.getByRole('link', { name: 'Partners', exact: true }).click();
+    await page.getByRole('link', { name: 'People & Partners', exact: true }).click();
     await expect(page).toHaveURL(/\/partners$/);
-    await expect(page.getByRole('heading', { name: 'Partner Directory' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'People & Partners' })).toBeVisible();
+
+    // Verify People & Access tab shows registered people and Grant Admin action
+    await page.getByRole('tab', { name: /People & Access/ }).click();
+    await expect(page.getByRole('button', { name: 'Grant Admin' }).first()).toBeVisible();
+    await page.getByRole('tab', { name: /Partners/ }).click();
 
     // 3. Promote registered Person to Partner
     await page.getByRole('button', { name: 'Promote to Partner' }).first().click();
