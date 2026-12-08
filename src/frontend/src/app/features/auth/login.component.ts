@@ -55,10 +55,26 @@ import { UiAlertComponent, UiButtonComponent, UiCardComponent, UiInputComponent 
               </ui-button>
             </form>
 
-            <div class="rounded-lg bg-canvas border border-edge px-3.5 py-2.5 text-xs text-ink-secondary space-y-1">
-              <p class="font-medium text-ink">Local Dev Demo Accounts:</p>
-              <p class="font-mono"><span class="font-semibold text-ink">Admin:</span> admin&#64;partnership.local / Admin123!ChangeMe</p>
-              <p class="font-mono"><span class="font-semibold text-ink">Partner:</span> partner&#64;partnership.local / Partner123!ChangeMe</p>
+            <div class="rounded-lg bg-canvas border border-edge p-3 text-xs text-ink-secondary space-y-2">
+              <p class="font-medium text-ink">Local Dev Demo Accounts (click to fill):</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                @for (demo of demoAccounts; track demo.email) {
+                  <ui-button
+                    variant="secondary"
+                    size="sm"
+                    [fullWidth]="true"
+                    [tooltip]="demo.email + ' / ' + demo.password"
+                    (clicked)="fillDemoCredentials(demo.email, demo.password)"
+                  >
+                    {{ demo.label }}
+                  </ui-button>
+                }
+              </div>
+              <div class="space-y-0.5 text-[11px] font-mono text-ink-muted">
+                @for (demo of demoAccounts; track demo.email) {
+                  <p>{{ demo.label }}: {{ demo.email }} / {{ demo.password }}</p>
+                }
+              </div>
             </div>
 
             <p class="text-center text-xs text-ink-muted">
@@ -79,10 +95,21 @@ export class LoginComponent {
   readonly submitting = signal(false);
   readonly apiError = signal<ParsedApiError | null>(null);
 
+  readonly demoAccounts = [
+    { label: 'Use Admin', email: 'admin@partnership.local', password: 'Admin123!ChangeMe' },
+    { label: 'Use Partner', email: 'partner@partnership.local', password: 'Partner123!ChangeMe' }
+  ] as const;
+
   readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required]]
   });
+
+  fillDemoCredentials(email: string, password: string): void {
+    this.form.setValue({ email, password });
+    this.form.markAsDirty();
+    this.apiError.set(null);
+  }
 
   onSubmit(): void {
     this.form.markAllAsTouched();
