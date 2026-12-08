@@ -33,7 +33,7 @@ import {
 } from '../../shared/ui';
 import { PartnerFormComponent } from './partner-form.component';
 
-type QuickFilter = 'all' | 'users' | 'partners' | 'admins';
+type QuickFilter = 'all' | 'partners' | 'admins' | 'pending';
 
 @Component({
   selector: 'app-partner-list',
@@ -64,10 +64,10 @@ type QuickFilter = 'all' | 'users' | 'partners' | 'admins';
       </header>
 
       <section aria-label="Directory Summary" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <ui-stat-card label="Total People" [value]="allPeople().length" [loading]="loading()" />
+        <ui-stat-card label="Total Users" [value]="allPeople().length" [loading]="loading()" />
         <ui-stat-card label="Partners" [value]="partnersCount()" tone="active" [loading]="loading()" />
-        <ui-stat-card label="Partnership Users" [value]="unpromotedCount()" tone="pending" [loading]="loading()" />
         <ui-stat-card label="Admins" [value]="adminsCount()" tone="brand" [loading]="loading()" />
+        <ui-stat-card label="Pending Promotion" [value]="pendingCount()" tone="pending" [loading]="loading()" />
       </section>
 
       <ui-card padding="none">
@@ -78,14 +78,7 @@ type QuickFilter = 'all' | 'users' | 'partners' | 'admins';
               size="sm"
               (clicked)="quickFilter.set('all')"
             >
-              All ({{ allPeople().length }})
-            </ui-button>
-            <ui-button
-              [variant]="quickFilter() === 'users' ? 'primary' : 'secondary'"
-              size="sm"
-              (clicked)="quickFilter.set('users')"
-            >
-              Partnership Users ({{ unpromotedCount() }})
+              All Users ({{ allPeople().length }})
             </ui-button>
             <ui-button
               [variant]="quickFilter() === 'partners' ? 'primary' : 'secondary'"
@@ -100,6 +93,13 @@ type QuickFilter = 'all' | 'users' | 'partners' | 'admins';
               (clicked)="quickFilter.set('admins')"
             >
               Admins ({{ adminsCount() }})
+            </ui-button>
+            <ui-button
+              [variant]="quickFilter() === 'pending' ? 'primary' : 'secondary'"
+              size="sm"
+              (clicked)="quickFilter.set('pending')"
+            >
+              Pending Promotion ({{ pendingCount() }})
             </ui-button>
           </div>
 
@@ -267,8 +267,10 @@ export class PartnerListComponent implements OnInit {
   readonly formError = signal<ParsedApiError | null>(null);
 
   readonly partnersCount = computed(() => this.allPeople().filter((p) => !!p.partnerId).length);
-  readonly unpromotedCount = computed(() => this.allPeople().filter((p) => !p.partnerId).length);
   readonly adminsCount = computed(() => this.allPeople().filter((p) => p.roles.includes('Admin')).length);
+  readonly pendingCount = computed(
+    () => this.allPeople().filter((p) => !p.partnerId && !p.roles.includes('Admin')).length
+  );
 
   readonly hasActiveFilters = computed(
     () =>
@@ -285,7 +287,7 @@ export class PartnerListComponent implements OnInit {
     const status = this.selectedStatus();
 
     return this.allPeople().filter((person) => {
-      if (qf === 'users' && person.partnerId) return false;
+      if (qf === 'pending' && (person.partnerId || person.roles.includes('Admin'))) return false;
       if (qf === 'partners' && !person.partnerId) return false;
       if (qf === 'admins' && !person.roles.includes('Admin')) return false;
 

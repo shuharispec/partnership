@@ -23,7 +23,7 @@ test.describe('Partnership Auth & People/Partner Unified Directory E2E', () => {
         taxId: '12345678000199',
         email: 'onboarding@acmelogistics.com',
         userId: 'user-1',
-        roles: ['User'],
+        roles: ['NewUser'],
         partnerId: null,
         partnerTier: null,
         partnerStatus: null
@@ -97,7 +97,7 @@ test.describe('Partnership Auth & People/Partner Unified Directory E2E', () => {
         person.partnerId = partnerId;
         person.partnerTier = payload.tier;
         person.partnerStatus = payload.status ?? 'Pending';
-        person.roles = ['User', 'Partner'];
+        person.roles = ['Partner'];
 
         await route.fulfill({
           status: 201,
@@ -172,7 +172,7 @@ test.describe('Partnership Auth & People/Partner Unified Directory E2E', () => {
     await expect(page.getByRole('heading', { name: 'People & Partners' })).toBeVisible();
 
     // 3. Verify quick filters and promote Person directly from the table row
-    await page.getByRole('button', { name: /Partnership Users/ }).click();
+    await page.getByRole('button', { name: /Pending Promotion/ }).click();
     await expect(page.getByText('Acme Logistics Ltd.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Grant Admin' })).toBeVisible();
 

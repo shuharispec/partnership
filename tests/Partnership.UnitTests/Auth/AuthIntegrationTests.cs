@@ -73,7 +73,7 @@ public sealed class AuthIntegrationTests
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
             "Bearer",
-            IssueToken(null, AppRoles.User));
+            IssueToken(null, AppRoles.NewUser));
 
         var response = await client.GetAsync("/api/v1/campaigns");
 

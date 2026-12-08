@@ -74,10 +74,10 @@ public sealed class IdentityAuthService(
             return AuthOperationResult.FailedValidation(errors);
         }
 
-        await EnsureRoleExistsAsync(AppRoles.User);
-        await userManager.AddToRoleAsync(user, AppRoles.User);
+        await EnsureRoleExistsAsync(AppRoles.NewUser);
+        await userManager.AddToRoleAsync(user, AppRoles.NewUser);
 
-        var roles = new[] { AppRoles.User };
+        var roles = new[] { AppRoles.NewUser };
         var token = jwtTokenGenerator.GenerateToken(user.Id, email.Value, roles, person.Id, partnerId: null);
 
         return AuthOperationResult.Success(new AuthResponse(

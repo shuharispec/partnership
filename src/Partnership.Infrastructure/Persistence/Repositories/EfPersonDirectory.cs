@@ -94,6 +94,11 @@ public sealed class EfPersonDirectory(
             await userManager.AddToRoleAsync(user, AppRoles.Admin);
         }
 
+        if (await userManager.IsInRoleAsync(user, AppRoles.NewUser))
+        {
+            await userManager.RemoveFromRoleAsync(user, AppRoles.NewUser);
+        }
+
         var roles = (await userManager.GetRolesAsync(user)).ToArray();
         var partner = await dbContext.Partners
             .AsNoTracking()

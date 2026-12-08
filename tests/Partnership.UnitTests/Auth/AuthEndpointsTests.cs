@@ -21,7 +21,7 @@ public sealed class AuthEndpointsTests
             DateTimeOffset.UtcNow.AddHours(1),
             Guid.NewGuid(),
             "person@acme.com",
-            [AppRoles.User],
+            [AppRoles.NewUser],
             personId,
             PartnerId: null);
         var authService = Substitute.For<IAuthService>();

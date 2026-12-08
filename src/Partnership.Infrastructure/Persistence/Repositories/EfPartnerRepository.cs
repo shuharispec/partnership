@@ -86,6 +86,11 @@ public sealed class EfPartnerRepository(
         {
             await userManager.AddToRoleAsync(user, AppRoles.Partner);
         }
+
+        if (await userManager.IsInRoleAsync(user, AppRoles.NewUser))
+        {
+            await userManager.RemoveFromRoleAsync(user, AppRoles.NewUser);
+        }
     }
 
     public void Add(Partner partner)

@@ -4,7 +4,7 @@ public static class AppRoles
 {
     public const string Admin = "Admin";
     public const string Partner = "Partner";
-    public const string User = "User";
+    public const string NewUser = "NewUser";
 
-    public static readonly string[] All = [Admin, Partner, User];
+    public static readonly string[] All = [Admin, Partner, NewUser];
 }
