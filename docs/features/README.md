@@ -7,7 +7,7 @@ Canonical, current-state documentation of implemented functional capabilities in
 - **Simple domain** (<= ~250 lines and <= 3 capabilities): `docs/features/<domain>.md`
 - **Composite domain** (> ~250 lines or > 3 independent capabilities):
   - `docs/features/<domain>/_index.md` (domain overview, shared actors/entities, capabilities map)
-  - `docs/features/<domain>/<capability>.md` (current behavior, consolidated BDD scenarios, business rules, contracts/UI links, `Related Stories`)
+  - `docs/features/<domain>/<capability>.md` (current behavior, consolidated BDD scenarios, business rules, contracts/UI links; history tracked via `git log`)
 
 ## Domain Map
 
@@ -20,10 +20,10 @@ Canonical, current-state documentation of implemented functional capabilities in
 
 > **UI / Design System Photo:** Visual tokens and reusable UI primitives live in [`DESIGN.md`](../../DESIGN.md) and [`src/frontend/COMPONENTS.md`](../../src/frontend/COMPONENTS.md) (not duplicated here).
 
-## Environment-to-Git Mapping (`/refin photo`)
+## Environment-to-Git Mapping (`/photo` / `/refin photo`)
 
-- **`local`** -> Active working tree (`feature/*`, `fix/*`)
-- **`dev`** -> `main` (deployed automatically by `deploy:dev`)
-- **`staging`** -> `env/staging` Git tag (updated automatically by `deploy:staging`)
+- **`local`** -> Active working tree (`feature/*`, `fix/*`, `chore/*`)
+- **`dev`** -> `origin/dev` (deployed automatically by `deploy:dev`; `feature/*` stays alive during QA)
+- **`staging`** -> `origin/main` (deployed automatically by `deploy:staging` on selective promotion of `Done` branches)
 - **`preprod`** -> Latest `v*-rc.*` release-candidate tag
-- **`prod`** -> Latest `v*` stable release tag
+- **`prod`** -> Latest `v*.*.*` stable release tag

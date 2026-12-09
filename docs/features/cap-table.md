@@ -44,9 +44,3 @@ Provides the main landing dashboard (`/dashboard`) displaying the company's curr
   - `GET /api/v1/cap-table` *(`PartnerOrAdmin`)* -> `200 OK` (`CapTableSummaryDto`: `totalAuthorized`, `inTreasury`, `distributed`, `entries[]`)
 - **Core Entities (`src/Partnership.Domain/CapTable/`):** `CompanyEquity`, `CapTableEntry`.
 - **UI Route:** `/dashboard` (`DashboardComponent`), using `ui-card`, `ui-stat-card`, `ui-donut-chart`, `ui-input`, `ui-table`, and `ui-badge` (`DESIGN.md` / `src/frontend/COMPONENTS.md`).
-
-## 6. Related Stories (Change History)
-| Story | Date / Release | Summary of Delta Applied |
-| :--- | :--- | :--- |
-| `#28` | `2026-12-07` | Implemented Cap Table domain (`CompanyEquity`, `CapTableEntry`), `GET /api/v1/cap-table`, and `/dashboard` view; stripped prototype mocks before QA. |
-| `#36` | `2026-12-09` | Consolidated baseline Living Feature Spec ahead of `v0.1.0`. |

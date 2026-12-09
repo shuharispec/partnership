@@ -50,9 +50,3 @@ Allows Partnership Managers (`Admin`) to list, filter, create, edit (`Draft`), p
   - `POST /api/v1/campaigns/{id:guid}/close` *(`AdminOnly`)* -> `200 OK` (`CampaignDto`)
 - **Core Entity:** `Campaign` (`id`, `name`, `startDate`, `endDate`, `totalQuotas`, `remainingQuotas`, `unitPrice`, `vestingMonths`, `lockUpMonths`, `status`).
 - **UI Route:** `/campaigns` (`CampaignsComponent`), using `ui-stat-card`, `ui-table`, `ui-drawer`, `ui-datepicker`, `ui-confirm`, and `ui-toast` (`DESIGN.md` / `src/frontend/COMPONENTS.md`).
-
-## 6. Related Stories (Change History)
-| Story | Date / Release | Summary of Delta Applied |
-| :--- | :--- | :--- |
-| `#29` | `2026-12-07` | Implemented Campaign domain, CQRS endpoints, treasury validation, and `/campaigns` UI. |
-| `#36` | `2026-12-09` | Consolidated baseline Living Feature Spec ahead of `v0.1.0`. |
