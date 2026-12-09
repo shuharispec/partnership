@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { adminGuard, authGuard, guestGuard, workspaceGuard } from './core/guards/auth.guard';
+import { ApprovalsComponent } from './features/approvals/approvals.component';
 import { LoginComponent } from './features/auth/login.component';
 import { PendingActivationComponent } from './features/auth/pending-activation.component';
 import { RegisterComponent } from './features/auth/register.component';
@@ -17,6 +18,7 @@ export const routes: Routes = [
   { path: 'dashboard', component: DashboardComponent, canActivate: [workspaceGuard] },
   { path: 'campaigns', component: CampaignsComponent, canActivate: [workspaceGuard] },
   { path: 'campaigns/:id', component: CampaignDetailComponent, canActivate: [workspaceGuard] },
+  { path: 'approvals', component: ApprovalsComponent, canActivate: [adminGuard] },
   { path: 'partners', component: PartnerListComponent, canActivate: [adminGuard] },
   { path: 'design-system', component: DesignSystemShowcaseComponent },
   { path: '**', redirectTo: 'dashboard' }

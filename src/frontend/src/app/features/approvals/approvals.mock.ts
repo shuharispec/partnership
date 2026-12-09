@@ -1,0 +1,102 @@
+import { AdhesionQueueItem } from '../../core/models/approval.models';
+
+export function createInitialApprovalMocks(): AdhesionQueueItem[] {
+  return [
+    {
+      id: 'adh-1001',
+      campaignId: 'cmp-2026-q4',
+      campaignName: 'Partnership Expansion 2026',
+      campaignStatus: 'Active',
+      campaignRemainingQuotas: 10000,
+      partnerId: 'prt-01',
+      partnerName: 'Ana Clara Ribeiro',
+      requestedQuotas: 1500,
+      unitPrice: 150,
+      totalAmount: 225000,
+      status: 'Pending',
+      rejectionReason: null,
+      createdAt: '2026-12-07T14:20:00Z',
+      updatedAt: '2026-12-07T14:20:00Z'
+    },
+    {
+      id: 'adh-1002',
+      campaignId: 'cmp-2026-q4',
+      campaignName: 'Partnership Expansion 2026',
+      campaignStatus: 'Active',
+      campaignRemainingQuotas: 10000,
+      partnerId: 'prt-02',
+      partnerName: 'Bruno Henrique Costa',
+      requestedQuotas: 2000,
+      unitPrice: 150,
+      totalAmount: 300000,
+      status: 'Pending',
+      rejectionReason: null,
+      createdAt: '2026-12-08T09:15:00Z',
+      updatedAt: '2026-12-08T09:15:00Z'
+    },
+    {
+      id: 'adh-1003',
+      campaignId: 'cmp-2026-tech',
+      campaignName: 'Tech Leadership Pool 2026',
+      campaignStatus: 'Active',
+      campaignRemainingQuotas: 4000,
+      partnerId: 'prt-03',
+      partnerName: 'Camila Ferreira Lima',
+      requestedQuotas: 6000,
+      unitPrice: 120,
+      totalAmount: 720000,
+      status: 'Pending',
+      rejectionReason: null,
+      createdAt: '2026-12-08T16:45:00Z',
+      updatedAt: '2026-12-08T16:45:00Z'
+    },
+    {
+      id: 'adh-1004',
+      campaignId: 'cmp-2025-legacy',
+      campaignName: 'Founders Window 2025',
+      campaignStatus: 'Closed',
+      campaignRemainingQuotas: 2500,
+      partnerId: 'prt-04',
+      partnerName: 'Diego Martins Alves',
+      requestedQuotas: 500,
+      unitPrice: 100,
+      totalAmount: 50000,
+      status: 'Pending',
+      rejectionReason: null,
+      createdAt: '2026-12-05T11:30:00Z',
+      updatedAt: '2026-12-05T11:30:00Z'
+    },
+    {
+      id: 'adh-1005',
+      campaignId: 'cmp-2026-q4',
+      campaignName: 'Partnership Expansion 2026',
+      campaignStatus: 'Active',
+      campaignRemainingQuotas: 10000,
+      partnerId: 'prt-05',
+      partnerName: 'Eduarda Nogueira',
+      requestedQuotas: 1000,
+      unitPrice: 150,
+      totalAmount: 150000,
+      status: 'Approved',
+      rejectionReason: null,
+      createdAt: '2026-12-04T10:00:00Z',
+      updatedAt: '2026-12-06T15:10:00Z'
+    },
+    {
+      id: 'adh-1006',
+      campaignId: 'cmp-2026-tech',
+      campaignName: 'Tech Leadership Pool 2026',
+      campaignStatus: 'Active',
+      campaignRemainingQuotas: 4000,
+      partnerId: 'prt-06',
+      partnerName: 'Felipe Augusto Moura',
+      requestedQuotas: 800,
+      unitPrice: 120,
+      totalAmount: 96000,
+      status: 'Rejected',
+      rejectionReason: 'Compliance documentation pending renewal with Legal department.',
+      createdAt: '2026-12-03T17:05:00Z',
+      updatedAt: '2026-12-05T18:30:00Z'
+    }
+  ];
+}
