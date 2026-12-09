@@ -291,6 +291,15 @@ deploy:staging:
     - docker buildx imagetools create --tag "$API_IMAGE_REPO:staging" "$API_IMAGE_REPO:$API_IMMUTABLE_TAG"
     - docker buildx imagetools create --tag "$WEB_IMAGE_REPO:staging" "$WEB_IMAGE_REPO:$API_IMMUTABLE_TAG"
     - echo "[Staging] Promoted immutable images ($API_IMMUTABLE_TAG) -> :staging"
+    - |
+      if [ -n "$KANBAN_BOT_TOKEN" ]; then
+        apk add --no-cache curl >/dev/null
+        curl -s -o /dev/null -X DELETE --header "PRIVATE-TOKEN: $KANBAN_BOT_TOKEN" "$CI_API_V4_URL/projects/$CI_PROJECT_ID/repository/tags/env%2Fstaging" || true
+        curl -sf -X POST --header "PRIVATE-TOKEN: $KANBAN_BOT_TOKEN" --data-urlencode "tag_name=env/staging" --data-urlencode "ref=$CI_COMMIT_SHA" --data-urlencode "message=Staging deployment ($API_IMMUTABLE_TAG)" "$CI_API_V4_URL/projects/$CI_PROJECT_ID/repository/tags" >/dev/null
+        echo "[Staging] Updated Git ref env/staging -> $CI_COMMIT_SHORT_SHA"
+      else
+        echo "[Staging] KANBAN_BOT_TOKEN not set; skipping env/staging Git tag sync"
+      fi
 
 deploy:preprod:
   stage: deploy-preprod

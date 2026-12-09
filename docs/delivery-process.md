@@ -105,9 +105,10 @@ To simulate a real product engineering team, every stage transition logs a conci
 - Prototype or technical design validated (when applicable) and dependencies known.
 
 ### Definition of Done (Entry to `Done`)
-- Code implemented on a dedicated branch and linked to the issue.
+- Code implemented on a dedicated branch and linked to the issue (`Refs #<id>`).
+- Living Feature Spec synced on the same delivery branch (`docs/features/` via `/refin sync <id>`) and transient `docs/specs/issue-<id>.md` removed.
 - Automated tests passing without regressions.
-- QA verification completed and documented in an issue note.
+- QA verification completed in `Dev` and documented in an issue note.
 
 ---
 
@@ -117,13 +118,13 @@ All 17 stages — including **Upstream (`Refin` & `Prototype`)** — are synchro
 
 | Git Event | Expected Artifact | Automated Board Move |
 | :--- | :--- | :--- |
-| Push `refin/<id>-<slug>` | `docs/specs/issue-<id>.md` | → `Refin` |
-| Merge `refin/<id>-<slug>` → `main` | Approved spec (`needs-prototype: true` → `ProtBacklog`) | → `ProtBacklog` or `DevBacklog` |
+| Push `refin/<id>-<slug>` | Transient delta spec `docs/specs/issue-<id>.md` (never mutates `docs/features/`) | → `Refin` |
+| Merge `refin/<id>-<slug>` → `main` | Approved transient delta spec (`needs-prototype: true` → `ProtBacklog`) | → `ProtBacklog` or `DevBacklog` |
 | Push `proto/<id>-<slug>` | `docs/prototypes/issue-<id>/` | → `Prototype` |
 | Merge `proto/<id>-<slug>` → `main` | Approved prototype | → `DevBacklog` |
-| Push `feature\|fix\|chore/<id>-<slug>` / Open MR | `src/` & `tests/` (verified in `Local` + CI) | → `Development` |
-| Merge `feature\|fix\|chore/*` → `main` | Integrated on `main` & deployed to `Dev` (`deploy:dev`) | → `QABacklog` |
-| Manual `deploy:staging` on `main` | Promoted from `Dev` to `Staging` | `Done` → `StagingBacklog` |
+| Push `feature\|fix\|chore/<id>-<slug>` / Open MR | `src/`, `tests/` & Living Feature Spec `docs/features/` (synced via `/refin sync <id>`, verified in `Local` + CI) | → `Development` |
+| Merge `feature\|fix\|chore/*` → `main` | Code + `docs/features/` integrated on `main` & deployed atomically to `Dev` (`deploy:dev`) | → `QABacklog` |
+| Manual `deploy:staging` on `main` | Promoted from `Dev` to `Staging` + updates `env/staging` Git tag | `Done` → `StagingBacklog` |
 | Push tag `vX.Y.Z-rc.N` | Release Candidate | `StagingValidated` → `PreProdBacklog` |
 | Push tag `vX.Y.Z` | Final Production Release | `PreProdValidated` → `Closed` |
 

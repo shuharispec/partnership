@@ -1,0 +1,29 @@
+# Living Feature Specs ("Current Photo")
+
+Canonical, current-state documentation of implemented functional capabilities in **PartnerShip**, following MentorKit's Living Feature Specs vs. Delta standard (`.agents/rules/kanban-workflow.md` + `/refin`).
+
+## Elastic 2-Level Hierarchy
+
+- **Simple domain** (<= ~250 lines and <= 3 capabilities): `docs/features/<domain>.md`
+- **Composite domain** (> ~250 lines or > 3 independent capabilities):
+  - `docs/features/<domain>/_index.md` (domain overview, shared actors/entities, capabilities map)
+  - `docs/features/<domain>/<capability>.md` (current behavior, consolidated BDD scenarios, business rules, contracts/UI links, `Related Stories`)
+
+## Domain Map
+
+| Domain | Spec Path | Scope |
+| :--- | :--- | :--- |
+| **Authentication & Identity** | [`auth.md`](./auth.md) | Login, JWT, ASP.NET Core Identity, `Admin` / `Partner` roles (`People -> PartnerShipUsers -> Partners`) |
+| **People & Partners** | [`people-partners.md`](./people-partners.md) | Unified People & Partners directory, partner CRUD, role assignment, validation |
+| **Cap Table & Dashboard** | [`cap-table.md`](./cap-table.md) | Equity ledger summary, ownership breakdown, executive KPIs |
+| **Campaigns** | [`campaigns/_index.md`](./campaigns/_index.md) | Campaign lifecycle, listing/creation/publishing, detail view & adhesion simulator |
+
+> **UI / Design System Photo:** Visual tokens and reusable UI primitives live in [`DESIGN.md`](../../DESIGN.md) and [`src/frontend/COMPONENTS.md`](../../src/frontend/COMPONENTS.md) (not duplicated here).
+
+## Environment-to-Git Mapping (`/refin photo`)
+
+- **`local`** -> Active working tree (`feature/*`, `fix/*`)
+- **`dev`** -> `main` (deployed automatically by `deploy:dev`)
+- **`staging`** -> `env/staging` Git tag (updated automatically by `deploy:staging`)
+- **`preprod`** -> Latest `v*-rc.*` release-candidate tag
+- **`prod`** -> Latest `v*` stable release tag
