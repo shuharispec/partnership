@@ -13,8 +13,8 @@ fi
 PATTERN="^(feat|fix|chore|docs|proto|refactor|test|ci)(\([a-zA-Z0-9._#-]+\))?: .+"
 if ! echo "$FIRST_LINE" | grep -qE "$PATTERN"; then
   echo "ERROR: Commit message must follow Conventional Commits."
-  echo "  Example: feat(#5): scaffold .NET 8 solution"
-  echo "  Example: docs(#4): define Phase 1 REST API contract"
+  echo "  Example: feat(#1): train gitlab-issues skill for multi-repo routing"
+  echo "  Example: docs(#2): add skill training refinement spec"
   echo "  Actual:  $FIRST_LINE"
   exit 1
 fi

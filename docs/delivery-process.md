@@ -95,9 +95,9 @@ To simulate a real product engineering team, every stage transition logs a conci
 | **`[PO]`** | `Open` → `RefinBacklog` | Captures user value, sets `type:*` and `prio:*` labels, prioritizes backlog |
 | **`[Refin]`** | `Refin` → `ProtBacklog` / `DevBacklog` | Locks Acceptance Criteria, edge cases, and dependencies (**Definition of Ready**) |
 | **`[Proto]`** | `Prototype` → `DevBacklog` | Validates UX/UI or architectural spike before coding |
-| **`[Dev]`** | `Development` → `QABacklog` | Creates dedicated branch (`feature/<id>-<slug>`), verifies in `Local`, opens MR with `Refs #<id>` (not `Closes #<id>`), merges into `main` (triggering `deploy:dev`) |
-| **`[QA]`** | `QABacklog` → `QA` → `Done` | Validates in `Dev` environment, verifies Acceptance Criteria, logs any regression (**Definition of Done**) |
-| **`[Release]`** | `Done` → `Staging*` → `PreProd*` → `Closed` | Triggers manual `deploy:staging`, validates environment promotions, and closes on production delivery |
+| **`[Dev]`** | `Development` → `QABacklog` | Creates branch (`feature/<id>-<slug>`) from clean `main`, verifies in `Local` (`/dev check`), runs `/refin sync <id>`, opens MR with `Refs #<id>` (never `Closes #<id>`), integrates into **`dev`** (triggering `deploy:dev`) while **keeping `feature/*` alive** |
+| **`[QA]`** | `QABacklog` → `QA` → `Done` | Validates in `Dev` (`/qa start` / `/qa finish` / `/qa reject`), verifies Acceptance Criteria; pre-release bugs branch off `feature/<id>` and close directly on retest |
+| **`[Release]`** | `Done` → `Staging*` → `PreProd*` → `Closed` | Selectively merges `Done` branches into **`main`** (`/release staging <ids>` -> auto `deploy:staging` + sync `main -> dev`), cuts SemVer tags (`vX.Y.Z-rc.N`, `vX.Y.Z`), and handles emergency `hotfix/*` back-merges |
 
 ### Definition of Ready (Entry to `DevBacklog`)
 - Clear goal / user story and testable Acceptance Criteria.
@@ -105,27 +105,28 @@ To simulate a real product engineering team, every stage transition logs a conci
 - Prototype or technical design validated (when applicable) and dependencies known.
 
 ### Definition of Done (Entry to `Done`)
-- Code implemented on a dedicated branch and linked to the issue.
+- Code implemented on a dedicated branch and linked to the issue (`Refs #<id>`).
+- Living Feature Spec synced on the same delivery branch (`docs/features/` via `/refin sync <id>`) and transient `docs/specs/issue-<id>.md` removed.
 - Automated tests passing without regressions.
-- QA verification completed and documented in an issue note.
+- QA verification completed in `Dev` and documented in an issue note.
 
 ---
 
-## 3.1 Git-Driven Branch-Prefix Lifecycle (Automated CI Sync)
+## 3.1 Git-Driven Branch-Prefix Lifecycle (`KANBAN_PROFILE=app`)
 
-All 17 stages — including **Upstream (`Refin` & `Prototype`)** — are synchronized automatically by `.gitlab-ci.yml` (`scripts/ci/sync_kanban.py`) using deterministic Git branch prefixes, Merge Requests, and SemVer tags:
+All 17 stages — including **Upstream (`Refin` & `Prototype`)** — are synchronized automatically by `.gitlab-ci.yml` + `.gitlab/kanban-sync.yml` (`scripts/ci/sync_kanban.py`, `KANBAN_PROFILE=app`, `KANBAN_DEV_BRANCH=dev`) using Feature-Branch Promotion:
 
-| Git Event | Expected Artifact | Automated Board Move |
+| Git Event | Expected Artifact / Branch Lifecycle | Automated Board Move |
 | :--- | :--- | :--- |
-| Push `refin/<id>-<slug>` | `docs/specs/issue-<id>.md` | → `Refin` |
-| Merge `refin/<id>-<slug>` → `main` | Approved spec (`needs-prototype: true` → `ProtBacklog`) | → `ProtBacklog` or `DevBacklog` |
+| Push `refin/<id>-<slug>` | Transient delta spec `docs/specs/issue-<id>.md` (never mutates `docs/features/`) | → `Refin` |
+| Merge `refin/<id>-<slug>` → `main` *(+ sync `dev`)* | Approved transient delta spec (`needs-prototype: true` → `ProtBacklog`); branch deleted | → `ProtBacklog` or `DevBacklog` |
 | Push `proto/<id>-<slug>` | `docs/prototypes/issue-<id>/` | → `Prototype` |
-| Merge `proto/<id>-<slug>` → `main` | Approved prototype | → `DevBacklog` |
-| Push `feature\|fix\|chore/<id>-<slug>` / Open MR | `src/` & `tests/` (verified in `Local` + CI) | → `Development` |
-| Merge `feature\|fix\|chore/*` → `main` | Integrated on `main` & deployed to `Dev` (`deploy:dev`) | → `QABacklog` |
-| Manual `deploy:staging` on `main` | Promoted from `Dev` to `Staging` | `Done` → `StagingBacklog` |
-| Push tag `vX.Y.Z-rc.N` | Release Candidate | `StagingValidated` → `PreProdBacklog` |
-| Push tag `vX.Y.Z` | Final Production Release | `PreProdValidated` → `Closed` |
+| Merge `proto/<id>-<slug>` → `main` *(+ sync `dev`)* | Approved prototype; branch deleted | → `DevBacklog` |
+| Push `feature\|fix\|chore\|hotfix/<id>-<slug>` | `src/`, `tests/` & Living Feature Spec `docs/features/` (synced during `/dev finish` via `/refin sync <id>`, conditional for `fix/*`/`hotfix/*`) | → `Development` |
+| Merge `feature\|fix\|chore/*` → **`dev`** (`deploy:dev`) | Integrated & deployed to `Dev` for QA; **keep `feature/*` branch alive** (`Refs #<bug>` also re-queues pre-release bugs) | → `QABacklog` |
+| Selective merge `feature\|fix\|chore/*` → **`main`** (`deploy:staging`) | Only approved `Done` branches promoted via `/release staging <ids>`; **delete branch** + sync `main -> dev` | `Done` → `StagingBacklog` |
+| Push tag `vX.Y.Z-rc.N` (`deploy:preprod`) | Release Candidate (also supports `hotfix/<id>` express patch RC) | `StagingValidated` → `PreProdBacklog` |
+| Push tag `vX.Y.Z` (`deploy:prod`) | Final Production Release (hotfix requires mandatory back-merge into `main` & `dev`) | `PreProdValidated` → `Closed` |
 
 > **Setup Note:** Add a masked GitLab CI/CD variable `KANBAN_BOT_TOKEN` (Project/Personal Access Token with `api` scope) under **Settings → CI/CD → Variables**, and enable local commit checks with `git config core.hooksPath .githooks`.
 
