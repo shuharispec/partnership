@@ -91,6 +91,16 @@ import { UiButtonComponent, UiToastOutletComponent } from './shared/ui';
                 }
                 @if (auth.isAdmin()) {
                   <a
+                    routerLink="/approvals"
+                    routerLinkActive="bg-canvas-subtle text-ink font-semibold border-l-[3px] border-l-brand"
+                    class="flex items-center gap-2.5 px-4 py-3 text-[13px] font-medium text-ink-secondary hover:bg-canvas-subtle hover:text-ink border-b border-chrome-border/70 transition-colors whitespace-nowrap"
+                  >
+                    <svg class="h-4 w-4 shrink-0 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Approvals
+                  </a>
+                  <a
                     routerLink="/partners"
                     routerLinkActive="bg-canvas-subtle text-ink font-semibold border-l-[3px] border-l-brand"
                     class="flex items-center gap-2.5 px-4 py-3 text-[13px] font-medium text-ink-secondary hover:bg-canvas-subtle hover:text-ink border-b border-chrome-border/70 transition-colors whitespace-nowrap"
