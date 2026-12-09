@@ -61,7 +61,7 @@ function setupStatefulMvpRoutes(page: Page) {
   return Promise.all([
     page.route('**/api/v1/auth/login', async (route) => {
       const body = route.request().postDataJSON() as { email: string };
-      const isPartner = body.email.includes('partner');
+      const isPartner = body.email.toLowerCase().startsWith('partner@');
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -288,15 +288,14 @@ test.describe('MVP Full Flow E2E (Campaign -> Adhesion -> Approval -> Cap Table)
     await page.getByRole('link', { name: 'Campaigns' }).click();
     await expect(page).toHaveURL(/\/campaigns$/);
 
-    await page.getByRole('button', { name: /\+ New Campaign/i }).click();
-    await page.getByLabel('Campaign name').fill('MVP Slice 4 Campaign');
-    await page.getByLabel('Total quotas').fill('10000');
-    await page.getByLabel('Unit price (BRL)').fill('150');
-    await page.getByRole('button', { name: /Create Draft/i }).click();
+    await page.getByRole('button', { name: '+ New Campaign' }).click();
+    await page.getByLabel('Campaign Name').fill('MVP Slice 4 Campaign');
+    await page.getByLabel('Total Quotas').fill('10000');
+    await page.getByRole('button', { name: 'Save Draft' }).click();
 
     await expect(page.getByText('MVP Slice 4 Campaign')).toBeVisible();
-    await page.getByRole('button', { name: /^Publish$/i }).click();
-    await page.getByRole('button', { name: /Publish Campaign/i }).click();
+    await page.getByRole('button', { name: 'Publish' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Publish' }).click();
     await expect(page.getByText('Active').first()).toBeVisible();
 
     // 2. Partner submits a Pending adhesion request
@@ -308,29 +307,29 @@ test.describe('MVP Full Flow E2E (Campaign -> Adhesion -> Approval -> Cap Table)
     await expect(page).toHaveURL(/\/dashboard$/);
 
     await page.getByRole('link', { name: 'Campaigns' }).click();
-    await page.getByRole('button', { name: /Details/i }).click();
+    await page.getByRole('button', { name: 'View Details' }).click();
     await expect(page).toHaveURL(/\/campaigns\/cmp-e2e-1$/);
 
-    await page.getByLabel(/Quotas to request/i).fill('1000');
-    await page.getByRole('button', { name: /Request Adhesion/i }).click();
-    await page.getByRole('button', { name: /Confirm Request/i }).click();
-    await expect(page.getByText(/Pending adhesion request/i)).toBeVisible();
+    await page.getByLabel('Quotas to Acquire').fill('1000');
+    await page.getByRole('button', { name: 'Request Adhesion' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Submit Request' }).click();
+    await expect(page.getByText('Pending adhesion request on file')).toBeVisible();
 
     // 3. Admin approves the request in /approvals
     await page.getByRole('button', { name: /Sign out/i }).click();
     await loginAs(page, 'admin@partnership.local');
     await page.getByRole('link', { name: 'Approvals' }).click();
     await expect(page).toHaveURL(/\/approvals$/);
-    await expect(page.getByText('Ana Clara Partner')).toBeVisible();
+    await expect(page.getByText('Ana Clara Partner', { exact: true })).toBeVisible();
 
-    await page.getByRole('button', { name: /^Approve$/i }).click();
-    await page.getByRole('button', { name: /Approve Adhesion/i }).click();
+    await page.getByRole('button', { name: 'Approve' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Approve Adhesion' }).click();
     await expect(page.getByText(/Cap Table updated/i)).toBeVisible();
 
     // 4. Cap Table reflects +1,000 quotas for Ana Clara Partner
     await page.getByRole('link', { name: 'Dashboard' }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
-    await expect(page.getByText('Ana Clara Partner')).toBeVisible();
+    await expect(page.getByText('Ana Clara Partner', { exact: true })).toBeVisible();
     await expect(page.getByText('1,000').first()).toBeVisible();
   });
 
@@ -342,33 +341,32 @@ test.describe('MVP Full Flow E2E (Campaign -> Adhesion -> Approval -> Cap Table)
     // Seed campaign + pending adhesion via Admin & Partner
     await loginAs(page, 'admin@partnership.local');
     await page.getByRole('link', { name: 'Campaigns' }).click();
-    await page.getByRole('button', { name: /\+ New Campaign/i }).click();
-    await page.getByLabel('Campaign name').fill('Rejection Test Campaign');
-    await page.getByLabel('Total quotas').fill('5000');
-    await page.getByLabel('Unit price (BRL)').fill('100');
-    await page.getByRole('button', { name: /Create Draft/i }).click();
-    await page.getByRole('button', { name: /^Publish$/i }).click();
-    await page.getByRole('button', { name: /Publish Campaign/i }).click();
+    await page.getByRole('button', { name: '+ New Campaign' }).click();
+    await page.getByLabel('Campaign Name').fill('Rejection Test Campaign');
+    await page.getByLabel('Total Quotas').fill('5000');
+    await page.getByRole('button', { name: 'Save Draft' }).click();
+    await page.getByRole('button', { name: 'Publish' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Publish' }).click();
 
     await page.getByRole('button', { name: /Sign out/i }).click();
     await loginAs(page, 'partner@partnership.local');
     await page.getByRole('link', { name: 'Campaigns' }).click();
-    await page.getByRole('button', { name: /Details/i }).click();
-    await page.getByLabel(/Quotas to request/i).fill('500');
-    await page.getByRole('button', { name: /Request Adhesion/i }).click();
-    await page.getByRole('button', { name: /Confirm Request/i }).click();
+    await page.getByRole('button', { name: 'View Details' }).click();
+    await page.getByLabel('Quotas to Acquire').fill('500');
+    await page.getByRole('button', { name: 'Request Adhesion' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Submit Request' }).click();
 
     // Admin rejects with validation check
     await page.getByRole('button', { name: /Sign out/i }).click();
     await loginAs(page, 'admin@partnership.local');
     await page.getByRole('link', { name: 'Approvals' }).click();
 
-    await page.getByRole('button', { name: /^Reject$/i }).click();
-    await page.getByRole('button', { name: /Confirm Rejection/i }).click();
+    await page.getByRole('button', { name: 'Reject' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Confirm Rejection' }).click();
     await expect(page.getByText(/Justification must be at least 3 characters/i)).toBeVisible();
 
     await page.getByLabel('Rejection justification').fill('Compliance docs expired.');
-    await page.getByRole('button', { name: /Confirm Rejection/i }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Confirm Rejection' }).click();
     await expect(page.getByText(/Rejected adhesion request/i)).toBeVisible();
 
     // Cap Table does NOT include Ana Clara Partner
