@@ -167,6 +167,7 @@ app.MapPeopleEndpoints();
 app.MapPartnerEndpoints();
 app.MapCapTableEndpoints();
 app.MapCampaignEndpoints();
+app.MapAdhesionEndpoints();
 
 app.Run();
 

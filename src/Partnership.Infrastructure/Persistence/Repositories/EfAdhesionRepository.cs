@@ -2,11 +2,17 @@ using Microsoft.EntityFrameworkCore;
 using Partnership.Application.Campaigns;
 using Partnership.Application.Campaigns.Ports;
 using Partnership.Domain.Campaigns;
+using Partnership.Domain.CapTable;
 
 namespace Partnership.Infrastructure.Persistence.Repositories;
 
 public sealed class EfAdhesionRepository(PartnershipDbContext dbContext) : IAdhesionRepository
 {
+    public Task<AdhesionRequest?> GetByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
+        => dbContext.AdhesionRequests.FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
+
     public Task<AdhesionRequest?> GetPendingByCampaignAndPartnerAsync(
         Guid campaignId,
         Guid partnerId,
@@ -20,8 +26,87 @@ public sealed class EfAdhesionRepository(PartnershipDbContext dbContext) : IAdhe
     public async Task AddAsync(AdhesionRequest request, CancellationToken cancellationToken = default)
         => await dbContext.AdhesionRequests.AddAsync(request, cancellationToken);
 
+    public async Task AddOrUpdateCapTableQuotasAsync(
+        Guid partnerId,
+        long quotas,
+        DateTimeOffset utcNow,
+        CancellationToken cancellationToken = default)
+    {
+        var entry = await dbContext.CapTableEntries
+            .FirstOrDefaultAsync(e => e.PartnerId == partnerId, cancellationToken);
+
+        if (entry is null)
+        {
+            var created = CapTableEntry.Create(partnerId, CapTablePartnerType.Ativo, quotas, utcNow);
+            await dbContext.CapTableEntries.AddAsync(created, cancellationToken);
+            return;
+        }
+
+        entry.AddQuotas(quotas, utcNow);
+    }
+
     public Task SaveChangesAsync(CancellationToken cancellationToken = default)
         => dbContext.SaveChangesAsync(cancellationToken);
+
+    public async Task<AdhesionQueueSummaryDto> GetQueueAsync(
+        string? status,
+        Guid? campaignId,
+        string? search,
+        CancellationToken cancellationToken = default)
+    {
+        var allRows = await (
+            from adhesion in dbContext.AdhesionRequests.AsNoTracking()
+            join campaign in dbContext.Campaigns.AsNoTracking() on adhesion.CampaignId equals campaign.Id
+            select new { Adhesion = adhesion, Campaign = campaign })
+            .ToListAsync(cancellationToken);
+
+        var pendingCount = allRows.Count(r => r.Adhesion.Status == AdhesionStatus.Pending);
+        var approvedCount = allRows.Count(r => r.Adhesion.Status == AdhesionStatus.Approved);
+        var rejectedCount = allRows.Count(r => r.Adhesion.Status == AdhesionStatus.Rejected);
+        var pendingQuotas = allRows
+            .Where(r => r.Adhesion.Status == AdhesionStatus.Pending)
+            .Sum(r => r.Adhesion.RequestedQuotas);
+        var pendingAmount = allRows
+            .Where(r => r.Adhesion.Status == AdhesionStatus.Pending)
+            .Sum(r => r.Adhesion.TotalAmount);
+
+        var filtered = allRows.AsEnumerable();
+
+        if (!string.IsNullOrWhiteSpace(status) &&
+            !string.Equals(status.Trim(), "All", StringComparison.OrdinalIgnoreCase) &&
+            Enum.TryParse<AdhesionStatus>(status.Trim(), ignoreCase: true, out var parsedStatus))
+        {
+            filtered = filtered.Where(r => r.Adhesion.Status == parsedStatus);
+        }
+
+        if (campaignId.HasValue && campaignId.Value != Guid.Empty)
+        {
+            filtered = filtered.Where(r => r.Adhesion.CampaignId == campaignId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            filtered = filtered.Where(r =>
+                r.Adhesion.PartnerName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                r.Campaign.Name.Contains(term, StringComparison.OrdinalIgnoreCase));
+        }
+
+        var ordered = filtered
+            .OrderBy(r => r.Adhesion.Status == AdhesionStatus.Pending ? 0 : 1)
+            .ThenBy(r => r.Adhesion.Status == AdhesionStatus.Pending ? r.Adhesion.CreatedAt : DateTimeOffset.MaxValue)
+            .ThenByDescending(r => r.Adhesion.UpdatedAt)
+            .Select(r => AdhesionQueueItemDto.FromEntities(r.Adhesion, r.Campaign))
+            .ToList();
+
+        return new AdhesionQueueSummaryDto(
+            pendingCount,
+            approvedCount,
+            rejectedCount,
+            pendingQuotas,
+            pendingAmount,
+            ordered);
+    }
 
     public async Task<CampaignDetailDto?> GetCampaignDetailAsync(
         Guid campaignId,

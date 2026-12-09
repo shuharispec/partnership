@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Partnership.Application.Campaigns;
 using Partnership.Application.Campaigns.Commands;
+using Partnership.Application.Campaigns.Queries.GetAdhesions;
 using Partnership.Application.Campaigns.Queries.GetCampaignDetail;
 using Partnership.Application.Campaigns.Queries.GetCampaigns;
 using Partnership.Application.CapTable;
@@ -40,6 +41,9 @@ public static class DependencyInjection
         services.AddScoped<ICommandHandler<PublishCampaignCommand, CampaignDto?>, PublishCampaignCommandHandler>();
         services.AddScoped<ICommandHandler<CloseCampaignCommand, CampaignDto?>, CloseCampaignCommandHandler>();
         services.AddScoped<ICommandHandler<SubmitAdhesionCommand, AdhesionRequestDto?>, SubmitAdhesionCommandHandler>();
+        services.AddScoped<IQueryHandler<GetAdhesionsQuery, AdhesionQueueSummaryDto>, GetAdhesionsQueryHandler>();
+        services.AddScoped<ICommandHandler<ApproveAdhesionCommand, AdhesionQueueItemDto?>, ApproveAdhesionCommandHandler>();
+        services.AddScoped<ICommandHandler<RejectAdhesionCommand, AdhesionQueueItemDto?>, RejectAdhesionCommandHandler>();
 
         services.AddScoped<IQueryHandler<GetPeopleQuery, IReadOnlyList<PersonSummaryDto>>, GetPeopleQueryHandler>();
         services.AddScoped<ICommandHandler<PromoteToAdminCommand, PersonSummaryDto?>, PromoteToAdminCommandHandler>();

@@ -2,10 +2,10 @@
 
 - **Domain:** `campaigns`
 - **Status:** `Active`
-- **Last Synced Story:** `#36` *(consolidating `#29`, `#30`)*
+- **Last Synced Story:** `#31`
 
 ## 1. Domain Overview
-Manages the end-to-end lifecycle of equity quota subscription campaigns: from Admin creation and publication against available company treasury quotas, through Partner evaluation and interactive adhesion simulation, up to adhesion request submission (and future committee approval in `#31`).
+Manages the end-to-end lifecycle of equity quota subscription campaigns: from Admin creation and publication against available company treasury quotas, through Partner evaluation and interactive adhesion simulation, up to adhesion request submission and Admin approval/rejection with atomic Cap Table settlement.
 
 ## 2. Shared Actors, Entities & Cross-Cutting Rules
 - **Actors:**
@@ -22,3 +22,4 @@ Manages the end-to-end lifecycle of equity quota subscription campaigns: from Ad
 | :--- | :--- | :--- |
 | **Campaign Management** | [`management.md`](./management.md) | Listing, filtering, creating, editing (`Draft`), publishing (`Active`), and closing (`Closed`) campaigns (`/campaigns`). |
 | **Detail & Adhesion Simulator** | [`adhesion-simulator.md`](./adhesion-simulator.md) | Campaign terms view, real-time ownership/investment simulator, and `Pending` adhesion request submission (`/campaigns/:id`). |
+| **Adhesion Approval Queue** | [`approval-queue.md`](./approval-queue.md) | Admin queue to review, approve (atomic campaign debit + Cap Table update), or reject `Pending` adhesion requests (`/approvals`). |

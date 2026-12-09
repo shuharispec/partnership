@@ -3,14 +3,14 @@
 - **Domain:** `cap-table`
 - **Capability:** `overview`
 - **Status:** `Active`
-- **Last Synced Story:** `#36` *(consolidating `#28`)*
+- **Last Synced Story:** `#31`
 
 ---
 
 ## 1. Purpose & Scope
 Provides the main landing dashboard (`/dashboard`) displaying the company's current **Cap Table** equity composition: authorized vs. treasury vs. distributed quotas, visual equity distribution chart, and searchable/sortable shareholder breakdown backed by live API data.
 - **In Scope:** `GET /api/v1/cap-table` equity summary calculation, 3 executive KPI cards (`Total Authorized`, `In Treasury`, `Distributed`), SVG donut chart (`ui-donut-chart`), and interactive shareholder table (`ui-table`) with live search and sorting.
-- **Out of Scope / Boundaries:** Quota acquisition simulation and adhesion requests (owned by [`campaigns/adhesion-simulator.md`](./campaigns/adhesion-simulator.md)), approval queue cap-table mutations (planned in `#31`), and historical cap-table snapshots.
+- **Out of Scope / Boundaries:** Quota acquisition simulation and adhesion requests (owned by [`campaigns/adhesion-simulator.md`](./campaigns/adhesion-simulator.md)), approval queue cap-table mutations (owned by [`campaigns/approval-queue.md`](./campaigns/approval-queue.md)), and historical cap-table snapshots.
 
 ## 2. Actors & Permissions
 | Actor / Role | Allowed Actions | Restrictions / Guardrails |
