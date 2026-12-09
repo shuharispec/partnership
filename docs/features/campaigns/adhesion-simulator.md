@@ -3,14 +3,14 @@
 - **Domain:** `campaigns`
 - **Capability:** `adhesion-simulator`
 - **Status:** `Active`
-- **Last Synced Story:** `#36` *(consolidating `#30`, `#33`)*
+- **Last Synced Story:** `#31`
 
 ---
 
 ## 1. Purpose & Scope
 Provides the campaign detail and interactive quota adhesion simulator screen (`/campaigns/:id`), allowing a `Partner` to inspect campaign terms, simulate total investment and projected ownership `%` in real time, and submit a `Pending` adhesion request.
 - **In Scope:** `GET /api/v1/campaigns/{id}` detail + equity context, real-time client-side investment/ownership calculation, `POST /api/v1/campaigns/{id}/adhesions` submission, duplicate pending-request guard, and read-only status banners for non-`Active` campaigns.
-- **Out of Scope / Boundaries:** Campaign creation/editing/publishing (owned by [`management.md`](./management.md)), Admin approval/rejection queue and Cap Table quota debit (planned in `#31`).
+- **Out of Scope / Boundaries:** Campaign creation/editing/publishing (owned by [`management.md`](./management.md)), Admin approval/rejection queue and Cap Table quota debit (owned by [`approval-queue.md`](./approval-queue.md)).
 
 ## 2. Actors & Permissions
 | Actor / Role | Allowed Actions | Restrictions / Guardrails |

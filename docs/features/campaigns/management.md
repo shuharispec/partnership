@@ -3,14 +3,14 @@
 - **Domain:** `campaigns`
 - **Capability:** `management`
 - **Status:** `Active`
-- **Last Synced Story:** `#36` *(consolidating `#29`)*
+- **Last Synced Story:** `#31`
 
 ---
 
 ## 1. Purpose & Scope
 Allows Partnership Managers (`Admin`) to list, filter, create, edit (`Draft`), publish (`Active`), and close (`Closed`) quota subscription campaigns, while allowing `Partner` users to browse available campaigns on `/campaigns`.
 - **In Scope:** Campaign summary KPIs, search & status filter (`All | Draft | Active | Closed`), Create/Edit `Draft` drawer, treasury quota validation, and `Publish` / `Close` confirmation flows.
-- **Out of Scope / Boundaries:** Campaign detail view and adhesion simulation (owned by [`adhesion-simulator.md`](./adhesion-simulator.md)), approval queue processing (planned in `#31`).
+- **Out of Scope / Boundaries:** Campaign detail view and adhesion simulation (owned by [`adhesion-simulator.md`](./adhesion-simulator.md)), approval queue processing (owned by [`approval-queue.md`](./approval-queue.md)).
 
 ## 2. Actors & Permissions
 | Actor / Role | Allowed Actions | Restrictions / Guardrails |

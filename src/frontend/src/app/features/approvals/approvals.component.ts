@@ -1,13 +1,10 @@
 import { Dialog } from '@angular/cdk/dialog';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { AdhesionQueueItem, AdhesionStatus } from '../../core/models/approval.models';
-import {
-  MockStateService,
-  PROTOTYPE_VIEW_STATES,
-  PrototypeViewState
-} from '../../shared/services/mock-state.service';
+import { ApprovalApiService } from '../../core/services/approval-api.service';
+import { parseApiError } from '../../core/utils/api-error.util';
 import {
   UiAlertComponent,
   UiBadgeComponent,
@@ -26,7 +23,6 @@ import {
   UiToastService,
   UiTooltipDirective
 } from '../../shared/ui';
-import { createInitialApprovalMocks } from './approvals.mock';
 import { RejectAdhesionDialogComponent } from './reject-adhesion-dialog.component';
 
 type StatusFilterValue = 'All' | AdhesionStatus;
@@ -62,36 +58,25 @@ type StatusFilterValue = 'All' | AdhesionStatus;
           </p>
         </div>
 
-        <div class="flex items-end gap-2 shrink-0">
-          <div class="w-40">
-            <ui-select
-              id="prototype-state-select"
-              label="Prototype state"
-              ariaLabel="Prototype view state"
-              [options]="prototypeStateOptions"
-              [ngModel]="mockState.state()"
-              (ngModelChange)="onPrototypeStateChange($event)"
-            />
-          </div>
-          <ui-button
-            variant="secondary"
-            size="sm"
-            tooltip="Reset mocked approval queue to initial dataset"
-            (clicked)="resetMockData()"
-          >
-            Reset Mock
-          </ui-button>
-        </div>
+        <ui-button
+          variant="secondary"
+          size="sm"
+          [loading]="isLoading()"
+          tooltip="Reload adhesion requests from the server"
+          (clicked)="loadQueue()"
+        >
+          Refresh
+        </ui-button>
       </header>
 
-      @if (isError()) {
+      @if (errorMessage()) {
         <ui-alert
           tone="error"
           title="Failed to load approval queue"
-          message="Could not fetch pending adhesion requests from the server. Check your connection and try again."
+          [message]="errorMessage()!"
           code="APPROVALS_API_ERROR"
           actionLabel="Retry"
-          (actionClicked)="retryLoad()"
+          (actionClicked)="loadQueue()"
         />
       }
 
@@ -260,7 +245,8 @@ type StatusFilterValue = 'All' | AdhesionStatus;
                   <ui-button
                     variant="primary"
                     size="sm"
-                    [disabled]="!canApprove(row)"
+                    [disabled]="!canApprove(row) || busyId() === row.id"
+                    [loading]="busyId() === row.id"
                     [tooltip]="approveTooltip(row)"
                     (clicked)="approveRequest(row)"
                   >
@@ -269,6 +255,7 @@ type StatusFilterValue = 'All' | AdhesionStatus;
                   <ui-button
                     variant="danger"
                     size="sm"
+                    [disabled]="busyId() === row.id"
                     tooltip="Reject request with mandatory justification"
                     (clicked)="rejectRequest(row)"
                   >
@@ -287,16 +274,11 @@ type StatusFilterValue = 'All' | AdhesionStatus;
     </div>
   `
 })
-export class ApprovalsComponent {
-  readonly mockState = inject(MockStateService);
+export class ApprovalsComponent implements OnInit {
+  private readonly api = inject(ApprovalApiService);
   private readonly confirm = inject(UiConfirmService);
   private readonly toast = inject(UiToastService);
   private readonly dialog = inject(Dialog);
-
-  readonly prototypeStateOptions: readonly UiSelectOption[] = PROTOTYPE_VIEW_STATES.map((s) => ({
-    label: s.charAt(0).toUpperCase() + s.slice(1),
-    value: s
-  }));
 
   readonly statusFilterOptions: readonly UiSelectOption[] = [
     { label: 'Pending', value: 'Pending' },
@@ -305,22 +287,19 @@ export class ApprovalsComponent {
     { label: 'All statuses', value: 'All' }
   ];
 
-  private readonly items = signal<AdhesionQueueItem[]>(createInitialApprovalMocks());
+  readonly items = signal<readonly AdhesionQueueItem[]>([]);
+  readonly pendingCount = signal(0);
+  readonly approvedCount = signal(0);
+  readonly pendingQuotas = signal(0);
+  readonly pendingAmount = signal(0);
+
+  readonly isLoading = signal(false);
+  readonly busyId = signal<string | null>(null);
+  readonly errorMessage = signal<string | null>(null);
 
   readonly searchTerm = signal('');
   readonly statusFilter = signal<StatusFilterValue>('Pending');
   readonly campaignFilter = signal<string>('All');
-
-  readonly isLoading = computed(() => this.mockState.state() === 'loading');
-  readonly isError = computed(() => this.mockState.state() === 'error');
-
-  readonly activeDataset = computed<readonly AdhesionQueueItem[]>(() => {
-    const state = this.mockState.state();
-    if (state === 'empty' || state === 'error') {
-      return [];
-    }
-    return this.items();
-  });
 
   readonly campaignFilterOptions = computed<readonly UiSelectOption[]>(() => {
     const seen = new Map<string, string>();
@@ -332,26 +311,6 @@ export class ApprovalsComponent {
       ...Array.from(seen.entries()).map(([value, label]) => ({ label, value }))
     ];
   });
-
-  readonly pendingCount = computed(
-    () => this.activeDataset().filter((i) => i.status === 'Pending').length
-  );
-
-  readonly approvedCount = computed(
-    () => this.activeDataset().filter((i) => i.status === 'Approved').length
-  );
-
-  readonly pendingQuotas = computed(() =>
-    this.activeDataset()
-      .filter((i) => i.status === 'Pending')
-      .reduce((sum, i) => sum + i.requestedQuotas, 0)
-  );
-
-  readonly pendingAmount = computed(() =>
-    this.activeDataset()
-      .filter((i) => i.status === 'Pending')
-      .reduce((sum, i) => sum + i.totalAmount, 0)
-  );
 
   readonly pendingQuotasFormatted = computed(() =>
     this.pendingQuotas().toLocaleString('en-US')
@@ -366,53 +325,50 @@ export class ApprovalsComponent {
     const status = this.statusFilter();
     const campaignId = this.campaignFilter();
 
-    return [...this.activeDataset()]
-      .filter((item) => {
-        if (status !== 'All' && item.status !== status) {
+    return [...this.items()].filter((item) => {
+      if (status !== 'All' && item.status !== status) {
+        return false;
+      }
+      if (campaignId !== 'All' && item.campaignId !== campaignId) {
+        return false;
+      }
+      if (query) {
+        const matchesPartner = item.partnerName.toLowerCase().includes(query);
+        const matchesCampaign = item.campaignName.toLowerCase().includes(query);
+        if (!matchesPartner && !matchesCampaign) {
           return false;
         }
-        if (campaignId !== 'All' && item.campaignId !== campaignId) {
-          return false;
-        }
-        if (query) {
-          const matchesPartner = item.partnerName.toLowerCase().includes(query);
-          const matchesCampaign = item.campaignName.toLowerCase().includes(query);
-          if (!matchesPartner && !matchesCampaign) {
-            return false;
-          }
-        }
-        return true;
-      })
-      .sort((a, b) => {
-        if (a.status === 'Pending' && b.status !== 'Pending') return -1;
-        if (a.status !== 'Pending' && b.status === 'Pending') return 1;
-        if (a.status === 'Pending' && b.status === 'Pending') {
-          return a.createdAt.localeCompare(b.createdAt);
-        }
-        return b.updatedAt.localeCompare(a.updatedAt);
-      });
+      }
+      return true;
+    });
   });
 
-  onPrototypeStateChange(next: string): void {
-    this.mockState.setState(next as PrototypeViewState);
+  ngOnInit(): void {
+    this.loadQueue();
+  }
+
+  loadQueue(): void {
+    this.isLoading.set(true);
+    this.errorMessage.set(null);
+
+    this.api.getQueue('All').subscribe({
+      next: (summary) => {
+        this.items.set(summary.items);
+        this.pendingCount.set(summary.pendingCount);
+        this.approvedCount.set(summary.approvedCount);
+        this.pendingQuotas.set(summary.pendingQuotas);
+        this.pendingAmount.set(summary.pendingAmount);
+        this.isLoading.set(false);
+      },
+      error: (err) => {
+        this.errorMessage.set(parseApiError(err).message);
+        this.isLoading.set(false);
+      }
+    });
   }
 
   onStatusFilterChange(next: string): void {
     this.statusFilter.set(next as StatusFilterValue);
-  }
-
-  retryLoad(): void {
-    this.mockState.setState('filled');
-    this.toast.info('Approval queue reloaded.');
-  }
-
-  resetMockData(): void {
-    this.items.set(createInitialApprovalMocks());
-    this.searchTerm.set('');
-    this.statusFilter.set('Pending');
-    this.campaignFilter.set('All');
-    this.mockState.setState('filled');
-    this.toast.info('Prototype mock dataset reset.');
   }
 
   hasInsufficientBalance(item: AdhesionQueueItem): boolean {
@@ -465,32 +421,20 @@ export class ApprovalsComponent {
       return;
     }
 
-    const now = new Date().toISOString();
-    const nextRemaining = Math.max(0, item.campaignRemainingQuotas - item.requestedQuotas);
-
-    this.items.update((list) =>
-      list.map((entry) => {
-        if (entry.id === item.id) {
-          return {
-            ...entry,
-            status: 'Approved',
-            campaignRemainingQuotas: nextRemaining,
-            updatedAt: now
-          };
-        }
-        if (entry.campaignId === item.campaignId) {
-          return {
-            ...entry,
-            campaignRemainingQuotas: nextRemaining
-          };
-        }
-        return entry;
-      })
-    );
-
-    this.toast.success(
-      `Approved ${item.requestedQuotas.toLocaleString('en-US')} quotas for ${item.partnerName}. Cap Table updated.`
-    );
+    this.busyId.set(item.id);
+    this.api.approve(item.id).subscribe({
+      next: () => {
+        this.busyId.set(null);
+        this.toast.success(
+          `Approved ${item.requestedQuotas.toLocaleString('en-US')} quotas for ${item.partnerName}. Cap Table updated.`
+        );
+        this.loadQueue();
+      },
+      error: (err) => {
+        this.busyId.set(null);
+        this.toast.error(parseApiError(err).message);
+      }
+    });
   }
 
   async rejectRequest(item: AdhesionQueueItem): Promise<void> {
@@ -506,21 +450,18 @@ export class ApprovalsComponent {
       return;
     }
 
-    const now = new Date().toISOString();
-    this.items.update((list) =>
-      list.map((entry) =>
-        entry.id === item.id
-          ? {
-              ...entry,
-              status: 'Rejected',
-              rejectionReason: reason,
-              updatedAt: now
-            }
-          : entry
-      )
-    );
-
-    this.toast.success(`Rejected adhesion request for ${item.partnerName}.`);
+    this.busyId.set(item.id);
+    this.api.reject(item.id, reason).subscribe({
+      next: () => {
+        this.busyId.set(null);
+        this.toast.success(`Rejected adhesion request for ${item.partnerName}.`);
+        this.loadQueue();
+      },
+      error: (err) => {
+        this.busyId.set(null);
+        this.toast.error(parseApiError(err).message);
+      }
+    });
   }
 
   formatCurrency(value: number): string {
