@@ -4,6 +4,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import {
+  LotTransferRequest,
   QuotaLotDto,
   QuotaLotOwnerType,
   QuotaLotStatus,
@@ -11,6 +12,7 @@ import {
   TreasurySummaryDto,
   TreasuryWriteOffRequest
 } from '../../core/models/treasury.models';
+import { PartnerApiService } from '../../core/services/partner-api.service';
 import { TreasuryService } from '../../core/services/treasury.service';
 import {
   UiAlertComponent,
@@ -21,6 +23,7 @@ import {
   UiCardComponent,
   UiCellDirective,
   UiColumnDirective,
+  UiConfirmService,
   UiEmptyStateComponent,
   UiInputComponent,
   UiSelectComponent,
@@ -32,8 +35,14 @@ import {
 import { TreasuryIntakeDialogComponent } from './treasury-intake-dialog.component';
 import {
   TreasuryLotDetailDialogComponent,
+  TreasuryLotDetailDialogData,
   TreasuryLotDetailResult
 } from './treasury-lot-detail-dialog.component';
+import {
+  TransferPartnerOption,
+  TreasuryTransferDialogComponent,
+  TreasuryTransferDialogData
+} from './treasury-transfer-dialog.component';
 import {
   TreasuryWriteOffDialogComponent,
   TreasuryWriteOffDialogData
@@ -79,7 +88,7 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
             Treasury &amp; Quota Lots
           </h1>
           <p class="text-sm text-ink-muted mt-1">
-            Control authorized equity lots, register treasury intakes (aportes), and perform audited write-offs (baixas).
+            Control authorized equity lots, register treasury intakes, transfer or split lots, and perform audited write-offs.
           </p>
         </div>
 
@@ -152,7 +161,7 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
               id="treasury-search"
               type="search"
               label="Search"
-              placeholder="Partner, origin, or notes..."
+              placeholder="Lot ID, partner, origin, or notes..."
               [ngModel]="searchTerm()"
               (ngModelChange)="searchTerm.set($event)"
             />
@@ -182,14 +191,24 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
           >
             <ui-column key="ownerType" header="Owner" [sortable]="true">
               <ng-template uiCell let-lot>
-                @if (lot.ownerType === 'Treasury') {
-                  <ui-badge tone="brand">Treasury</ui-badge>
-                } @else {
-                  <div class="flex flex-col">
-                    <span class="font-medium text-ink">{{ lot.partnerName || 'Partner' }}</span>
-                    <span class="text-[11px] text-ink-muted">Partner Lot</span>
+                <div class="flex flex-col gap-0.5">
+                  <div class="flex items-center gap-1.5">
+                    @if (lot.ownerType === 'Treasury') {
+                      <ui-badge tone="brand">Treasury</ui-badge>
+                    } @else {
+                      <span class="font-medium text-ink">{{ lot.partnerName || 'Partner' }}</span>
+                    }
+                    @if (lot.parentLotId) {
+                      <ui-badge
+                        tone="silver"
+                        [tooltip]="'Split from parent lot ' + lot.parentLotId"
+                      >
+                        Split
+                      </ui-badge>
+                    }
                   </div>
-                }
+                  <span class="font-mono text-[11px] text-ink-muted">{{ lot.id }}</span>
+                </div>
               </ng-template>
             </ui-column>
 
@@ -244,11 +263,21 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
                   <ui-button
                     variant="secondary"
                     size="sm"
-                    tooltip="Inspect lot breakdown and write-off notes"
+                    tooltip="Inspect lot breakdown, lineage, and audit history"
                     (clicked)="openDetailDialog(lot)"
                   >
                     View
                   </ui-button>
+                  @if (canTransfer(lot)) {
+                    <ui-button
+                      variant="primary"
+                      size="sm"
+                      tooltip="Transfer or split available quotas from this lot"
+                      (clicked)="openTransferDialog(lot)"
+                    >
+                      Transfer
+                    </ui-button>
+                  }
                   @if (canWriteOff(lot)) {
                     <ui-button
                       variant="danger"
@@ -270,11 +299,14 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
 })
 export class TreasuryComponent implements OnInit {
   private readonly treasuryService = inject(TreasuryService);
+  private readonly partnerApi = inject(PartnerApiService);
   private readonly dialog = inject(Dialog);
+  private readonly confirm = inject(UiConfirmService);
   private readonly toast = inject(UiToastService);
 
   readonly lots = signal<QuotaLotDto[]>([]);
   readonly summary = signal<TreasurySummaryDto>(EMPTY_SUMMARY);
+  readonly activePartners = signal<readonly TransferPartnerOption[]>([]);
   readonly isLoading = signal(true);
   readonly errorMessage = signal<string | null>(null);
 
@@ -302,13 +334,14 @@ export class TreasuryComponent implements OnInit {
     }
 
     return this.lots().filter((lot) => {
-      const haystack = `${lot.id} ${lot.partnerName ?? ''} ${lot.origin} ${lot.notes ?? ''}`.toLowerCase();
+      const haystack = `${lot.id} ${lot.partnerName ?? ''} ${lot.origin} ${lot.notes ?? ''} ${lot.parentLotId ?? ''}`.toLowerCase();
       return haystack.includes(term);
     });
   });
 
   ngOnInit(): void {
     void this.loadLots();
+    void this.loadActivePartners();
   }
 
   async loadLots(): Promise<void> {
@@ -329,6 +362,17 @@ export class TreasuryComponent implements OnInit {
     }
   }
 
+  private async loadActivePartners(): Promise<void> {
+    try {
+      const page = await firstValueFrom(this.partnerApi.list({ status: 'Active', pageSize: 100 }));
+      this.activePartners.set(
+        page.items.map((p) => ({ id: p.id, name: p.name, email: p.email }))
+      );
+    } catch {
+      // Non-blocking: partner selector can retry when Transfer dialog opens.
+    }
+  }
+
   onOwnerFilterChange(next: OwnerFilterValue): void {
     this.ownerFilter.set(next);
     void this.loadLots();
@@ -337,6 +381,10 @@ export class TreasuryComponent implements OnInit {
   onStatusFilterChange(next: StatusFilterValue): void {
     this.statusFilter.set(next);
     void this.loadLots();
+  }
+
+  canTransfer(lot: QuotaLotDto): boolean {
+    return lot.status === 'Active' && lot.availableQuotas > 0;
   }
 
   canWriteOff(lot: QuotaLotDto): boolean {
@@ -383,13 +431,103 @@ export class TreasuryComponent implements OnInit {
   }
 
   async openDetailDialog(lot: QuotaLotDto): Promise<void> {
-    const ref = this.dialog.open<TreasuryLotDetailResult | null, QuotaLotDto>(
+    let detailed = lot;
+    try {
+      detailed = await firstValueFrom(this.treasuryService.getLotById(lot.id));
+    } catch {
+      // Fallback to already-loaded row if detail fetch fails transiently.
+    }
+
+    const allLots = this.lots();
+    const parentLot = detailed.parentLotId
+      ? allLots.find((l) => l.id === detailed.parentLotId) ?? null
+      : null;
+    const childIdSet = new Set(detailed.childLotIds ?? []);
+    const childLots =
+      childIdSet.size > 0
+        ? allLots.filter((l) => childIdSet.has(l.id))
+        : allLots.filter((l) => l.parentLotId === detailed.id);
+
+    const ref = this.dialog.open<TreasuryLotDetailResult | null, TreasuryLotDetailDialogData>(
       TreasuryLotDetailDialogComponent,
-      { data: lot }
+      { data: { lot: detailed, parentLot, childLots } }
     );
     const result = await firstValueFrom(ref.closed);
-    if (result?.action === 'write-off') {
-      await this.openWriteOffDialog(lot);
+    if (!result) {
+      return;
+    }
+
+    if (result.action === 'write-off') {
+      await this.openWriteOffDialog(detailed);
+    } else if (result.action === 'transfer') {
+      await this.openTransferDialog(detailed);
+    } else if (result.action === 'inspect') {
+      const target = this.lots().find((l) => l.id === result.lotId);
+      if (target) {
+        await this.openDetailDialog(target);
+      } else {
+        try {
+          const fetched = await firstValueFrom(this.treasuryService.getLotById(result.lotId));
+          await this.openDetailDialog(fetched);
+        } catch (err) {
+          this.toast.error(this.extractErrorMessage(err, 'Could not load linked quota lot.'));
+        }
+      }
+    }
+  }
+
+  async openTransferDialog(lot: QuotaLotDto): Promise<void> {
+    if (!this.canTransfer(lot)) {
+      return;
+    }
+
+    if (this.activePartners().length === 0) {
+      await this.loadActivePartners();
+    }
+
+    const ref = this.dialog.open<LotTransferRequest | null, TreasuryTransferDialogData>(
+      TreasuryTransferDialogComponent,
+      {
+        data: {
+          lot,
+          partners: this.activePartners(),
+          unreservedTreasuryQuotas: this.summary().unreservedTreasury
+        }
+      }
+    );
+    const result = await firstValueFrom(ref.closed);
+    if (!result) {
+      return;
+    }
+
+    const isFull = result.quantity === lot.totalQuotas;
+    const targetLabel =
+      result.targetOwnerType === 'Treasury'
+        ? 'Treasury'
+        : this.activePartners().find((p) => p.id === result.targetPartnerId)?.name ?? 'Partner';
+
+    const confirmed = await this.confirm.confirm({
+      title: isFull ? 'Confirm Full Lot Transfer?' : 'Confirm Partial Lot Split?',
+      message: isFull
+        ? `Reassign all ${result.quantity.toLocaleString('en-US')} quotas of ${lot.id} to ${targetLabel}?`
+        : `Split ${result.quantity.toLocaleString('en-US')} quotas from ${lot.id} into a new child lot for ${targetLabel}?`,
+      confirmLabel: isFull ? 'Transfer Lot' : 'Split & Transfer'
+    });
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      const outcome = await firstValueFrom(this.treasuryService.transfer(lot.id, result));
+      this.toast.success(
+        outcome.eventType === 'Transfer'
+          ? `Transferred ${result.quantity.toLocaleString('en-US')} quotas to ${targetLabel}.`
+          : `Split ${result.quantity.toLocaleString('en-US')} quotas into child lot ${outcome.targetLot.id} for ${targetLabel}.`
+      );
+      await this.loadLots();
+    } catch (err) {
+      this.toast.error(this.extractErrorMessage(err, 'Failed to transfer quota lot.'));
     }
   }
 

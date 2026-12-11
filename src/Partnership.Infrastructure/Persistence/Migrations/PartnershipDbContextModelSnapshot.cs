@@ -636,6 +636,10 @@ namespace Partnership.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("owner_type");
 
+                    b.Property<Guid?>("ParentLotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_lot_id");
+
                     b.Property<Guid?>("PartnerId")
                         .HasColumnType("uuid")
                         .HasColumnName("partner_id");
@@ -666,6 +670,9 @@ namespace Partnership.Infrastructure.Persistence.Migrations
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ParentLotId")
+                        .HasDatabaseName("ix_quota_lots_parent_lot_id");
 
                     b.HasIndex("PartnerId")
                         .HasDatabaseName("ix_quota_lots_partner_id");
@@ -871,6 +878,11 @@ namespace Partnership.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Partnership.Domain.Treasury.QuotaLot", b =>
                 {
+                    b.HasOne("Partnership.Domain.Treasury.QuotaLot", null)
+                        .WithMany()
+                        .HasForeignKey("ParentLotId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Partnership.Domain.Partners.Partner", null)
                         .WithMany()
                         .HasForeignKey("PartnerId")

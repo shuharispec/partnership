@@ -4,7 +4,9 @@ using Partnership.Application.Auth;
 using Partnership.Application.Common.CQRS;
 using Partnership.Application.Treasury;
 using Partnership.Application.Treasury.Commands.RegisterTreasuryIntake;
+using Partnership.Application.Treasury.Commands.TransferQuotaLot;
 using Partnership.Application.Treasury.Commands.WriteOffTreasuryLot;
+using Partnership.Application.Treasury.Queries.GetTreasuryLotById;
 using Partnership.Application.Treasury.Queries.GetTreasuryLots;
 using Partnership.Domain.Treasury;
 
@@ -23,6 +25,12 @@ public static class TreasuryEndpoints
         long Quantity,
         string Reason);
 
+    public sealed record TransferQuotaLotRequest(
+        long Quantity,
+        string TargetOwnerType,
+        Guid? TargetPartnerId,
+        string Reason);
+
     public static RouteGroupBuilder MapTreasuryEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapGroup("/api/v1/treasury/lots")
@@ -35,6 +43,14 @@ public static class TreasuryEndpoints
             .Produces<TreasuryLotsResponseDto>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        group.MapGet("/{id:guid}", GetLotByIdAsync)
+            .WithName("GetTreasuryLotById")
+            .WithSummary("Get quota lot details including parent and child lineage")
+            .Produces<QuotaLotDto>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPost("/intake", RegisterIntakeAsync)
             .WithName("RegisterTreasuryIntake")
@@ -56,6 +72,17 @@ public static class TreasuryEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
+        group.MapPost("/{id:guid}/transfer", TransferAsync)
+            .WithName("TransferQuotaLot")
+            .WithSummary("Transfer a quota lot in full or split partially into a child lot")
+            .Produces<LotTransferResultDto>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+
         return group;
     }
 
@@ -67,6 +94,15 @@ public static class TreasuryEndpoints
     {
         var result = await handler.HandleAsync(new GetTreasuryLotsQuery(ownerType, status), cancellationToken);
         return TypedResults.Ok(result);
+    }
+
+    public static async Task<Results<Ok<QuotaLotDto>, NotFound>> GetLotByIdAsync(
+        Guid id,
+        IQueryHandler<GetTreasuryLotByIdQuery, QuotaLotDto?> handler,
+        CancellationToken cancellationToken)
+    {
+        var lot = await handler.HandleAsync(new GetTreasuryLotByIdQuery(id), cancellationToken);
+        return lot is null ? TypedResults.NotFound() : TypedResults.Ok(lot);
     }
 
     public static async Task<Created<QuotaLotDto>> RegisterIntakeAsync(
@@ -103,6 +139,28 @@ public static class TreasuryEndpoints
             cancellationToken);
 
         return TypedResults.Ok(updated);
+    }
+
+    public static async Task<Ok<LotTransferResultDto>> TransferAsync(
+        Guid id,
+        TransferQuotaLotRequest request,
+        ClaimsPrincipal user,
+        ICommandHandler<TransferQuotaLotCommand, LotTransferResultDto> handler,
+        CancellationToken cancellationToken)
+    {
+        var (actorUserId, actorEmail) = ExtractActor(user);
+        var result = await handler.HandleAsync(
+            new TransferQuotaLotCommand(
+                id,
+                request.Quantity,
+                request.TargetOwnerType,
+                request.TargetPartnerId,
+                request.Reason,
+                actorUserId,
+                actorEmail),
+            cancellationToken);
+
+        return TypedResults.Ok(result);
     }
 
     private static (Guid? UserId, string? Email) ExtractActor(ClaimsPrincipal user)

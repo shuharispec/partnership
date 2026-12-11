@@ -55,6 +55,14 @@ public sealed class QuotaLotConfiguration : IEntityTypeConfiguration<QuotaLot>
             .HasForeignKey(l => l.PartnerId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.Property(l => l.ParentLotId)
+            .HasColumnName("parent_lot_id");
+
+        builder.HasOne<QuotaLot>()
+            .WithMany()
+            .HasForeignKey(l => l.ParentLotId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.Property(l => l.TotalQuotas)
             .HasColumnName("total_quotas")
             .IsRequired();
@@ -111,5 +119,8 @@ public sealed class QuotaLotConfiguration : IEntityTypeConfiguration<QuotaLot>
 
         builder.HasIndex(l => l.PartnerId)
             .HasDatabaseName("ix_quota_lots_partner_id");
+
+        builder.HasIndex(l => l.ParentLotId)
+            .HasDatabaseName("ix_quota_lots_parent_lot_id");
     }
 }

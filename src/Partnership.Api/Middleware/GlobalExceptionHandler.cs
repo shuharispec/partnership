@@ -92,6 +92,15 @@ public sealed class GlobalExceptionHandler(
                 domainException.Code);
         }
 
+        if (exception is ResourceNotFoundException notFoundException)
+        {
+            return (
+                StatusCodes.Status404NotFound,
+                "Not Found",
+                notFoundException.Message,
+                notFoundException.Code);
+        }
+
         if (exception is PartnerConflictException conflictException)
         {
             return (StatusCodes.Status409Conflict, "Conflict", conflictException.Message, null);
