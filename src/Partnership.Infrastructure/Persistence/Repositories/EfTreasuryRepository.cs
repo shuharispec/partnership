@@ -106,7 +106,14 @@ public sealed class EfTreasuryRepository(PartnershipDbContext dbContext) : ITrea
             .Select(l => l.Id)
             .ToListAsync(cancellationToken);
 
-        return MapToDto(row.Lot, row.PartnerName, childLotIds);
+        var reservationsByLot = await GetCampaignReservationsByLotAsync(cancellationToken);
+        var reservations = reservationsByLot.GetValueOrDefault(row.Lot.Id, []);
+        var lotReserved = reservations.Sum(r => r.RemainingQuotas);
+        var freeQuotas = row.Lot.OwnerType == QuotaLotOwnerType.Treasury
+            ? Math.Max(0L, row.Lot.AvailableQuotas - lotReserved)
+            : row.Lot.AvailableQuotas;
+
+        return MapToDto(row.Lot, row.PartnerName, childLotIds, lotReserved, freeQuotas, reservations);
     }
 
     public async Task<CompanyEquity> GetOrCreateCompanyEquityAsync(
