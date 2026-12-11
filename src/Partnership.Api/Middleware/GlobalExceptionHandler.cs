@@ -69,6 +69,11 @@ public sealed class GlobalExceptionHandler(
             return (StatusCodes.Status409Conflict, "Conflict", conflictException.Message, null);
         }
 
+        if (exception is ConcurrencyConflictException concurrencyException)
+        {
+            return (StatusCodes.Status409Conflict, "Conflict", concurrencyException.Message, "treasury.concurrency_conflict");
+        }
+
         if (exception is BadHttpRequestException badRequestException)
         {
             return (

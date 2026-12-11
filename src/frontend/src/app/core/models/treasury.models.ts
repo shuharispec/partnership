@@ -27,6 +27,19 @@ export interface QuotaLotDto {
   updatedAt: string;
 }
 
+export interface TreasurySummaryDto {
+  totalAuthorized: number;
+  inTreasury: number;
+  distributed: number;
+  reserved: number;
+  unreservedTreasury: number;
+}
+
+export interface TreasuryLotsResponseDto {
+  summary: TreasurySummaryDto;
+  lots: QuotaLotDto[];
+}
+
 export interface TreasuryIntakeRequest {
   totalQuotas: number;
   unitAccountingValue: number;
