@@ -150,7 +150,7 @@ test.describe('Dashboard / Cap Table E2E', () => {
 
     // Switch to Movement Ledger tab and inspect audit drawer
     await page.getByRole('tab', { name: /Movement Ledger/i }).click();
-    await expect(page.getByText('Adhesion Allocation')).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Adhesion Allocation' })).toBeVisible();
     await page.getByRole('button', { name: 'Details' }).click();
     await expect(page.getByRole('dialog', { name: /Cap Table ledger entry audit details/i })).toBeVisible();
     await expect(page.getByText('Approved adhesion for Q4 Program')).toBeVisible();

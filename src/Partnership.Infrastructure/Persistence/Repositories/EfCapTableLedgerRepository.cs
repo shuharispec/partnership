@@ -82,13 +82,14 @@ public sealed class EfCapTableLedgerRepository(PartnershipDbContext dbContext) :
         var query = BuildFilteredQuery(filter);
 
         var totalCount = await query.CountAsync(cancellationToken);
-        var items = await query
+        var rows = await query
             .OrderByDescending(x => x.Entry.OccurredAt)
             .ThenByDescending(x => x.Entry.SequenceNumber)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(x => MapToDto(x.Entry, x.PartnerName))
             .ToListAsync(cancellationToken);
+
+        var items = rows.Select(x => MapToDto(x.Entry, x.PartnerName)).ToList();
 
         return PagedResult<CapTableLedgerEntryDto>.Create(items, page, pageSize, totalCount);
     }
@@ -100,18 +101,17 @@ public sealed class EfCapTableLedgerRepository(PartnershipDbContext dbContext) :
     {
         var query = BuildFilteredQuery(filter);
 
-        var rows = await query
+        var fetched = await query
             .OrderByDescending(x => x.Entry.OccurredAt)
             .ThenByDescending(x => x.Entry.SequenceNumber)
             .Take(maxRows + 1)
-            .Select(x => MapToDto(x.Entry, x.PartnerName))
             .ToListAsync(cancellationToken);
 
-        var isTruncated = rows.Count > maxRows;
-        if (isTruncated)
-        {
-            rows = rows.Take(maxRows).ToList();
-        }
+        var isTruncated = fetched.Count > maxRows;
+        var rows = fetched
+            .Take(maxRows)
+            .Select(x => MapToDto(x.Entry, x.PartnerName))
+            .ToList();
 
         return (rows, isTruncated);
     }
@@ -156,7 +156,11 @@ public sealed class EfCapTableLedgerRepository(PartnershipDbContext dbContext) :
             from user in userGroup.DefaultIfEmpty()
             join person in dbContext.People.AsNoTracking() on user.PersonId equals person.Id into personGroup
             from person in personGroup.DefaultIfEmpty()
-            select new JoinedLedgerRow(entry, person != null ? person.Name : null);
+            select new JoinedLedgerRow
+            {
+                Entry = entry,
+                PartnerName = person != null ? person.Name : null
+            };
 
         if (filter.EventType.HasValue)
         {
@@ -195,7 +199,11 @@ public sealed class EfCapTableLedgerRepository(PartnershipDbContext dbContext) :
         return query;
     }
 
-    private sealed record JoinedLedgerRow(CapTableLedgerEntry Entry, string? PartnerName);
+    private sealed class JoinedLedgerRow
+    {
+        public required CapTableLedgerEntry Entry { get; init; }
+        public string? PartnerName { get; init; }
+    }
 
     private static CapTableLedgerEntryDto MapToDto(CapTableLedgerEntry e, string? partnerName) => new(
         e.Id,
