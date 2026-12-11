@@ -10,7 +10,7 @@ public sealed class CompanyEquityConfiguration : IEntityTypeConfiguration<Compan
     {
         builder.ToTable("company_equities", table =>
         {
-            table.HasCheckConstraint("ck_company_equities_total", "total_authorized > 0");
+            table.HasCheckConstraint("ck_company_equities_total", "total_authorized >= 0");
         });
 
         builder.HasKey(e => e.Id);
@@ -27,5 +27,8 @@ public sealed class CompanyEquityConfiguration : IEntityTypeConfiguration<Compan
         builder.Property(e => e.UpdatedAt)
             .HasColumnName("updated_at")
             .IsRequired();
+
+        builder.Property(e => e.RowVersion)
+            .IsRowVersion();
     }
 }

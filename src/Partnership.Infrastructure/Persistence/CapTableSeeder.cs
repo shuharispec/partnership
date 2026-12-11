@@ -5,6 +5,7 @@ using Partnership.Application.Auth;
 using Partnership.Domain.CapTable;
 using Partnership.Domain.Partners;
 using Partnership.Domain.People;
+using Partnership.Domain.Treasury;
 using Partnership.Domain.ValueObjects;
 using Partnership.Infrastructure.Auth;
 
@@ -93,6 +94,50 @@ public static class CapTableSeeder
         {
             await dbContext.SaveChangesAsync(cancellationToken);
             logger.LogInformation("Seeded initial Cap Table equity and partner quota entries.");
+        }
+
+        if (!await dbContext.QuotaLots.AnyAsync(cancellationToken))
+        {
+            var today = DateOnly.FromDateTime(now.UtcDateTime);
+            var equity = await dbContext.CompanyEquities
+                .AsNoTracking()
+                .OrderByDescending(e => e.UpdatedAt)
+                .FirstOrDefaultAsync(cancellationToken);
+            var capTableRows = await dbContext.CapTableEntries
+                .AsNoTracking()
+                .Where(e => e.Quotas > 0)
+                .ToListAsync(cancellationToken);
+
+            foreach (var entry in capTableRows)
+            {
+                dbContext.QuotaLots.Add(QuotaLot.CreatePartnerLot(
+                    entry.PartnerId,
+                    entry.Quotas,
+                    unitAccountingValue: 10.00m,
+                    acquisitionDate: today,
+                    origin: QuotaLotOrigin.Founding,
+                    notes: "Initial partner allocation seeded from Cap Table.",
+                    utcNow: now));
+            }
+
+            var distributed = capTableRows.Sum(e => e.Quotas);
+            var treasuryBalance = Math.Max(0L, (equity?.TotalAuthorized ?? 0L) - distributed);
+            if (treasuryBalance > 0)
+            {
+                dbContext.QuotaLots.Add(QuotaLot.CreateTreasuryIntake(
+                    treasuryBalance,
+                    unitAccountingValue: 10.00m,
+                    acquisitionDate: today,
+                    origin: QuotaLotOrigin.Founding,
+                    notes: "Initial founding treasury stock.",
+                    utcNow: now));
+            }
+
+            if (dbContext.ChangeTracker.HasChanges())
+            {
+                await dbContext.SaveChangesAsync(cancellationToken);
+                logger.LogInformation("Seeded initial QuotaLots from Cap Table baseline.");
+            }
         }
     }
 }

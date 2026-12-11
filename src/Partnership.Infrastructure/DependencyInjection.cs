@@ -9,6 +9,7 @@ using Partnership.Application.Campaigns.Ports;
 using Partnership.Application.CapTable.Ports;
 using Partnership.Application.Partners.Ports;
 using Partnership.Application.People.Ports;
+using Partnership.Application.Treasury.Ports;
 using Partnership.Infrastructure.Auth;
 using Partnership.Infrastructure.Persistence;
 using Partnership.Infrastructure.Persistence.Repositories;
@@ -56,6 +57,7 @@ public static class DependencyInjection
         services.AddScoped<IPartnerRepository, EfPartnerRepository>();
         services.AddScoped<IPartnerReadRepository, DapperPartnerReadRepository>();
         services.AddScoped<ICapTableReadRepository, EfCapTableReadRepository>();
+        services.AddScoped<ITreasuryRepository, EfTreasuryRepository>();
         services.AddScoped<ICampaignRepository, EfCampaignRepository>();
         services.AddScoped<ICampaignReadRepository, EfCampaignRepository>();
         services.AddScoped<IAdhesionRepository, EfAdhesionRepository>();

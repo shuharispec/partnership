@@ -1,0 +1,82 @@
+using FluentValidation;
+using Partnership.Application.Common.CQRS;
+using Partnership.Application.Treasury.Ports;
+using Partnership.Domain.Common;
+using Partnership.Domain.Treasury;
+
+namespace Partnership.Application.Treasury.Commands.WriteOffTreasuryLot;
+
+public sealed record WriteOffTreasuryLotCommand(
+    Guid LotId,
+    long Quantity,
+    string Reason);
+
+public sealed class WriteOffTreasuryLotCommandValidator : AbstractValidator<WriteOffTreasuryLotCommand>
+{
+    public WriteOffTreasuryLotCommandValidator()
+    {
+        RuleFor(x => x.LotId)
+            .NotEmpty();
+
+        RuleFor(x => x.Quantity)
+            .GreaterThan(0)
+            .WithMessage("Write-off quantity must be greater than zero.");
+
+        RuleFor(x => x.Reason)
+            .NotEmpty()
+            .MinimumLength(QuotaLot.MinWriteOffReasonLength)
+            .MaximumLength(QuotaLot.MaxWriteOffReasonLength);
+    }
+}
+
+public sealed class WriteOffTreasuryLotCommandHandler(
+    ITreasuryRepository repository,
+    IValidator<WriteOffTreasuryLotCommand> validator)
+    : ICommandHandler<WriteOffTreasuryLotCommand, QuotaLotDto>
+{
+    public async Task<QuotaLotDto> HandleAsync(
+        WriteOffTreasuryLotCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        await validator.ValidateAndThrowAsync(command, cancellationToken);
+
+        var lot = await repository.GetLotByIdAsync(command.LotId, cancellationToken)
+            ?? throw new DomainException("quotalot.not_found", $"Quota lot '{command.LotId}' was not found.");
+
+        var totalTreasuryAvailable = await repository.GetTotalTreasuryAvailableAsync(cancellationToken);
+        var reservedByCampaigns = await repository.GetReservedByActiveCampaignsAsync(cancellationToken);
+        var unreservedTreasury = Math.Max(0L, totalTreasuryAvailable - reservedByCampaigns);
+
+        if (command.Quantity > unreservedTreasury)
+        {
+            throw new DomainException(
+                "treasury.reserved_by_active_campaigns",
+                $"Cannot write off {command.Quantity} quotas because only {unreservedTreasury} unreserved Treasury quotas remain outside active campaigns.");
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        lot.WriteOff(command.Quantity, command.Reason, now);
+
+        var equity = await repository.GetOrCreateCompanyEquityAsync(now, cancellationToken);
+        equity.ApplyDelta(-command.Quantity, now);
+
+        await repository.SaveChangesAsync(cancellationToken);
+
+        return new QuotaLotDto(
+            lot.Id,
+            lot.OwnerType.ToString(),
+            lot.PartnerId,
+            PartnerName: null,
+            lot.TotalQuotas,
+            lot.AvailableQuotas,
+            lot.LockedQuotas,
+            lot.InNegotiationQuotas,
+            lot.UnitAccountingValue,
+            lot.AcquisitionDate,
+            lot.Origin.ToString(),
+            lot.Status.ToString(),
+            lot.Notes,
+            lot.CreatedAt,
+            lot.UpdatedAt);
+    }
+}

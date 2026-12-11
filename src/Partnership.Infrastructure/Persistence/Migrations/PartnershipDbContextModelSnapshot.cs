@@ -332,6 +332,12 @@ namespace Partnership.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<long>("TotalAuthorized")
                         .HasColumnType("bigint")
                         .HasColumnName("total_authorized");
@@ -344,7 +350,7 @@ namespace Partnership.Infrastructure.Persistence.Migrations
 
                     b.ToTable("company_equities", null, t =>
                         {
-                            t.HasCheckConstraint("ck_company_equities_total", "total_authorized > 0");
+                            t.HasCheckConstraint("ck_company_equities_total", "total_authorized >= 0");
                         });
                 });
 
@@ -450,6 +456,103 @@ namespace Partnership.Infrastructure.Persistence.Migrations
                         .HasFilter("deleted_at IS NULL");
 
                     b.ToTable("people", (string)null);
+                });
+
+            modelBuilder.Entity("Partnership.Domain.Treasury.QuotaLot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly>("AcquisitionDate")
+                        .HasColumnType("date")
+                        .HasColumnName("acquisition_date");
+
+                    b.Property<long>("AvailableQuotas")
+                        .HasColumnType("bigint")
+                        .HasColumnName("available_quotas");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long>("InNegotiationQuotas")
+                        .HasColumnType("bigint")
+                        .HasColumnName("in_negotiation_quotas");
+
+                    b.Property<long>("LockedQuotas")
+                        .HasColumnType("bigint")
+                        .HasColumnName("locked_quotas");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("origin");
+
+                    b.Property<string>("OwnerType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("owner_type");
+
+                    b.Property<Guid?>("PartnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("partner_id");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<long>("TotalQuotas")
+                        .HasColumnType("bigint")
+                        .HasColumnName("total_quotas");
+
+                    b.Property<decimal>("UnitAccountingValue")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("unit_accounting_value");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PartnerId")
+                        .HasDatabaseName("ix_quota_lots_partner_id");
+
+                    b.HasIndex("OwnerType", "Status")
+                        .HasDatabaseName("ix_quota_lots_owner_status");
+
+                    b.ToTable("quota_lots", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_quota_lots_balance", "available_quotas + locked_quotas + in_negotiation_quotas = total_quotas");
+
+                            t.HasCheckConstraint("ck_quota_lots_non_negative", "total_quotas >= 0 AND available_quotas >= 0 AND locked_quotas >= 0 AND in_negotiation_quotas >= 0");
+
+                            t.HasCheckConstraint("ck_quota_lots_origin", "origin IN ('Founding', 'CapitalIncrease', 'Buyback', 'Adjustment', 'Other')");
+
+                            t.HasCheckConstraint("ck_quota_lots_owner_partner", "(owner_type = 'Treasury' AND partner_id IS NULL) OR (owner_type = 'Partner' AND partner_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_quota_lots_owner_type", "owner_type IN ('Treasury', 'Partner')");
+
+                            t.HasCheckConstraint("ck_quota_lots_status", "status IN ('Active', 'Exhausted', 'Cancelled')");
+
+                            t.HasCheckConstraint("ck_quota_lots_unit_value", "unit_accounting_value >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Partnership.Infrastructure.Auth.ApplicationUser", b =>
@@ -610,6 +713,14 @@ namespace Partnership.Infrastructure.Persistence.Migrations
                         .HasForeignKey("Partnership.Domain.Partners.Partner", "UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Partnership.Domain.Treasury.QuotaLot", b =>
+                {
+                    b.HasOne("Partnership.Domain.Partners.Partner", null)
+                        .WithMany()
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Partnership.Infrastructure.Auth.ApplicationUser", b =>

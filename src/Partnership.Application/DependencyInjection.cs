@@ -18,6 +18,10 @@ using Partnership.Application.Partners.Queries.GetPartners;
 using Partnership.Application.People;
 using Partnership.Application.People.Commands.PromoteToAdmin;
 using Partnership.Application.People.Queries.GetPeople;
+using Partnership.Application.Treasury;
+using Partnership.Application.Treasury.Commands.RegisterTreasuryIntake;
+using Partnership.Application.Treasury.Commands.WriteOffTreasuryLot;
+using Partnership.Application.Treasury.Queries.GetTreasuryLots;
 
 namespace Partnership.Application;
 
@@ -47,6 +51,10 @@ public static class DependencyInjection
 
         services.AddScoped<IQueryHandler<GetPeopleQuery, IReadOnlyList<PersonSummaryDto>>, GetPeopleQueryHandler>();
         services.AddScoped<ICommandHandler<PromoteToAdminCommand, PersonSummaryDto?>, PromoteToAdminCommandHandler>();
+
+        services.AddScoped<IQueryHandler<GetTreasuryLotsQuery, TreasuryLotsResponseDto>, GetTreasuryLotsQueryHandler>();
+        services.AddScoped<ICommandHandler<RegisterTreasuryIntakeCommand, QuotaLotDto>, RegisterTreasuryIntakeCommandHandler>();
+        services.AddScoped<ICommandHandler<WriteOffTreasuryLotCommand, QuotaLotDto>, WriteOffTreasuryLotCommandHandler>();
 
         return services;
     }
