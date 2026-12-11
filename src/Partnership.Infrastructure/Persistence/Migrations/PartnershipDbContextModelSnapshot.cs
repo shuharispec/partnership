@@ -326,6 +326,142 @@ namespace Partnership.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Partnership.Domain.CapTable.CapTableLedgerEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ActorDisplayName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("actor_display_name");
+
+                    b.Property<Guid?>("ActorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_user_id");
+
+                    b.Property<long>("DistributedAfter")
+                        .HasColumnType("bigint")
+                        .HasColumnName("distributed_after");
+
+                    b.Property<long>("DistributedBefore")
+                        .HasColumnType("bigint")
+                        .HasColumnName("distributed_before");
+
+                    b.Property<DateOnly?>("EffectiveDate")
+                        .HasColumnType("date")
+                        .HasColumnName("effective_date");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("event_type");
+
+                    b.Property<long>("InTreasuryAfter")
+                        .HasColumnType("bigint")
+                        .HasColumnName("in_treasury_after");
+
+                    b.Property<long>("InTreasuryBefore")
+                        .HasColumnType("bigint")
+                        .HasColumnName("in_treasury_before");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<Guid?>("PartnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("partner_id");
+
+                    b.Property<long>("Quantity")
+                        .HasColumnType("bigint")
+                        .HasColumnName("quantity");
+
+                    b.Property<Guid?>("ReferenceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reference_id");
+
+                    b.Property<string>("ReferenceType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("reference_type");
+
+                    b.Property<long>("SequenceNumber")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("sequence_number");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("SequenceNumber"));
+
+                    b.Property<Guid?>("SourceLotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_lot_id");
+
+                    b.Property<Guid?>("TargetLotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_lot_id");
+
+                    b.Property<long>("TotalAuthorizedAfter")
+                        .HasColumnType("bigint")
+                        .HasColumnName("total_authorized_after");
+
+                    b.Property<long>("TotalAuthorizedBefore")
+                        .HasColumnType("bigint")
+                        .HasColumnName("total_authorized_before");
+
+                    b.Property<decimal?>("UnitValue")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("unit_value");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SourceLotId");
+
+                    b.HasIndex("TargetLotId");
+
+                    b.HasIndex("EventType", "OccurredAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_cap_table_ledger_event_type_occurred");
+
+                    b.HasIndex("OccurredAt", "SequenceNumber")
+                        .IsDescending()
+                        .HasDatabaseName("ix_cap_table_ledger_occurred_seq");
+
+                    b.HasIndex("PartnerId", "OccurredAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_cap_table_ledger_partner_occurred");
+
+                    b.HasIndex("ReferenceType", "ReferenceId")
+                        .HasDatabaseName("ix_cap_table_ledger_reference");
+
+                    b.ToTable("cap_table_ledger_entries", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cap_table_ledger_balance_after", "in_treasury_after + distributed_after = total_authorized_after");
+
+                            t.HasCheckConstraint("ck_cap_table_ledger_balance_before", "in_treasury_before + distributed_before = total_authorized_before");
+
+                            t.HasCheckConstraint("ck_cap_table_ledger_event_type", "event_type IN ('Intake', 'WriteOff', 'AdhesionAllocation', 'Transfer', 'Split')");
+
+                            t.HasCheckConstraint("ck_cap_table_ledger_non_negative_after", "total_authorized_after >= 0 AND in_treasury_after >= 0 AND distributed_after >= 0");
+
+                            t.HasCheckConstraint("ck_cap_table_ledger_non_negative_before", "total_authorized_before >= 0 AND in_treasury_before >= 0 AND distributed_before >= 0");
+
+                            t.HasCheckConstraint("ck_cap_table_ledger_quantity", "quantity > 0");
+
+                            t.HasCheckConstraint("ck_cap_table_ledger_unit_value", "unit_value IS NULL OR unit_value >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Partnership.Domain.CapTable.CompanyEquity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -704,6 +840,24 @@ namespace Partnership.Infrastructure.Persistence.Migrations
                         .HasForeignKey("PartnerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Partnership.Domain.CapTable.CapTableLedgerEntry", b =>
+                {
+                    b.HasOne("Partnership.Domain.Partners.Partner", null)
+                        .WithMany()
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Partnership.Domain.Treasury.QuotaLot", null)
+                        .WithMany()
+                        .HasForeignKey("SourceLotId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Partnership.Domain.Treasury.QuotaLot", null)
+                        .WithMany()
+                        .HasForeignKey("TargetLotId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Partnership.Domain.Partners.Partner", b =>

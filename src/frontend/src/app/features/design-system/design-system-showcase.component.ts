@@ -26,6 +26,8 @@ import {
   UiDrawerComponent,
   UiDropdownComponent,
   UiEmptyStateComponent,
+  UiEvolutionChartComponent,
+  UiEvolutionPoint,
   UiFileUploadComponent,
   UiInputComponent,
   UiProgressComponent,
@@ -69,6 +71,7 @@ import {
     UiDrawerComponent,
     UiDropdownComponent,
     UiEmptyStateComponent,
+    UiEvolutionChartComponent,
     UiFileUploadComponent,
     UiInputComponent,
     UiProgressComponent,
@@ -331,6 +334,15 @@ import {
                       @case ('drawer') {
                         <ui-button variant="secondary" (clicked)="drawerOpen.set(true)">Open Drawer Preview</ui-button>
                       }
+                      @case ('evolution-chart') {
+                        <ui-evolution-chart
+                          [points]="mockState.state() === 'empty' ? [] : demoEvolutionPoints"
+                          [loading]="mockState.state() === 'loading'"
+                          [error]="mockState.state() === 'error' ? 'Unable to load historical evolution.' : null"
+                          (daySelected)="toast.info('Selected day: ' + $event.date)"
+                          (retryClicked)="onStateChange('filled')"
+                        />
+                      }
                       @case ('progress') {
                         <div class="space-y-3">
                           <ui-progress label="Onboarding completion" [value]="68" [showValue]="true" tone="active" />
@@ -378,6 +390,16 @@ import {
                       <ui-stat-card label="Pending Review" [value]="7" tone="pending" [loading]="mockState.state() === 'loading'" />
                     </div>
                   }
+                </ui-card>
+
+                <ui-card title="Evolution Chart (ui-evolution-chart)" subtitle="Pure SVG step-after equity timeline with interactive legend and drill-down" accent="primary">
+                  <ui-evolution-chart
+                    [points]="mockState.state() === 'empty' ? [] : demoEvolutionPoints"
+                    [loading]="mockState.state() === 'loading'"
+                    [error]="mockState.state() === 'error' ? 'Unable to load historical evolution.' : null"
+                    (daySelected)="toast.info('Inspect ledger for ' + $event.date)"
+                    (retryClicked)="onStateChange('filled')"
+                  />
                 </ui-card>
 
                 <ui-card title="Donut Chart (ui-donut-chart)" subtitle="Pure SVG distribution chart with legend and skeleton state" accent="info">
@@ -541,6 +563,14 @@ export class DesignSystemShowcaseComponent {
     { label: 'Sudeste (BR-SE)', value: 'br-se' },
     { label: 'Sul (BR-S)', value: 'br-s' },
     { label: 'Nordeste (BR-NE)', value: 'br-ne' }
+  ];
+
+  readonly demoEvolutionPoints: readonly UiEvolutionPoint[] = [
+    { date: '2026-09-15', totalAuthorized: 100000, inTreasury: 100000, distributed: 0, eventCount: 1 },
+    { date: '2026-10-02', totalAuthorized: 100000, inTreasury: 55000, distributed: 45000, eventCount: 2 },
+    { date: '2026-11-04', totalAuthorized: 120000, inTreasury: 75000, distributed: 45000, eventCount: 1 },
+    { date: '2026-11-28', totalAuthorized: 120000, inTreasury: 55000, distributed: 65000, eventCount: 2 },
+    { date: '2026-12-11', totalAuthorized: 120000, inTreasury: 55000, distributed: 65000, eventCount: 0 }
   ];
 
   readonly demoTableRows = [

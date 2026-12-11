@@ -1,6 +1,8 @@
 using FluentValidation;
+using Partnership.Application.CapTable.Ports;
 using Partnership.Application.Common.CQRS;
 using Partnership.Application.Treasury.Ports;
+using Partnership.Domain.CapTable;
 using Partnership.Domain.Common;
 using Partnership.Domain.Treasury;
 
@@ -9,7 +11,9 @@ namespace Partnership.Application.Treasury.Commands.WriteOffTreasuryLot;
 public sealed record WriteOffTreasuryLotCommand(
     Guid LotId,
     long Quantity,
-    string Reason);
+    string Reason,
+    Guid? ActorUserId = null,
+    string? ActorEmail = null);
 
 public sealed class WriteOffTreasuryLotCommandValidator : AbstractValidator<WriteOffTreasuryLotCommand>
 {
@@ -31,6 +35,7 @@ public sealed class WriteOffTreasuryLotCommandValidator : AbstractValidator<Writ
 
 public sealed class WriteOffTreasuryLotCommandHandler(
     ITreasuryRepository repository,
+    ICapTableLedgerRepository ledgerRepository,
     IValidator<WriteOffTreasuryLotCommand> validator)
     : ICommandHandler<WriteOffTreasuryLotCommand, QuotaLotDto>
 {
@@ -58,8 +63,27 @@ public sealed class WriteOffTreasuryLotCommandHandler(
         lot.WriteOff(command.Quantity, command.Reason, now);
 
         var equity = await repository.GetOrCreateCompanyEquityAsync(now, cancellationToken);
+        var totalAuthorizedBefore = equity.TotalAuthorized;
+        var distributedBefore = await ledgerRepository.GetCurrentDistributedQuotasAsync(cancellationToken);
+        var actorName = await ledgerRepository.ResolveActorDisplayNameAsync(
+            command.ActorUserId,
+            command.ActorEmail,
+            cancellationToken);
+
         equity.ApplyDelta(-command.Quantity, now);
 
+        var ledgerEntry = CapTableLedgerEntry.CreateWriteOff(
+            sourceLotId: lot.Id,
+            quantity: command.Quantity,
+            unitValue: lot.UnitAccountingValue,
+            actorUserId: command.ActorUserId,
+            actorDisplayName: actorName,
+            totalAuthorizedBefore: totalAuthorizedBefore,
+            distributedBefore: distributedBefore,
+            reason: command.Reason,
+            occurredAt: now);
+
+        await ledgerRepository.AddAsync(ledgerEntry, cancellationToken);
         await repository.SaveChangesAsync(cancellationToken);
 
         return new QuotaLotDto(
