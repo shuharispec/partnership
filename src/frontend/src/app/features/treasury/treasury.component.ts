@@ -15,6 +15,17 @@ import {
 import { PartnerApiService } from '../../core/services/partner-api.service';
 import { TreasuryService } from '../../core/services/treasury.service';
 import {
+  MockStateService,
+  PROTOTYPE_VIEW_STATES,
+  PrototypeViewState
+} from '../../shared/services/mock-state.service';
+import {
+  MOCK_PROTO_CAMPAIGNS,
+  MOCK_PROTO_TREASURY_LOTS,
+  buildMockTreasurySummary,
+  enrichLotsWithReservations
+} from '../campaigns/campaign-lot-binding.mock';
+import {
   UiAlertComponent,
   UiBadgeComponent,
   UiBadgeTone,
@@ -93,6 +104,16 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
         </div>
 
         <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <div class="w-44">
+            <ui-select
+              id="treasury-proto-state"
+              ariaLabel="Prototype view state"
+              [options]="protoStateOptions"
+              [ngModel]="mockState.state()"
+              (ngModelChange)="onProtoStateChange($event)"
+              tooltip="Issue #44 Prototype state switcher (strip before QABacklog)"
+            />
+          </div>
           <ui-button
             variant="primary"
             size="sm"
@@ -232,11 +253,11 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
                   </span>
                   <span class="block text-[11px] text-ink-muted font-mono tabular-nums">
                     {{ lot.availableQuotas.toLocaleString('en-US') }} avail
+                    @if ((lot.reservedByCampaigns ?? 0) > 0) {
+                      · {{ (lot.reservedByCampaigns ?? 0).toLocaleString('en-US') }} cmp res
+                    }
                     @if (lot.lockedQuotas > 0) {
                       · {{ lot.lockedQuotas.toLocaleString('en-US') }} lock
-                    }
-                    @if (lot.inNegotiationQuotas > 0) {
-                      · {{ lot.inNegotiationQuotas.toLocaleString('en-US') }} res
                     }
                   </span>
                 </div>
@@ -253,7 +274,9 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
 
             <ui-column key="status" header="Status" [sortable]="true">
               <ng-template uiCell let-lot>
-                <ui-badge [tone]="statusTone(lot.status)">{{ lot.status }}</ui-badge>
+                <ui-badge [tone]="statusTone(lot.status)">
+                  {{ lot.status === 'Exhausted' ? 'Depleted' : lot.status }}
+                </ui-badge>
               </ng-template>
             </ui-column>
 
@@ -300,9 +323,15 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
 export class TreasuryComponent implements OnInit {
   private readonly treasuryService = inject(TreasuryService);
   private readonly partnerApi = inject(PartnerApiService);
+  protected readonly mockState = inject(MockStateService);
   private readonly dialog = inject(Dialog);
   private readonly confirm = inject(UiConfirmService);
   private readonly toast = inject(UiToastService);
+
+  readonly protoStateOptions = PROTOTYPE_VIEW_STATES.map((s) => ({
+    label: `State: ${s.charAt(0).toUpperCase() + s.slice(1)}`,
+    value: s
+  }));
 
   readonly lots = signal<QuotaLotDto[]>([]);
   readonly summary = signal<TreasurySummaryDto>(EMPTY_SUMMARY);
@@ -323,7 +352,7 @@ export class TreasuryComponent implements OnInit {
   readonly statusFilterOptions: readonly UiSelectOption[] = [
     { value: 'All', label: 'All Statuses' },
     { value: 'Active', label: 'Active' },
-    { value: 'Exhausted', label: 'Exhausted' },
+    { value: 'Exhausted', label: 'Depleted' },
     { value: 'Cancelled', label: 'Cancelled' }
   ];
 
@@ -340,26 +369,51 @@ export class TreasuryComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    void this.loadLots();
-    void this.loadActivePartners();
+    this.applyPrototypeState(this.mockState.state());
+  }
+
+  onProtoStateChange(next: PrototypeViewState): void {
+    this.mockState.setState(next);
+    this.applyPrototypeState(next);
+  }
+
+  private applyPrototypeState(state: PrototypeViewState): void {
+    if (state === 'loading') {
+      this.isLoading.set(true);
+      this.errorMessage.set(null);
+      return;
+    }
+    if (state === 'error') {
+      this.isLoading.set(false);
+      this.lots.set([]);
+      this.summary.set(EMPTY_SUMMARY);
+      this.errorMessage.set('Simulated API error: unable to fetch Treasury lots and campaign reservations.');
+      return;
+    }
+    if (state === 'empty') {
+      this.isLoading.set(false);
+      this.errorMessage.set(null);
+      this.lots.set([]);
+      this.summary.set(EMPTY_SUMMARY);
+      return;
+    }
+
+    this.isLoading.set(false);
+    this.errorMessage.set(null);
+    const enriched = enrichLotsWithReservations(MOCK_PROTO_TREASURY_LOTS, MOCK_PROTO_CAMPAIGNS);
+    const owner = this.ownerFilter();
+    const status = this.statusFilter();
+    const filtered = enriched.filter((lot) => {
+      const matchOwner = owner === 'All' || lot.ownerType === owner;
+      const matchStatus = status === 'All' || lot.status === status;
+      return matchOwner && matchStatus;
+    });
+    this.lots.set(filtered);
+    this.summary.set(buildMockTreasurySummary(enriched, MOCK_PROTO_CAMPAIGNS));
   }
 
   async loadLots(): Promise<void> {
-    this.isLoading.set(true);
-    this.errorMessage.set(null);
-
-    const owner = this.ownerFilter() === 'All' ? undefined : (this.ownerFilter() as QuotaLotOwnerType);
-    const status = this.statusFilter() === 'All' ? undefined : (this.statusFilter() as QuotaLotStatus);
-
-    try {
-      const response = await firstValueFrom(this.treasuryService.getLots(owner, status));
-      this.summary.set(response.summary);
-      this.lots.set(response.lots);
-    } catch (err) {
-      this.errorMessage.set(this.extractErrorMessage(err, 'Could not fetch quota lots from the server.'));
-    } finally {
-      this.isLoading.set(false);
-    }
+    this.applyPrototypeState(this.mockState.state());
   }
 
   private async loadActivePartners(): Promise<void> {
@@ -431,12 +485,7 @@ export class TreasuryComponent implements OnInit {
   }
 
   async openDetailDialog(lot: QuotaLotDto): Promise<void> {
-    let detailed = lot;
-    try {
-      detailed = await firstValueFrom(this.treasuryService.getLotById(lot.id));
-    } catch {
-      // Fallback to already-loaded row if detail fetch fails transiently.
-    }
+    const detailed = lot;
 
     const allLots = this.lots();
     const parentLot = detailed.parentLotId

@@ -11,6 +11,11 @@ import { AuthService } from '../../core/services/auth.service';
 import { CampaignApiService } from '../../core/services/campaign-api.service';
 import { parseApiError } from '../../core/utils/api-error.util';
 import {
+  MockStateService,
+  PROTOTYPE_VIEW_STATES,
+  PrototypeViewState
+} from '../../shared/services/mock-state.service';
+import {
   UiAlertComponent,
   UiBadgeComponent,
   UiBadgeTone,
@@ -21,8 +26,10 @@ import {
   UiEmptyStateComponent,
   UiInputComponent,
   UiProgressComponent,
+  UiSelectComponent,
   UiToastService
 } from '../../shared/ui';
+import { buildMockCampaignDetail } from './campaign-lot-binding.mock';
 
 @Component({
   selector: 'app-campaign-detail',
@@ -36,7 +43,8 @@ import {
     UiCardComponent,
     UiEmptyStateComponent,
     UiInputComponent,
-    UiProgressComponent
+    UiProgressComponent,
+    UiSelectComponent
   ],
   template: `
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
@@ -64,9 +72,21 @@ import {
           </p>
         </div>
 
-        <ui-button variant="secondary" (clicked)="goBack()">
-          Back to Campaigns
-        </ui-button>
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="w-44">
+            <ui-select
+              id="campaign-detail-proto-state"
+              ariaLabel="Prototype view state"
+              [options]="protoStateOptions"
+              [ngModel]="mockState.state()"
+              (ngModelChange)="onProtoStateChange($event)"
+              tooltip="Issue #44 Prototype state switcher (strip before QABacklog)"
+            />
+          </div>
+          <ui-button variant="secondary" (clicked)="goBack()">
+            Back to Campaigns
+          </ui-button>
+        </div>
       </header>
 
       @if (isLoading()) {
@@ -217,6 +237,88 @@ import {
             </ui-card>
 
             <ui-card>
+              <div class="space-y-4">
+                <div class="flex items-center justify-between gap-3 border-b border-edge pb-3">
+                  <div>
+                    <h2 class="text-base font-semibold text-ink">Bound Treasury Lots</h2>
+                    <p class="text-xs text-ink-muted mt-0.5">
+                      Designated equity pools and settlement consumption for this campaign.
+                    </p>
+                  </div>
+                  @if (boundLots().length > 0) {
+                    <ui-badge tone="brand">
+                      {{ boundLots().length }} lot{{ boundLots().length === 1 ? '' : 's' }} bound
+                    </ui-badge>
+                  } @else {
+                    <ui-badge tone="neutral">Unbound (FIFO)</ui-badge>
+                  }
+                </div>
+
+                @if (boundLots().length > 0) {
+                  <div class="space-y-2.5">
+                    @for (lot of boundLots(); track lot.lotId) {
+                      <div class="rounded-control border border-edge bg-canvas-subtle p-3 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <p class="font-mono text-xs font-semibold text-ink">{{ lot.lotId }}</p>
+                            <p class="text-[11px] text-ink-muted">
+                              {{ lot.origin === 'CapitalIncrease' ? 'Capital Increase' : lot.origin }} ·
+                              Acquired {{ lot.acquisitionDate }}
+                            </p>
+                          </div>
+                          @if (auth.isAdmin()) {
+                            <ui-button
+                              variant="ghost"
+                              size="sm"
+                              tooltip="Open Treasury workspace to inspect lot reservations"
+                              (clicked)="goToTreasury()"
+                            >
+                              Inspect in Treasury
+                            </ui-button>
+                          }
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 text-xs">
+                          <div>
+                            <span class="block text-ink-muted">Allocated</span>
+                            <strong class="font-mono tabular-nums text-ink">
+                              {{ lot.allocatedQuotas.toLocaleString('en-US') }}
+                            </strong>
+                          </div>
+                          <div>
+                            <span class="block text-ink-muted">Consumed</span>
+                            <strong class="font-mono tabular-nums text-ink">
+                              {{ lot.consumedQuotas.toLocaleString('en-US') }}
+                            </strong>
+                          </div>
+                          <div>
+                            <span class="block text-ink-muted">Remaining</span>
+                            <strong class="font-mono tabular-nums text-status-active">
+                              {{ lot.remainingQuotas.toLocaleString('en-US') }}
+                            </strong>
+                          </div>
+                        </div>
+
+                        <ui-progress
+                          [label]="'Lot consumption for ' + lot.lotId"
+                          [value]="lot.consumedQuotas"
+                          [max]="lot.allocatedQuotas || 1"
+                          tone="brand"
+                          size="sm"
+                        />
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <ui-alert
+                    tone="info"
+                    message="This campaign is unbound. Approved adhesions settle FIFO against unreserved Treasury lots."
+                  />
+                }
+              </div>
+            </ui-card>
+
+            <ui-card>
               <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
                   <h3 class="text-sm font-semibold text-ink">Your Current Equity Position</h3>
@@ -316,8 +418,14 @@ export class CampaignDetailComponent {
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
   private readonly campaignApi = inject(CampaignApiService);
+  protected readonly mockState = inject(MockStateService);
   private readonly confirm = inject(UiConfirmService);
   private readonly toast = inject(UiToastService);
+
+  readonly protoStateOptions = PROTOTYPE_VIEW_STATES.map((s) => ({
+    label: `State: ${s.charAt(0).toUpperCase() + s.slice(1)}`,
+    value: s
+  }));
 
   private readonly campaignId = signal<string>('');
   private readonly detail = signal<CampaignDetail | null>(null);
@@ -345,6 +453,7 @@ export class CampaignDetailComponent {
   }
 
   readonly campaign = computed<Campaign | null>(() => this.detail()?.campaign ?? null);
+  readonly boundLots = computed(() => this.campaign()?.boundLots ?? []);
   readonly companyTotalAuthorized = computed(() => this.detail()?.companyTotalAuthorized ?? 0);
   readonly partnerCurrentQuotas = computed(() => this.detail()?.partnerCurrentQuotas ?? 0);
   readonly existingPendingRequest = computed<AdhesionRequest | null>(
@@ -449,27 +558,43 @@ export class CampaignDetailComponent {
   });
 
   loadDetail(): void {
-    const id = this.campaignId();
-    if (!id) return;
+    this.applyPrototypeState(this.mockState.state());
+  }
 
-    this.isLoading.set(true);
+  onProtoStateChange(next: PrototypeViewState): void {
+    this.mockState.setState(next);
+    this.applyPrototypeState(next);
+  }
+
+  private applyPrototypeState(state: PrototypeViewState): void {
+    if (state === 'loading') {
+      this.isLoading.set(true);
+      this.errorMessage.set(null);
+      this.notFound.set(false);
+      return;
+    }
+    if (state === 'error') {
+      this.isLoading.set(false);
+      this.notFound.set(false);
+      this.detail.set(null);
+      this.errorMessage.set('Simulated API error: unable to fetch campaign detail and bound lots.');
+      return;
+    }
+    if (state === 'empty') {
+      this.isLoading.set(false);
+      this.errorMessage.set(null);
+      this.detail.set(null);
+      this.notFound.set(true);
+      return;
+    }
+    this.isLoading.set(false);
     this.errorMessage.set(null);
     this.notFound.set(false);
+    this.detail.set(buildMockCampaignDetail(this.campaignId()));
+  }
 
-    this.campaignApi.getDetail(id).subscribe({
-      next: (data) => {
-        this.detail.set(data);
-        this.isLoading.set(false);
-      },
-      error: (err) => {
-        this.isLoading.set(false);
-        if (err?.status === 404) {
-          this.notFound.set(true);
-          return;
-        }
-        this.errorMessage.set(parseApiError(err).message);
-      }
-    });
+  goToTreasury(): void {
+    void this.router.navigate(['/treasury']);
   }
 
   onQuotasChange(value: string | number): void {
