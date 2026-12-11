@@ -19,6 +19,7 @@ public sealed class PartnershipDbContext(DbContextOptions<PartnershipDbContext> 
     public DbSet<CapTableEntry> CapTableEntries => Set<CapTableEntry>();
     public DbSet<CapTableLedgerEntry> CapTableLedgerEntries => Set<CapTableLedgerEntry>();
     public DbSet<Campaign> Campaigns => Set<Campaign>();
+    public DbSet<CampaignLot> CampaignLots => Set<CampaignLot>();
     public DbSet<AdhesionRequest> AdhesionRequests => Set<AdhesionRequest>();
     public DbSet<QuotaLot> QuotaLots => Set<QuotaLot>();
 

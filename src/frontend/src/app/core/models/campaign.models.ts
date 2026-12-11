@@ -1,4 +1,20 @@
+import { QuotaLotOrigin } from './treasury.models';
+
 export type CampaignStatus = 'Draft' | 'Active' | 'Closed';
+
+export interface CampaignLotAllocationInput {
+  lotId: string;
+  allocatedQuotas: number;
+}
+
+export interface CampaignBoundLotDto {
+  lotId: string;
+  origin: QuotaLotOrigin;
+  acquisitionDate: string; // ISO YYYY-MM-DD
+  allocatedQuotas: number;
+  consumedQuotas: number;
+  remainingQuotas: number;
+}
 
 export interface Campaign {
   id: string;
@@ -11,6 +27,9 @@ export interface Campaign {
   vestingMonths: number;
   lockUpMonths: number;
   status: CampaignStatus;
+  isLotBound?: boolean;
+  boundLotCount?: number;
+  boundLots?: readonly CampaignBoundLotDto[];
 }
 
 export interface CampaignsSummary {
@@ -26,6 +45,7 @@ export interface UpsertCampaignRequest {
   unitPrice: number;
   vestingMonths: number;
   lockUpMonths: number;
+  lotAllocations?: readonly CampaignLotAllocationInput[] | null;
 }
 
 export type AdhesionStatus = 'Pending' | 'Approved' | 'Rejected';

@@ -3,7 +3,7 @@
 - **Domain:** `campaigns`
 - **Capability:** `approval-queue`
 - **Status:** `Active`
-- **Last Synced Story:** `#38`
+- **Last Synced Story:** `#44`
 
 ---
 
@@ -20,10 +20,10 @@ Allows Partnership Managers (`Admin`) to review, approve, or reject `Pending` pa
 
 ## 3. Current Behavior (Consolidated BDD / Gherkin)
 
-### Behavior 1: Approving a Pending adhesion request atomically updates Campaign and Cap Table
+### Behavior 1: Approving a Pending adhesion request atomically settles lots, Campaign, and Cap Table
 - **Given** an `Active` campaign with `remainingQuotas >= requestedQuotas` and a `Pending` adhesion request
 - **When** an `Admin` confirms **Approve** in `/approvals` (`POST /api/v1/adhesions/{id}/approve`)
-- **Then** the request transitions to `Approved`, `campaign.remainingQuotas` decreases by `requestedQuotas`, and the partner's `CapTableEntry` increases by `requestedQuotas` (or is created with `CapTablePartnerType.Ativo`) within a single database transaction.
+- **Then** the request transitions to `Approved`, `campaign.remainingQuotas` decreases by `requestedQuotas`, bound Treasury lots (or unreserved Treasury lots FIFO for unbound campaigns) are debited (`Exhausted` / `Depleted` when `0`), `Partner` child lot(s) are created (`UnitAccountingValue = campaign.UnitPrice`, `AcquisitionDate = approval UTC date`, `ParentLotId`), the partner's `CapTableEntry` increases by `requestedQuotas`, and one `AdhesionAllocation` ledger entry per source-lot slice (`SourceLotId`, `TargetLotId`) is appended within a single database transaction.
 
 ### Behavior 2: Rejecting a Pending request requires justification and preserves Cap Table
 - **Given** a `Pending` adhesion request (on an `Active` or `Closed` campaign)
@@ -40,7 +40,7 @@ Allows Partnership Managers (`Admin`) to review, approve, or reject `Pending` pa
 ## 4. Business Rules & Invariants
 - **BR-01 (Admin-Only Access):** Queue listing, approval, and rejection require `AdminOnly` authorization (`adminGuard` in UI).
 - **BR-02 (Single State Transition):** Only `Pending` requests can transition to `Approved` or `Rejected`.
-- **BR-03 (Atomic Approval Settlement):** Approval updates `Campaign.RemainingQuotas`, `AdhesionRequest.Status`, `CapTableEntry.Quotas`, and appends an immutable `AdhesionAllocation` `CapTableLedgerEntry` ([`cap-table.md`](../cap-table.md)) in one unit-of-work transaction (`SaveChangesAsync`).
+- **BR-03 (Atomic Lot-Backed Approval Settlement):** Approval updates `Campaign.RemainingQuotas`, `CampaignLot.ConsumedQuotas`, `QuotaLot` balances (creating `Partner` child lots and marking depleted Treasury lots `Exhausted`), `AdhesionRequest.Status`, `CapTableEntry.Quotas`, and appends one immutable `AdhesionAllocation` `CapTableLedgerEntry` per source-lot slice ([`cap-table.md`](../cap-table.md)) in one unit-of-work transaction (`SaveChangesAsync`).
 - **BR-04 (Mandatory Rejection Reason):** Rejection requires a trimmed reason between `3` and `500` characters (`AdhesionRequest.MinRejectionReasonLength`..`MaxRejectionReasonLength`) and is permitted even after a campaign is `Closed`.
 - **BR-05 (FIFO Queue Ordering):** `Pending` requests appear first ordered by `CreatedAt ASC`, followed by processed requests ordered by `UpdatedAt DESC`.
 

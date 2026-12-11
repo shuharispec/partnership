@@ -1,9 +1,15 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Campaign, CampaignStatus } from '../../core/models/campaign.models';
+import {
+  Campaign,
+  CampaignLotAllocationInput,
+  CampaignStatus
+} from '../../core/models/campaign.models';
+import { QuotaLotDto } from '../../core/models/treasury.models';
 import { AuthService } from '../../core/services/auth.service';
 import { CampaignApiService } from '../../core/services/campaign-api.service';
+import { TreasuryService } from '../../core/services/treasury.service';
 import { parseApiError } from '../../core/utils/api-error.util';
 import {
   UiAlertComponent,
@@ -19,8 +25,10 @@ import {
   UiDatepickerComponent,
   UiDrawerComponent,
   UiInputComponent,
+  UiProgressComponent,
   UiSelectComponent,
   UiStatCardComponent,
+  UiSwitchComponent,
   UiTableComponent,
   UiToastService
 } from '../../shared/ui';
@@ -41,8 +49,10 @@ import {
     UiDatepickerComponent,
     UiDrawerComponent,
     UiInputComponent,
+    UiProgressComponent,
     UiSelectComponent,
     UiStatCardComponent,
+    UiSwitchComponent,
     UiTableComponent
   ],
   template: `
@@ -132,7 +142,24 @@ import {
           <ui-column key="name" header="Campaign" [sortable]="true">
             <ng-template uiCell let-row>
               <div>
-                <p class="font-semibold text-ink">{{ row.name }}</p>
+                <div class="flex flex-wrap items-center gap-2">
+                  <p class="font-semibold text-ink">{{ row.name }}</p>
+                  @if (row.isLotBound && (row.boundLotCount ?? 0) > 0) {
+                    <ui-badge
+                      tone="brand"
+                      tooltip="Campaign settles against specific bound Treasury lots"
+                    >
+                      {{ row.boundLotCount }} lot{{ row.boundLotCount === 1 ? '' : 's' }} bound
+                    </ui-badge>
+                  } @else {
+                    <ui-badge
+                      tone="neutral"
+                      tooltip="Unbound campaign — settles FIFO against unreserved Treasury lots"
+                    >
+                      Unbound
+                    </ui-badge>
+                  }
+                </div>
                 <p class="text-[11px] text-ink-muted">
                   Vesting {{ row.vestingMonths }}m · Lock-up {{ row.lockUpMonths }}m
                 </p>
@@ -261,6 +288,95 @@ import {
               />
             </div>
 
+            <section
+              aria-label="Treasury Lot Binding"
+              class="rounded-control border border-edge bg-canvas-subtle p-4 space-y-3"
+            >
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <h3 class="text-sm font-semibold text-ink">Bind Treasury Lots (Optional)</h3>
+                  <p class="text-xs text-ink-muted mt-0.5">
+                    Reserve specific Active Treasury lots for this Draft. Unbound campaigns settle FIFO.
+                  </p>
+                </div>
+                <ui-switch
+                  id="campaign-bind-lots-toggle"
+                  label="Bind lots"
+                  size="sm"
+                  [ngModel]="bindLotsEnabled()"
+                  [ngModelOptions]="{ standalone: true }"
+                  (ngModelChange)="onToggleBindLots($event)"
+                />
+              </div>
+
+              @if (bindLotsEnabled()) {
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="text-ink-secondary font-medium">Allocation Progress</span>
+                    <span class="font-mono tabular-nums font-semibold text-ink">
+                      {{ totalBoundAllocated().toLocaleString('en-US') }} /
+                      {{ currentTotalQuotas().toLocaleString('en-US') }} quotas
+                    </span>
+                  </div>
+                  <ui-progress
+                    label="Bound lot allocation"
+                    [value]="totalBoundAllocated()"
+                    [max]="currentTotalQuotas() || 1"
+                    [tone]="allocationProgressTone()"
+                    size="sm"
+                  />
+                </div>
+
+                @if (lotAllocationError(); as allocMsg) {
+                  <ui-alert tone="warning" [message]="allocMsg" />
+                }
+
+                <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                  @for (lot of activeTreasuryLots(); track lot.id) {
+                    @let free = lotFreeForDrawer(lot);
+                    <div class="rounded-control border border-edge bg-surface p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div class="min-w-0">
+                        <p class="font-mono text-xs font-semibold text-ink truncate">
+                          {{ lot.id }}
+                        </p>
+                        <p class="text-[11px] text-ink-muted">
+                          {{ lot.origin === 'CapitalIncrease' ? 'Capital Increase' : lot.origin }} ·
+                          Acquired {{ lot.acquisitionDate }} ·
+                          <span class="font-mono tabular-nums font-semibold text-status-active">
+                            {{ free.toLocaleString('en-US') }} free
+                          </span>
+                        </p>
+                      </div>
+                      <div class="w-full sm:w-36 shrink-0">
+                        <ui-input
+                          [id]="'lot-alloc-' + lot.id"
+                          type="number"
+                          [min]="0"
+                          [max]="free"
+                          placeholder="0"
+                          [ariaLabel]="'Allocate quotas from ' + lot.id"
+                          [ngModel]="lotAllocationFor(lot.id)"
+                          [ngModelOptions]="{ standalone: true }"
+                          (ngModelChange)="onLotAllocationChange(lot.id, $event)"
+                        />
+                      </div>
+                    </div>
+                  }
+                </div>
+
+                <div class="flex justify-end">
+                  <ui-button
+                    variant="ghost"
+                    size="sm"
+                    tooltip="Clear all lot allocations and revert to unbound mode"
+                    (clicked)="clearLotBindings()"
+                  >
+                    Clear / Unbind All
+                  </ui-button>
+                </div>
+              }
+            </section>
+
             <div class="flex justify-end gap-2 pt-4 border-t border-edge">
               <ui-button variant="secondary" (clicked)="closeDrawer()">
                 Cancel
@@ -280,6 +396,7 @@ export class CampaignsComponent implements OnInit {
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
   private readonly campaignApi = inject(CampaignApiService);
+  private readonly treasuryService = inject(TreasuryService);
   private readonly confirm = inject(UiConfirmService);
   private readonly toast = inject(UiToastService);
 
@@ -291,6 +408,7 @@ export class CampaignsComponent implements OnInit {
   ];
 
   readonly campaigns = signal<Campaign[]>([]);
+  readonly treasuryLots = signal<readonly QuotaLotDto[]>([]);
   readonly availableInTreasury = signal(0);
   readonly isLoading = signal(false);
   readonly saving = signal(false);
@@ -300,6 +418,8 @@ export class CampaignsComponent implements OnInit {
   readonly drawerOpen = signal(false);
   readonly editingId = signal<string | null>(null);
   readonly formError = signal<string | null>(null);
+  readonly bindLotsEnabled = signal(false);
+  readonly lotAllocationsMap = signal<Record<string, number>>({});
 
   readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.minLength(3)]],
@@ -329,12 +449,51 @@ export class CampaignsComponent implements OnInit {
     });
   });
 
+  readonly activeTreasuryLots = computed(() =>
+    this.treasuryLots().filter((l) => l.ownerType === 'Treasury' && l.status === 'Active')
+  );
+
+  readonly currentTotalQuotas = computed(() => Number(this.form.get('totalQuotas')?.value ?? 0));
+
+  readonly lotAllocationInputs = computed<CampaignLotAllocationInput[]>(() => {
+    if (!this.bindLotsEnabled()) {
+      return [];
+    }
+    const map = this.lotAllocationsMap();
+    return Object.entries(map)
+      .filter(([, qty]) => Number(qty) > 0)
+      .map(([lotId, qty]) => ({ lotId, allocatedQuotas: Number(qty) }));
+  });
+
+  readonly totalBoundAllocated = computed(() =>
+    this.lotAllocationInputs().reduce((sum, item) => sum + item.allocatedQuotas, 0)
+  );
+
+  readonly lotAllocationError = computed<string | null>(() => {
+    const inputs = this.lotAllocationInputs();
+    if (inputs.length === 0) return null;
+    const total = this.currentTotalQuotas();
+    const sum = this.totalBoundAllocated();
+    if (sum !== total) {
+      return `Bound lot allocations (${sum.toLocaleString('en-US')}) must equal Total Quotas (${total.toLocaleString('en-US')}).`;
+    }
+    return null;
+  });
+
+  readonly allocationProgressTone = computed<'active' | 'pending' | 'danger'>(() => {
+    const total = this.currentTotalQuotas();
+    const allocated = this.totalBoundAllocated();
+    if (allocated === total && total > 0) {
+      return 'active';
+    }
+    if (allocated > total) {
+      return 'danger';
+    }
+    return 'pending';
+  });
+
   ngOnInit(): void {
     this.loadCampaigns();
-  }
-
-  viewDetails(campaign: Campaign): void {
-    void this.router.navigate(['/campaigns', campaign.id]);
   }
 
   loadCampaigns(): void {
@@ -353,6 +512,44 @@ export class CampaignsComponent implements OnInit {
         this.isLoading.set(false);
       }
     });
+
+    if (this.auth.isAdmin()) {
+      this.treasuryService.getLots('Treasury', 'Active').subscribe({
+        next: (res) => this.treasuryLots.set(res.lots),
+        error: () => {
+          // Non-blocking: lot picker will show empty if Treasury endpoint is unavailable.
+        }
+      });
+    }
+  }
+
+  lotFreeForDrawer(lot: QuotaLotDto): number {
+    return lot.freeQuotas ?? lot.availableQuotas;
+  }
+
+  lotAllocationFor(lotId: string): number {
+    return this.lotAllocationsMap()[lotId] ?? 0;
+  }
+
+  onToggleBindLots(enabled: boolean): void {
+    this.bindLotsEnabled.set(enabled);
+    if (!enabled) {
+      this.lotAllocationsMap.set({});
+    }
+  }
+
+  onLotAllocationChange(lotId: string, rawValue: unknown): void {
+    const parsed = Math.max(0, Math.floor(Number(rawValue) || 0));
+    this.lotAllocationsMap.update((prev) => ({ ...prev, [lotId]: parsed }));
+  }
+
+  clearLotBindings(): void {
+    this.lotAllocationsMap.set({});
+    this.bindLotsEnabled.set(false);
+  }
+
+  viewDetails(campaign: Campaign): void {
+    void this.router.navigate(['/campaigns', campaign.id]);
   }
 
   statusTone(status: CampaignStatus): UiBadgeTone {
@@ -369,6 +566,8 @@ export class CampaignsComponent implements OnInit {
   openCreateDrawer(): void {
     this.editingId.set(null);
     this.formError.set(null);
+    this.bindLotsEnabled.set(false);
+    this.lotAllocationsMap.set({});
     this.form.reset({
       name: '',
       period: { start: '2027-01-01', end: '2027-03-31' },
@@ -384,6 +583,12 @@ export class CampaignsComponent implements OnInit {
     if (campaign.status !== 'Draft') return;
     this.editingId.set(campaign.id);
     this.formError.set(null);
+    const initialMap: Record<string, number> = {};
+    for (const bound of campaign.boundLots ?? []) {
+      initialMap[bound.lotId] = bound.allocatedQuotas;
+    }
+    this.lotAllocationsMap.set(initialMap);
+    this.bindLotsEnabled.set((campaign.boundLots?.length ?? 0) > 0);
     this.form.reset({
       name: campaign.name,
       period: { start: campaign.startDate, end: campaign.endDate },
@@ -413,14 +618,27 @@ export class CampaignsComponent implements OnInit {
       return;
     }
 
+    const totalQuotas = Number(val.totalQuotas ?? 0);
+    const allocations = this.lotAllocationInputs();
+    if (allocations.length > 0) {
+      const sum = allocations.reduce((s, a) => s + a.allocatedQuotas, 0);
+      if (sum !== totalQuotas) {
+        this.formError.set(
+          `Bound lot allocations (${sum.toLocaleString('en-US')}) must equal Total Quotas (${totalQuotas.toLocaleString('en-US')}).`
+        );
+        return;
+      }
+    }
+
     const payload = {
       name: val.name!.trim(),
       startDate: period.start,
       endDate: period.end,
-      totalQuotas: Number(val.totalQuotas ?? 0),
+      totalQuotas,
       unitPrice: Number(val.unitPrice),
       vestingMonths: Number(val.vestingMonths ?? 0),
-      lockUpMonths: Number(val.lockUpMonths ?? 0)
+      lockUpMonths: Number(val.lockUpMonths ?? 0),
+      lotAllocations: allocations
     };
 
     this.saving.set(true);

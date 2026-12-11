@@ -19,7 +19,8 @@ public sealed record UpsertCampaignRequest(
     long TotalQuotas,
     decimal UnitPrice,
     int VestingMonths,
-    int LockUpMonths);
+    int LockUpMonths,
+    IReadOnlyList<CampaignLotAllocationInput>? LotAllocations = null);
 
 public sealed record SubmitAdhesionRequest(long RequestedQuotas);
 
@@ -116,7 +117,8 @@ public static class CampaignEndpoints
             request.TotalQuotas,
             request.UnitPrice,
             request.VestingMonths,
-            request.LockUpMonths);
+            request.LockUpMonths,
+            request.LotAllocations);
 
         var validation = await validator.ValidateAsync(command, cancellationToken);
         if (!validation.IsValid)
@@ -143,7 +145,8 @@ public static class CampaignEndpoints
             request.TotalQuotas,
             request.UnitPrice,
             request.VestingMonths,
-            request.LockUpMonths);
+            request.LockUpMonths,
+            request.LotAllocations);
 
         var validation = await validator.ValidateAsync(command, cancellationToken);
         if (!validation.IsValid)

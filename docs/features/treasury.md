@@ -3,14 +3,14 @@
 - **Domain:** `treasury`
 - **Capability:** `overview`
 - **Status:** `Active`
-- **Last Synced Story:** `#39`
+- **Last Synced Story:** `#44`
 
 ---
 
 ## 1. Purpose & Scope
 Controls authorized equity stock at the lot level (`QuotaLot`), allowing `Admin` operators to inspect Treasury and Partner quota lots, register new **Treasury Intakes (Aportes)**, execute audited **Treasury Write-Offs (Baixas)**, and execute **Lot Transfers & Splits** across `Treasury` and `Partner` holders while keeping `CompanyEquity`, `CapTableEntry`, and the Movement Ledger synchronized transactionally.
 - **In Scope:** `QuotaLot` domain model (`ParentLotId` lineage) and `quota_lots` table, idempotent baseline seeding from `CompanyEquity` & `CapTableEntries`, `AdminOnly` endpoints (`GET /api/v1/treasury/lots`, `GET /api/v1/treasury/lots/{id}`, `POST /api/v1/treasury/lots/intake`, `POST /api/v1/treasury/lots/{id}/write-off`, `POST /api/v1/treasury/lots/{id}/transfer`), and the `/treasury` Angular workspace view with 4 KPI cards (`Total Authorized`, `In Treasury`, `Distributed`, `Reserved`), filters, and centered `ui-dialog` modals (Intake, Write-Off, Transfer/Split, Lot Details with clickable Lineage).
-- **Out of Scope / Boundaries:** Campaign-to-lot binding and lot-backed adhesion settlement (planned in `#44`), Cap Table audit ledger & historical evolution dashboard (owned by [`cap-table.md`](./cap-table.md)), Vesting/Lock-up release engine (planned in `#40`), Partner self-service lot views (planned in `#41`), and dedicated `Treasury` role separation (Wave 3).
+- **Out of Scope / Boundaries:** Cap Table audit ledger & historical evolution dashboard (owned by [`cap-table.md`](./cap-table.md)), Vesting/Lock-up release engine (planned in `#40`), Partner self-service lot views (planned in `#41`), and dedicated `Treasury` role separation (Wave 3).
 
 ## 2. Actors & Permissions
 | Actor / Role | Allowed Actions | Restrictions / Guardrails |
@@ -55,7 +55,7 @@ Controls authorized equity stock at the lot level (`QuotaLot`), allowing `Admin`
 - **BR-01 (Lot Balance Invariant):** `available_quotas + locked_quotas + in_negotiation_quotas = total_quotas`, all `>= 0`.
 - **BR-02 (Owner-Partner Constraint):** `owner_type = 'Treasury' => partner_id IS NULL`; `owner_type = 'Partner' => partner_id IS NOT NULL`.
 - **BR-03 (Intake Guard):** `totalQuotas > 0`, `unitAccountingValue >= 0`, `acquisitionDate <= UTC today`, controlled `QuotaLotOrigin` (`Founding | CapitalIncrease | Buyback | Adjustment | Other`).
-- **BR-04 (Write-Off Guard):** Allowed only on `Treasury` + `Active` lots; enforces both per-lot `availableQuotas` and aggregate unreserved Treasury (`totalTreasuryAvailable - ReservedByActiveCampaigns`).
+- **BR-04 (Write-Off & Campaign Reservation Guard):** Allowed only on `Treasury` + `Active` lots; enforces per-lot `lotFree` (`availableQuotas - Σ(Allocated - Consumed)` over `Draft` + `Active` bound campaigns, returning `422 quotalot.reserved_by_campaign`) and aggregate unreserved Treasury (`totalTreasuryAvailable - ReservedByActiveCampaigns`). Depleted lots from adhesion settlement transition to `QuotaLotStatus.Exhausted` (UI: `Depleted`).
 - **BR-05 (Append-Only Write-Off History):** Mandatory justification (`5..500` chars) is appended to `Notes` with UTC timestamp; lot transitions to `Cancelled` only when `totalQuotas == 0`.
 - **BR-06 (CompanyEquity & Ledger Sync + Concurrency):** `CompanyEquity.TotalAuthorized` (`>= 0`) and immutable `CapTableLedgerEntry` (`Intake` with `EffectiveDate = AcquisitionDate`, `WriteOff` with `SourceLotId` and reason, `Transfer` and `Split` with `SourceLotId`/`TargetLotId` and unchanged `TotalAuthorized`) update transactionally with `QuotaLot` mutations using PostgreSQL `xmin` optimistic concurrency (`409 Conflict` on collision; zero ledger rows persisted on rollback).
 - **BR-07 (No Prototype Scaffolding):** `/treasury` relies exclusively on `/api/v1/treasury/lots` (`MockStateService` and `treasury.mock.ts` stripped prior to `QABacklog`).

@@ -302,6 +302,82 @@ public sealed class QuotaLot : Entity
             parentLotId: Id);
     }
 
+    public QuotaLot SettleToPartner(
+        long quantity,
+        Guid partnerId,
+        decimal unitAccountingValue,
+        DateOnly acquisitionDate,
+        string note,
+        DateTimeOffset utcNow,
+        Guid? childId = null,
+        QuotaLotOrigin? overrideOrigin = null)
+    {
+        if (OwnerType != QuotaLotOwnerType.Treasury)
+        {
+            throw new DomainException("quotalot.not_treasury_lot", "Settlement is only permitted from Treasury-owned quota lots.");
+        }
+
+        if (Status != QuotaLotStatus.Active)
+        {
+            throw new DomainException("quotalot.not_active", "Settlement is only permitted from Active quota lots.");
+        }
+
+        if (partnerId == Guid.Empty)
+        {
+            throw new DomainException("quotalot.partner_empty", "Target partner Id is required for settlement.");
+        }
+
+        if (quantity <= 0)
+        {
+            throw new DomainException("quotalot.invalid_settlement_quantity", "Settlement quantity must be greater than zero.");
+        }
+
+        if (quantity > AvailableQuotas)
+        {
+            throw new DomainException(
+                "quotalot.insufficient_available",
+                $"Cannot settle {quantity} quotas because only {AvailableQuotas} quotas are available in this lot.");
+        }
+
+        if (unitAccountingValue < 0)
+        {
+            throw new DomainException("quotalot.invalid_unit_value", "Unit accounting value cannot be negative.");
+        }
+
+        var newChildId = childId ?? Guid.NewGuid();
+        var trimmedNote = string.IsNullOrWhiteSpace(note) ? "Adhesion settlement" : note.Trim();
+
+        AvailableQuotas -= quantity;
+        TotalQuotas -= quantity;
+
+        if (TotalQuotas == 0)
+        {
+            Status = QuotaLotStatus.Exhausted;
+        }
+
+        var sourceEntry = $"[{utcNow.UtcDateTime:O}] Settled -{quantity} -> child {newChildId}: {trimmedNote}";
+        Notes = string.IsNullOrWhiteSpace(Notes) ? sourceEntry : $"{Notes}\n{sourceEntry}";
+        UpdatedAt = utcNow;
+
+        var childNotes = $"[{utcNow.UtcDateTime:O}] Settled from {Id}: {trimmedNote}";
+
+        return new QuotaLot(
+            newChildId,
+            QuotaLotOwnerType.Partner,
+            partnerId,
+            totalQuotas: quantity,
+            availableQuotas: quantity,
+            lockedQuotas: 0,
+            inNegotiationQuotas: 0,
+            unitAccountingValue: unitAccountingValue,
+            acquisitionDate: acquisitionDate,
+            origin: overrideOrigin ?? Origin,
+            status: QuotaLotStatus.Active,
+            notes: childNotes,
+            utcNow: utcNow,
+            parentLotId: Id);
+    }
+
     private void ValidateTransferGuards(
         long quantity,
         QuotaLotOwnerType targetOwnerType,

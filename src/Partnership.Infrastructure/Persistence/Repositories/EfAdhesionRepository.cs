@@ -149,8 +149,22 @@ public sealed class EfAdhesionRepository(PartnershipDbContext dbContext) : IAdhe
                 .FirstOrDefaultAsync(cancellationToken);
         }
 
+        var boundLots = await (
+            from cl in dbContext.CampaignLots.AsNoTracking()
+            join l in dbContext.QuotaLots.AsNoTracking() on cl.QuotaLotId equals l.Id
+            where cl.CampaignId == campaignId
+            orderby l.AcquisitionDate, l.CreatedAt
+            select new CampaignBoundLotDto(
+                l.Id,
+                l.Origin.ToString(),
+                l.AcquisitionDate,
+                cl.AllocatedQuotas,
+                cl.ConsumedQuotas,
+                cl.AllocatedQuotas - cl.ConsumedQuotas))
+            .ToListAsync(cancellationToken);
+
         return new CampaignDetailDto(
-            CampaignDto.FromEntity(campaign),
+            CampaignDto.FromEntity(campaign, boundLots),
             totalAuthorized,
             partnerCurrentQuotas,
             pending);

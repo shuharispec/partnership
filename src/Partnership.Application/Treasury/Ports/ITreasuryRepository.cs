@@ -21,6 +21,7 @@ public interface ITreasuryRepository
     Task<long> GetTotalTreasuryAvailableAsync(CancellationToken cancellationToken = default);
 
     Task<long> GetReservedByActiveCampaignsAsync(CancellationToken cancellationToken = default);
+    Task<long> GetLotReservedByCampaignsAsync(Guid lotId, CancellationToken cancellationToken = default);
 
     Task AddLotAsync(QuotaLot lot, CancellationToken cancellationToken = default);
 

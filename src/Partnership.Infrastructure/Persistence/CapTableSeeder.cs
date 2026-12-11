@@ -203,5 +203,91 @@ public static class CapTableSeeder
                 logger.LogInformation("Seeded initial CapTableLedgerEntries baseline ({Count} entries).", 1 + capTableRows.Count);
             }
         }
+
+        await ReconcilePartnerLotsAsync(dbContext, now, logger, cancellationToken);
+    }
+
+    private static async Task ReconcilePartnerLotsAsync(
+        PartnershipDbContext dbContext,
+        DateTimeOffset now,
+        ILogger logger,
+        CancellationToken cancellationToken)
+    {
+        var capEntries = await dbContext.CapTableEntries
+            .AsNoTracking()
+            .Where(e => e.Quotas > 0)
+            .ToListAsync(cancellationToken);
+
+        if (capEntries.Count == 0)
+        {
+            return;
+        }
+
+        var partnerLotTotals = await dbContext.QuotaLots
+            .AsNoTracking()
+            .Where(l => l.OwnerType == QuotaLotOwnerType.Partner && l.PartnerId != null && l.Status != QuotaLotStatus.Cancelled)
+            .GroupBy(l => l.PartnerId!.Value)
+            .Select(g => new { PartnerId = g.Key, Total = g.Sum(x => x.TotalQuotas) })
+            .ToDictionaryAsync(x => x.PartnerId, x => x.Total, cancellationToken);
+
+        var gaps = capEntries
+            .Select(e => new
+            {
+                e.PartnerId,
+                Gap = e.Quotas - partnerLotTotals.GetValueOrDefault(e.PartnerId, 0L)
+            })
+            .Where(x => x.Gap > 0)
+            .ToList();
+
+        if (gaps.Count == 0)
+        {
+            return;
+        }
+
+        var treasuryLots = await dbContext.QuotaLots
+            .Where(l => l.OwnerType == QuotaLotOwnerType.Treasury && l.Status == QuotaLotStatus.Active && l.AvailableQuotas > 0)
+            .OrderBy(l => l.AcquisitionDate)
+            .ThenBy(l => l.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+        var createdCount = 0;
+        var today = DateOnly.FromDateTime(now.UtcDateTime);
+
+        foreach (var item in gaps)
+        {
+            var remaining = item.Gap;
+            foreach (var sourceLot in treasuryLots)
+            {
+                if (remaining <= 0)
+                {
+                    break;
+                }
+
+                if (sourceLot.Status != QuotaLotStatus.Active || sourceLot.AvailableQuotas <= 0)
+                {
+                    continue;
+                }
+
+                var slice = Math.Min(remaining, sourceLot.AvailableQuotas);
+                var childLot = sourceLot.SettleToPartner(
+                    slice,
+                    item.PartnerId,
+                    sourceLot.UnitAccountingValue,
+                    today,
+                    $"Historical Cap Table reconciliation backfill for partner {item.PartnerId}.",
+                    now,
+                    overrideOrigin: QuotaLotOrigin.Adjustment);
+
+                dbContext.QuotaLots.Add(childLot);
+                remaining -= slice;
+                createdCount++;
+            }
+        }
+
+        if (createdCount > 0)
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+            logger.LogInformation("Reconciled {Count} Partner quota lot(s) from Cap Table gaps.", createdCount);
+        }
     }
 }
