@@ -1,6 +1,9 @@
+using FluentValidation;
+using FluentValidation.Results;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Partnership.Application.Common.Exceptions;
+using Partnership.Application.Common.Validation;
 using Partnership.Domain.Common;
 
 namespace Partnership.Api.Middleware;
@@ -14,6 +17,31 @@ public sealed class GlobalExceptionHandler(
         Exception exception,
         CancellationToken cancellationToken)
     {
+        if (exception is ValidationException validationException)
+        {
+            logger.LogWarning(exception, "Validation failed with 400 while processing {Method} {Path}",
+                httpContext.Request.Method,
+                httpContext.Request.Path);
+
+            var errors = new ValidationResult(validationException.Errors).ToErrorDictionary();
+            var validationProblem = new ValidationProblemDetails(errors)
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "One or more validation errors occurred.",
+                Instance = httpContext.Request.Path
+            };
+            validationProblem.Extensions["traceId"] = httpContext.TraceIdentifier;
+
+            httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
+            await httpContext.Response.WriteAsJsonAsync(
+                validationProblem,
+                options: null,
+                contentType: "application/problem+json",
+                cancellationToken: cancellationToken);
+
+            return true;
+        }
+
         var (statusCode, title, detail, errorCode) = MapException(exception);
 
         if (statusCode >= StatusCodes.Status500InternalServerError)
