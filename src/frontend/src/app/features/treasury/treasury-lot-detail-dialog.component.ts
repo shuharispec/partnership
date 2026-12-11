@@ -3,9 +3,16 @@ import { Component, computed, inject } from '@angular/core';
 import { QuotaLotDto } from '../../core/models/treasury.models';
 import { UiBadgeComponent, UiBadgeTone, UiButtonComponent, UiDialogComponent } from '../../shared/ui';
 
-export interface TreasuryLotDetailResult {
-  action: 'write-off';
+export interface TreasuryLotDetailDialogData {
+  lot: QuotaLotDto;
+  parentLot: QuotaLotDto | null;
+  childLots: readonly QuotaLotDto[];
 }
+
+export type TreasuryLotDetailResult =
+  | { action: 'write-off' }
+  | { action: 'transfer' }
+  | { action: 'inspect'; lotId: string };
 
 @Component({
   selector: 'app-treasury-lot-detail-dialog',
@@ -14,7 +21,7 @@ export interface TreasuryLotDetailResult {
   template: `
     <ui-dialog
       [title]="'Quota Lot ' + lot.id"
-      description="Detailed quota breakdown and append-only audit notes."
+      description="Detailed quota breakdown, lineage relationships, and append-only audit notes."
       size="md"
       [dismissible]="true"
       (closed)="dialogRef.close(null)"
@@ -26,6 +33,9 @@ export interface TreasuryLotDetailResult {
               {{ lot.ownerType === 'Treasury' ? 'Treasury' : lot.partnerName || 'Partner' }}
             </ui-badge>
             <ui-badge [tone]="statusTone()">{{ lot.status }}</ui-badge>
+            @if (lot.parentLotId) {
+              <ui-badge tone="silver">Split Child</ui-badge>
+            }
           </div>
           <span class="text-xs text-ink-muted font-mono">
             Origin: {{ lot.origin }} · Acquired {{ lot.acquisitionDate }}
@@ -66,9 +76,59 @@ export interface TreasuryLotDetailResult {
           </span>
         </div>
 
+        <div class="rounded-control bg-canvas-subtle border border-edge p-3 space-y-2">
+          <h3 class="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+            Lot Lineage
+          </h3>
+
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-ink-secondary">Parent Lot</span>
+            @if (data.parentLot) {
+              <ui-button
+                variant="ghost"
+                size="sm"
+                tooltip="Inspect parent quota lot"
+                (clicked)="dialogRef.close({ action: 'inspect', lotId: data.parentLot!.id })"
+              >
+                {{ data.parentLot.id }} ({{ data.parentLot.ownerType === 'Treasury' ? 'Treasury' : data.parentLot.partnerName }})
+              </ui-button>
+            } @else {
+              <span class="text-ink-muted italic">Root lot (no parent)</span>
+            }
+          </div>
+
+          <div class="space-y-1.5 pt-1 border-t border-edge">
+            <span class="block text-xs text-ink-secondary">
+              Child Lots ({{ data.childLots.length }})
+            </span>
+            @if (data.childLots.length > 0) {
+              <ul class="space-y-1">
+                @for (child of data.childLots; track child.id) {
+                  <li class="flex items-center justify-between gap-2 text-xs">
+                    <span class="font-mono text-ink">
+                      {{ child.id }} · {{ child.ownerType === 'Treasury' ? 'Treasury' : child.partnerName }}
+                      ({{ child.totalQuotas.toLocaleString('en-US') }} quotas)
+                    </span>
+                    <ui-button
+                      variant="ghost"
+                      size="sm"
+                      tooltip="Inspect child quota lot"
+                      (clicked)="dialogRef.close({ action: 'inspect', lotId: child.id })"
+                    >
+                      Inspect
+                    </ui-button>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="text-xs text-ink-muted italic">No split child lots created from this lot.</p>
+            }
+          </div>
+        </div>
+
         <div>
           <h3 class="text-xs font-semibold uppercase tracking-wide text-ink-muted mb-1.5">
-            Notes &amp; Write-Off History
+            Notes &amp; Audit History
           </h3>
           @if (noteLines().length > 0) {
             <ul class="rounded-control bg-canvas-subtle border border-edge p-3 space-y-1.5 text-xs text-ink-secondary font-mono">
@@ -77,7 +137,7 @@ export interface TreasuryLotDetailResult {
               }
             </ul>
           } @else {
-            <p class="text-xs text-ink-muted italic">No notes or write-off entries recorded.</p>
+            <p class="text-xs text-ink-muted italic">No notes or audit entries recorded.</p>
           }
         </div>
       </div>
@@ -86,6 +146,15 @@ export interface TreasuryLotDetailResult {
         <ui-button variant="secondary" size="sm" (clicked)="dialogRef.close(null)">
           Close
         </ui-button>
+        @if (canTransfer()) {
+          <ui-button
+            variant="primary"
+            size="sm"
+            (clicked)="dialogRef.close({ action: 'transfer' })"
+          >
+            Transfer / Split
+          </ui-button>
+        }
         @if (canWriteOff()) {
           <ui-button
             variant="danger"
@@ -100,8 +169,16 @@ export interface TreasuryLotDetailResult {
   `
 })
 export class TreasuryLotDetailDialogComponent {
-  readonly lot = inject<QuotaLotDto>(DIALOG_DATA);
+  readonly data = inject<TreasuryLotDetailDialogData>(DIALOG_DATA);
   readonly dialogRef = inject<DialogRef<TreasuryLotDetailResult | null>>(DialogRef);
+
+  get lot(): QuotaLotDto {
+    return this.data.lot;
+  }
+
+  readonly canTransfer = computed(
+    () => this.lot.status === 'Active' && this.lot.availableQuotas > 0
+  );
 
   readonly canWriteOff = computed(
     () =>
@@ -122,15 +199,14 @@ export class TreasuryLotDetailDialogComponent {
   });
 
   readonly formattedUnitValue = computed(() =>
-    this.lot.unitAccountingValue.toLocaleString('pt-BR', {
-      style: 'currency',
-      currency: 'BRL'
-    })
+    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
+      this.lot.unitAccountingValue
+    )
   );
 
   readonly noteLines = computed(() =>
     (this.lot.notes ?? '')
-      .split('\n')
+      .split(/\r?\n/)
       .map((line) => line.trim())
       .filter((line) => line.length > 0)
   );
