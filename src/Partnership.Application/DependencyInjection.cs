@@ -6,6 +6,9 @@ using Partnership.Application.Campaigns.Queries.GetAdhesions;
 using Partnership.Application.Campaigns.Queries.GetCampaignDetail;
 using Partnership.Application.Campaigns.Queries.GetCampaigns;
 using Partnership.Application.CapTable;
+using Partnership.Application.CapTable.Queries.ExportCapTableLedger;
+using Partnership.Application.CapTable.Queries.GetCapTableEvolution;
+using Partnership.Application.CapTable.Queries.GetCapTableLedger;
 using Partnership.Application.CapTable.Queries.GetCapTableSummary;
 using Partnership.Application.Common.CQRS;
 using Partnership.Application.Common.Models;
@@ -37,6 +40,9 @@ public static class DependencyInjection
         services.AddScoped<IQueryHandler<GetPartnerByIdQuery, PartnerDto?>, GetPartnerByIdQueryHandler>();
         services.AddScoped<IQueryHandler<GetPartnersQuery, PagedResult<PartnerDto>>, GetPartnersQueryHandler>();
         services.AddScoped<IQueryHandler<GetCapTableSummaryQuery, CapTableSummaryDto>, GetCapTableSummaryQueryHandler>();
+        services.AddScoped<IQueryHandler<GetCapTableLedgerQuery, PagedResult<CapTableLedgerEntryDto>>, GetCapTableLedgerQueryHandler>();
+        services.AddScoped<IQueryHandler<ExportCapTableLedgerQuery, CapTableLedgerExportResult>, ExportCapTableLedgerQueryHandler>();
+        services.AddScoped<IQueryHandler<GetCapTableEvolutionQuery, CapTableEvolutionDto>, GetCapTableEvolutionQueryHandler>();
 
         services.AddScoped<IQueryHandler<GetCampaignsQuery, CampaignsSummaryDto>, GetCampaignsQueryHandler>();
         services.AddScoped<IQueryHandler<GetCampaignDetailQuery, CampaignDetailDto?>, GetCampaignDetailQueryHandler>();

@@ -1,16 +1,14 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   CapTableEvolutionRange,
   CapTableLedgerEntry,
   CapTableLedgerEventType,
+  CapTableLedgerFilter,
   CapTableSummary
 } from '../../core/models/cap-table.models';
-import {
-  MockStateService,
-  PROTOTYPE_VIEW_STATES,
-  PrototypeViewState
-} from '../../shared/services/mock-state.service';
+import { CapTableApiService } from '../../core/services/cap-table-api.service';
+import { parseApiError } from '../../core/utils/api-error.util';
 import {
   UiAlertComponent,
   UiBadgeComponent,
@@ -40,13 +38,6 @@ import {
   UiTabsComponent,
   UiToastService
 } from '../../shared/ui';
-import {
-  MOCK_CAP_TABLE_SUMMARY,
-  MOCK_LEDGER_ENTRIES,
-  buildMockEvolution,
-  buildSafeLedgerCsv,
-  filterMockLedger
-} from './dashboard.mock';
 import { LedgerDetailDrawerComponent } from './ledger-detail-drawer.component';
 
 const EMPTY_SUMMARY: CapTableSummary = {
@@ -72,11 +63,23 @@ const EVENT_TYPE_OPTIONS: readonly UiSelectOption[] = [
   { label: 'Split', value: 'Split' }
 ];
 
-const LEDGER_DATE_PRESETS: readonly UiDatePreset[] = [
-  { label: 'Last 30 days', range: { start: '2026-11-11', end: '2026-12-11' } },
-  { label: 'Last 90 days', range: { start: '2026-09-12', end: '2026-12-11' } },
-  { label: 'Year to date', range: { start: '2026-01-01', end: '2026-12-11' } }
-];
+function buildDatePresets(): readonly UiDatePreset[] {
+  const today = new Date();
+  const fmt = (d: Date) => d.toISOString().slice(0, 10);
+  const minusDays = (days: number) => {
+    const d = new Date(today.getTime());
+    d.setUTCDate(d.getUTCDate() - days);
+    return fmt(d);
+  };
+  const todayStr = fmt(today);
+  const yearStart = `${today.getUTCFullYear()}-01-01`;
+
+  return [
+    { label: 'Last 30 days', range: { start: minusDays(30), end: todayStr } },
+    { label: 'Last 90 days', range: { start: minusDays(90), end: todayStr } },
+    { label: 'Year to date', range: { start: yearStart, end: todayStr } }
+  ];
+}
 
 @Component({
   selector: 'app-dashboard',
@@ -115,21 +118,14 @@ const LEDGER_DATE_PRESETS: readonly UiDatePreset[] = [
           </p>
         </div>
 
-        <div class="flex flex-wrap items-end gap-2 shrink-0">
-          <!-- Prototype-only state switcher (stripped during /dev before QABacklog) -->
-          <div class="w-40">
-            <ui-select
-              label="Prototype State"
-              ariaLabel="Prototype view state"
-              [options]="viewStates"
-              [ngModel]="mockState.state()"
-              (ngModelChange)="onStateChange($event)"
-            />
-          </div>
-          <ui-button variant="secondary" size="sm" [loading]="isLoading()" (clicked)="refreshAll()">
-            Refresh
-          </ui-button>
-        </div>
+        <ui-button
+          variant="secondary"
+          size="sm"
+          [loading]="summaryLoading() || evolutionLoading() || ledgerLoading()"
+          (clicked)="refreshAll()"
+        >
+          Refresh
+        </ui-button>
       </header>
 
       @if (summaryError()) {
@@ -139,7 +135,7 @@ const LEDGER_DATE_PRESETS: readonly UiDatePreset[] = [
           [message]="summaryError()!"
           code="CAP_TABLE_500"
           actionLabel="Retry"
-          (actionClicked)="retrySummary()"
+          (actionClicked)="loadSummary()"
         />
       }
 
@@ -148,27 +144,27 @@ const LEDGER_DATE_PRESETS: readonly UiDatePreset[] = [
         <ui-stat-card
           label="Total Authorized"
           [value]="kpiTotalAuthorized()"
-          [loading]="isLoading()"
+          [loading]="summaryLoading()"
           tooltip="Total quotas authorized by the company"
         />
         <ui-stat-card
           label="In Treasury"
           [value]="kpiInTreasury()"
           tone="brand"
-          [loading]="isLoading()"
+          [loading]="summaryLoading()"
           tooltip="Quotas currently held in company Treasury"
         />
         <ui-stat-card
           label="Distributed"
           [value]="kpiDistributed()"
           tone="active"
-          [loading]="isLoading()"
+          [loading]="summaryLoading()"
           tooltip="Quotas allocated across Active and Elective partners"
         />
       </section>
 
       <!-- 2-Tab Workspace: Overview | Movement Ledger -->
-      <ui-tabs [(selectedIndex)]="activeTab" variant="underline" [lazy]="true">
+      <ui-tabs [selectedIndex]="activeTab()" (selectedIndexChange)="onTabChange($event)" variant="underline" [lazy]="true">
         <!-- TAB 1: OVERVIEW -->
         <ui-tab label="Overview">
           <div class="space-y-6">
@@ -179,7 +175,7 @@ const LEDGER_DATE_PRESETS: readonly UiDatePreset[] = [
                     [segments]="donutSegments()"
                     centerLabel="Quotas"
                     [centerValue]="kpiTotalAuthorized()"
-                    [loading]="isLoading()"
+                    [loading]="summaryLoading()"
                     emptyMessage="No quotas have been distributed yet."
                     ariaLabel="Equity distribution across Treasury and partners"
                   />
@@ -206,7 +202,7 @@ const LEDGER_DATE_PRESETS: readonly UiDatePreset[] = [
                   <ui-table
                     [data]="filteredEntries()"
                     trackBy="partnerId"
-                    [loading]="isLoading()"
+                    [loading]="summaryLoading()"
                     [sort]="shareholderSort()"
                     (sortChange)="shareholderSort.set($event)"
                     emptyTitle="No shareholders found"
@@ -261,7 +257,7 @@ const LEDGER_DATE_PRESETS: readonly UiDatePreset[] = [
                   <ui-button
                     [variant]="evolutionRange() === item.value ? 'primary' : 'secondary'"
                     size="sm"
-                    (clicked)="evolutionRange.set(item.value)"
+                    (clicked)="onEvolutionRangeChange(item.value)"
                   >
                     {{ item.label }}
                   </ui-button>
@@ -270,19 +266,19 @@ const LEDGER_DATE_PRESETS: readonly UiDatePreset[] = [
 
               <ui-evolution-chart
                 [points]="evolutionPoints()"
-                [loading]="isLoading()"
+                [loading]="evolutionLoading()"
                 [error]="evolutionError()"
                 emptyMessage="No ledger movements recorded in the selected window."
                 ariaLabel="Historical Cap Table equity evolution chart"
                 (daySelected)="onEvolutionDaySelected($event)"
-                (retryClicked)="retryEvolution()"
+                (retryClicked)="loadEvolution()"
               />
             </ui-card>
           </div>
         </ui-tab>
 
         <!-- TAB 2: MOVEMENT LEDGER -->
-        <ui-tab label="Movement Ledger" [badge]="ledgerBadgeCount()">
+        <ui-tab label="Movement Ledger" [badge]="ledgerHasLoaded() ? ledgerTotalCount() : null">
           <ui-card
             title="Cap Table Movement Ledger"
             subtitle="Append-only corporate share register ordered newest-first"
@@ -298,11 +294,12 @@ const LEDGER_DATE_PRESETS: readonly UiDatePreset[] = [
               <ui-button
                 variant="secondary"
                 size="sm"
-                [disabled]="isLoading() || filteredLedger().length === 0"
+                [loading]="isExporting()"
+                [disabled]="ledgerLoading() || ledgerTotalCount() === 0"
                 (clicked)="exportFilteredLedgerCsv()"
                 tooltip="Export all matching filtered rows (up to 1,000)"
               >
-                Export CSV ({{ filteredLedger().length }})
+                Export CSV
               </ui-button>
             </div>
 
@@ -348,17 +345,17 @@ const LEDGER_DATE_PRESETS: readonly UiDatePreset[] = [
 
             <!-- Paginated Movement Ledger Table -->
             <ui-table
-              [data]="pagedLedger()"
+              [data]="ledgerItems()"
               trackBy="id"
-              [loading]="isLoading()"
+              [loading]="ledgerLoading()"
               [error]="ledgerError()"
               [page]="ledgerPage()"
               [pageSize]="ledgerPageSize()"
-              [totalCount]="filteredLedger().length"
-              [pageSizeOptions]="[5, 10, 20]"
+              [totalCount]="ledgerTotalCount()"
+              [pageSizeOptions]="[10, 20, 50]"
               (pageChange)="onLedgerPageChange($event)"
               (rowClick)="selectedLedgerEntry.set($event)"
-              (retryClicked)="retryLedger()"
+              (retryClicked)="loadLedger()"
               emptyTitle="No ledger movements found"
               emptyDescription="No equity movements match the current filters."
             >
@@ -441,14 +438,13 @@ const LEDGER_DATE_PRESETS: readonly UiDatePreset[] = [
     </div>
   `
 })
-export class DashboardComponent {
-  readonly mockState = inject(MockStateService);
+export class DashboardComponent implements OnInit {
+  private readonly capTableApi = inject(CapTableApiService);
   private readonly toast = inject(UiToastService);
 
-  readonly viewStates = PROTOTYPE_VIEW_STATES;
   readonly evolutionRanges = EVOLUTION_RANGES;
   readonly eventTypeOptions = EVENT_TYPE_OPTIONS;
-  readonly ledgerDatePresets = LEDGER_DATE_PRESETS;
+  readonly ledgerDatePresets = buildDatePresets();
 
   // Navigation & Overview State
   readonly activeTab = signal(0);
@@ -456,48 +452,32 @@ export class DashboardComponent {
   readonly shareholderSort = signal<UiTableSort>({ active: 'quotas', direction: 'desc' });
   readonly evolutionRange = signal<CapTableEvolutionRange>('90d');
 
-  // Movement Ledger Filter & Pagination State
+  // Isolated Summary State
+  readonly summaryLoading = signal(false);
+  readonly summaryError = signal<string | null>(null);
+  readonly apiSummary = signal<CapTableSummary | null>(null);
+
+  // Isolated Evolution Chart State
+  readonly evolutionLoading = signal(false);
+  readonly evolutionError = signal<string | null>(null);
+  readonly evolutionPoints = signal<readonly UiEvolutionPoint[]>([]);
+
+  // Isolated Movement Ledger State (lazy-loaded)
+  readonly ledgerHasLoaded = signal(false);
+  readonly ledgerLoading = signal(false);
+  readonly ledgerError = signal<string | null>(null);
+  readonly ledgerItems = signal<readonly CapTableLedgerEntry[]>([]);
+  readonly ledgerTotalCount = signal(0);
   readonly ledgerEventType = signal<CapTableLedgerEventType | 'All'>('All');
   readonly ledgerPartnerId = signal<string | null>(null);
   readonly ledgerDateRange = signal<UiDateRange | null>(null);
   readonly ledgerSearch = signal('');
   readonly ledgerPage = signal(1);
-  readonly ledgerPageSize = signal(5);
+  readonly ledgerPageSize = signal(20);
+  readonly isExporting = signal(false);
   readonly selectedLedgerEntry = signal<CapTableLedgerEntry | null>(null);
 
-  // Isolated per-widget error overrides (demonstrates independent resilience)
-  readonly evolutionErrorOverride = signal<string | null>(null);
-  readonly ledgerErrorOverride = signal<string | null>(null);
-
-  readonly isLoading = computed(() => this.mockState.state() === 'loading');
-
-  readonly summaryError = computed(() =>
-    this.mockState.state() === 'error'
-      ? 'The Cap Table API returned 503 Service Unavailable. Please retry.'
-      : null
-  );
-
-  readonly evolutionError = computed(() =>
-    this.evolutionErrorOverride() ??
-    (this.mockState.state() === 'error'
-      ? 'Failed to fetch historical equity evolution series.'
-      : null)
-  );
-
-  readonly ledgerError = computed(() =>
-    this.ledgerErrorOverride() ??
-    (this.mockState.state() === 'error'
-      ? 'Failed to load Cap Table movement ledger.'
-      : null)
-  );
-
-  readonly summary = computed<CapTableSummary>(() =>
-    this.mockState.state() === 'filled' ? MOCK_CAP_TABLE_SUMMARY : EMPTY_SUMMARY
-  );
-
-  readonly ledgerSource = computed<readonly CapTableLedgerEntry[]>(() =>
-    this.mockState.state() === 'filled' ? MOCK_LEDGER_ENTRIES : []
-  );
+  readonly summary = computed(() => this.apiSummary() ?? EMPTY_SUMMARY);
 
   readonly kpiTotalAuthorized = computed(() =>
     this.summary().totalAuthorized.toLocaleString('en-US')
@@ -548,39 +528,12 @@ export class DashboardComponent {
     });
   });
 
-  readonly evolutionPoints = computed<readonly UiEvolutionPoint[]>(() =>
-    buildMockEvolution(this.ledgerSource(), this.evolutionRange())
-  );
-
   readonly partnerFilterOptions = computed<readonly UiComboboxOption<string>[]>(() =>
-    MOCK_CAP_TABLE_SUMMARY.entries.map((e) => ({
+    this.summary().entries.map((e) => ({
       label: e.partnerName,
       value: e.partnerId,
       description: `${e.partnerType} · ${e.quotas.toLocaleString('en-US')} quotas`
     }))
-  );
-
-  readonly filteredLedger = computed(() => {
-    const range = this.ledgerDateRange();
-    return filterMockLedger(this.ledgerSource(), {
-      eventType: this.ledgerEventType(),
-      partnerId: this.ledgerPartnerId(),
-      from: range?.start ?? null,
-      to: range?.end ?? null,
-      search: this.ledgerSearch()
-    });
-  });
-
-  readonly pagedLedger = computed(() => {
-    const all = this.filteredLedger();
-    const size = this.ledgerPageSize();
-    const page = Math.min(this.ledgerPage(), Math.max(1, Math.ceil(all.length / size)));
-    const start = (page - 1) * size;
-    return all.slice(start, start + size);
-  });
-
-  readonly ledgerBadgeCount = computed(() =>
-    this.mockState.state() === 'filled' ? this.filteredLedger().length : null
   );
 
   readonly hasActiveLedgerFilters = computed(() => {
@@ -593,37 +546,85 @@ export class DashboardComponent {
     );
   });
 
-  onStateChange(next: string): void {
-    this.evolutionErrorOverride.set(null);
-    this.ledgerErrorOverride.set(null);
-    this.mockState.setState(next as PrototypeViewState);
+  ngOnInit(): void {
+    this.loadSummary();
+    this.loadEvolution();
   }
 
   refreshAll(): void {
-    this.evolutionErrorOverride.set(null);
-    this.ledgerErrorOverride.set(null);
-    if (this.mockState.state() === 'error') {
-      this.mockState.setState('filled');
-    }
-    this.toast.info('Cap Table & ledger refreshed.');
-  }
-
-  retrySummary(): void {
-    this.mockState.setState('filled');
-  }
-
-  retryEvolution(): void {
-    this.evolutionErrorOverride.set(null);
-    if (this.mockState.state() === 'error') {
-      this.mockState.setState('filled');
+    this.loadSummary();
+    this.loadEvolution();
+    if (this.activeTab() === 1 || this.ledgerHasLoaded()) {
+      this.loadLedger();
     }
   }
 
-  retryLedger(): void {
-    this.ledgerErrorOverride.set(null);
-    if (this.mockState.state() === 'error') {
-      this.mockState.setState('filled');
+  loadSummary(): void {
+    this.summaryLoading.set(true);
+    this.summaryError.set(null);
+
+    this.capTableApi.getSummary().subscribe({
+      next: (data) => {
+        this.apiSummary.set(data);
+        this.summaryLoading.set(false);
+      },
+      error: (err) => {
+        const parsed = parseApiError(err);
+        this.summaryError.set(parsed.message || 'Failed to load Cap Table summary.');
+        this.summaryLoading.set(false);
+      }
+    });
+  }
+
+  loadEvolution(): void {
+    this.evolutionLoading.set(true);
+    this.evolutionError.set(null);
+
+    this.capTableApi.getEvolution(this.evolutionRange()).subscribe({
+      next: (res) => {
+        this.evolutionPoints.set(res.points);
+        this.evolutionLoading.set(false);
+      },
+      error: (err) => {
+        const parsed = parseApiError(err);
+        this.evolutionError.set(parsed.message || 'Failed to load historical equity evolution.');
+        this.evolutionLoading.set(false);
+      }
+    });
+  }
+
+  loadLedger(): void {
+    this.ledgerLoading.set(true);
+    this.ledgerError.set(null);
+
+    this.capTableApi
+      .getLedger(this.currentLedgerFilter(), this.ledgerPage(), this.ledgerPageSize())
+      .subscribe({
+        next: (res) => {
+          this.ledgerItems.set(res.items);
+          this.ledgerTotalCount.set(res.totalCount);
+          this.ledgerHasLoaded.set(true);
+          this.ledgerLoading.set(false);
+        },
+        error: (err) => {
+          const parsed = parseApiError(err);
+          this.ledgerError.set(parsed.message || 'Failed to load Cap Table movement ledger.');
+          this.ledgerLoading.set(false);
+        }
+      });
+  }
+
+  onTabChange(index: number): void {
+    this.activeTab.set(index);
+    if (index === 1 && !this.ledgerHasLoaded() && !this.ledgerLoading()) {
+      this.loadLedger();
     }
+  }
+
+  onEvolutionRangeChange(range: CapTableEvolutionRange): void {
+    if (this.evolutionRange() === range) return;
+    this.evolutionRange.set(range);
+    this.loadEvolution();
   }
 
   onEvolutionDaySelected(point: UiEvolutionPoint): void {
@@ -633,32 +634,38 @@ export class DashboardComponent {
     this.ledgerDateRange.set({ start: point.date, end: point.date });
     this.ledgerPage.set(1);
     this.activeTab.set(1);
+    this.loadLedger();
     this.toast.info(`Filtered Movement Ledger to ${point.date}.`);
   }
 
   onLedgerEventTypeChange(value: string): void {
     this.ledgerEventType.set((value || 'All') as CapTableLedgerEventType | 'All');
     this.ledgerPage.set(1);
+    this.loadLedger();
   }
 
   onLedgerPartnerChange(value: string | null): void {
     this.ledgerPartnerId.set(value || null);
     this.ledgerPage.set(1);
+    this.loadLedger();
   }
 
   onLedgerDateRangeChange(value: UiDateRange | null): void {
     this.ledgerDateRange.set(value);
     this.ledgerPage.set(1);
+    this.loadLedger();
   }
 
   onLedgerSearchChange(value: string): void {
     this.ledgerSearch.set(value ?? '');
     this.ledgerPage.set(1);
+    this.loadLedger();
   }
 
   onLedgerPageChange(event: UiTablePageEvent): void {
     this.ledgerPage.set(event.page);
     this.ledgerPageSize.set(event.pageSize);
+    this.loadLedger();
   }
 
   clearLedgerFilters(): void {
@@ -667,22 +674,40 @@ export class DashboardComponent {
     this.ledgerDateRange.set(null);
     this.ledgerSearch.set('');
     this.ledgerPage.set(1);
+    this.loadLedger();
   }
 
   exportFilteredLedgerCsv(): void {
-    const rows = this.filteredLedger();
-    if (rows.length === 0 || typeof document === 'undefined') return;
+    if (this.isExporting()) return;
+    this.isExporting.set(true);
 
-    const csv = buildSafeLedgerCsv(rows, 1000);
-    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `cap-table-ledger-2026-12-11.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    this.capTableApi.exportLedgerCsv(this.currentLedgerFilter()).subscribe({
+      next: (response) => {
+        this.isExporting.set(false);
+        const blob = response.body;
+        if (!blob || typeof document === 'undefined') return;
 
-    this.toast.success(`Exported ${Math.min(rows.length, 1000)} ledger row(s) to CSV.`);
+        const truncated = response.headers.get('X-Export-Truncated') === 'true';
+        const today = new Date().toISOString().slice(0, 10);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `cap-table-ledger-${today}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+
+        if (truncated) {
+          this.toast.warning('Exported first 1,000 matching rows. Narrow filters to export all.');
+        } else {
+          this.toast.success('Movement Ledger exported to CSV.');
+        }
+      },
+      error: (err) => {
+        this.isExporting.set(false);
+        const parsed = parseApiError(err);
+        this.toast.error(parsed.message || 'Failed to export Movement Ledger CSV.');
+      }
+    });
   }
 
   eventBadgeTone(type: CapTableLedgerEventType): UiBadgeTone {
@@ -720,5 +745,16 @@ export class DashboardComponent {
 
   formatShortTimestamp(iso: string): string {
     return iso.slice(0, 16).replace('T', ' ');
+  }
+
+  private currentLedgerFilter(): CapTableLedgerFilter {
+    const range = this.ledgerDateRange();
+    return {
+      eventType: this.ledgerEventType(),
+      partnerId: this.ledgerPartnerId(),
+      from: range?.start ?? null,
+      to: range?.end ?? null,
+      search: this.ledgerSearch()
+    };
   }
 }

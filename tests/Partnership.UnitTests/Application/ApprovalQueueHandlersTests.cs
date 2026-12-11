@@ -3,7 +3,9 @@ using Partnership.Application.Campaigns;
 using Partnership.Application.Campaigns.Commands;
 using Partnership.Application.Campaigns.Ports;
 using Partnership.Application.Campaigns.Queries.GetAdhesions;
+using Partnership.Application.CapTable.Ports;
 using Partnership.Domain.Campaigns;
+using Partnership.Domain.CapTable;
 using Partnership.Domain.Common;
 using Shouldly;
 using Xunit;
@@ -37,8 +39,13 @@ public sealed class ApprovalQueueHandlersTests
         adhesionRepo.GetByIdAsync(adhesion.Id, Arg.Any<CancellationToken>()).Returns(adhesion);
         var campaignRepo = Substitute.For<ICampaignRepository>();
         campaignRepo.GetByIdAsync(campaign.Id, Arg.Any<CancellationToken>()).Returns(campaign);
+        var ledgerRepo = Substitute.For<ICapTableLedgerRepository>();
+        ledgerRepo.GetCurrentTotalAuthorizedAsync(Arg.Any<CancellationToken>()).Returns(100_000L);
+        ledgerRepo.GetCurrentDistributedQuotasAsync(Arg.Any<CancellationToken>()).Returns(20_000L);
+        ledgerRepo.ResolveActorDisplayNameAsync(Arg.Any<Guid?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns("Admin Approver");
 
-        var handler = new ApproveAdhesionCommandHandler(adhesionRepo, campaignRepo, TimeProvider.System);
+        var handler = new ApproveAdhesionCommandHandler(adhesionRepo, campaignRepo, ledgerRepo, TimeProvider.System);
         var result = await handler.HandleAsync(new ApproveAdhesionCommand(adhesion.Id), CancellationToken.None);
 
         result.ShouldNotBeNull();
@@ -51,6 +58,15 @@ public sealed class ApprovalQueueHandlersTests
             partnerId,
             1_000,
             Arg.Any<DateTimeOffset>(),
+            Arg.Any<CancellationToken>());
+        await ledgerRepo.Received(1).AddAsync(
+            Arg.Is<CapTableLedgerEntry>(e =>
+                e.EventType == CapTableLedgerEventType.AdhesionAllocation &&
+                e.PartnerId == partnerId &&
+                e.ReferenceId == adhesion.Id &&
+                e.Quantity == 1_000 &&
+                e.InTreasuryAfter == 79_000 &&
+                e.DistributedAfter == 21_000),
             Arg.Any<CancellationToken>());
         await adhesionRepo.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
@@ -67,7 +83,8 @@ public sealed class ApprovalQueueHandlersTests
         var campaignRepo = Substitute.For<ICampaignRepository>();
         campaignRepo.GetByIdAsync(campaign.Id, Arg.Any<CancellationToken>()).Returns(campaign);
 
-        var handler = new ApproveAdhesionCommandHandler(adhesionRepo, campaignRepo, TimeProvider.System);
+        var ledgerRepo = Substitute.For<ICapTableLedgerRepository>();
+        var handler = new ApproveAdhesionCommandHandler(adhesionRepo, campaignRepo, ledgerRepo, TimeProvider.System);
 
         var ex = await Should.ThrowAsync<DomainException>(() =>
             handler.HandleAsync(new ApproveAdhesionCommand(adhesion.Id), CancellationToken.None));
@@ -75,6 +92,7 @@ public sealed class ApprovalQueueHandlersTests
         ex.Code.ShouldBe("campaign.insufficient_quotas");
         adhesion.Status.ShouldBe(AdhesionStatus.Pending);
         campaign.RemainingQuotas.ShouldBe(4_000);
+        await ledgerRepo.DidNotReceive().AddAsync(Arg.Any<CapTableLedgerEntry>(), Arg.Any<CancellationToken>());
         await adhesionRepo.DidNotReceive().AddOrUpdateCapTableQuotasAsync(
             Arg.Any<Guid>(),
             Arg.Any<long>(),
@@ -95,13 +113,15 @@ public sealed class ApprovalQueueHandlersTests
         var campaignRepo = Substitute.For<ICampaignRepository>();
         campaignRepo.GetByIdAsync(campaign.Id, Arg.Any<CancellationToken>()).Returns(campaign);
 
-        var handler = new ApproveAdhesionCommandHandler(adhesionRepo, campaignRepo, TimeProvider.System);
+        var ledgerRepo = Substitute.For<ICapTableLedgerRepository>();
+        var handler = new ApproveAdhesionCommandHandler(adhesionRepo, campaignRepo, ledgerRepo, TimeProvider.System);
 
         var ex = await Should.ThrowAsync<DomainException>(() =>
             handler.HandleAsync(new ApproveAdhesionCommand(adhesion.Id), CancellationToken.None));
 
         ex.Code.ShouldBe("campaign.not_active");
         adhesion.Status.ShouldBe(AdhesionStatus.Pending);
+        await ledgerRepo.DidNotReceive().AddAsync(Arg.Any<CapTableLedgerEntry>(), Arg.Any<CancellationToken>());
         await adhesionRepo.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 

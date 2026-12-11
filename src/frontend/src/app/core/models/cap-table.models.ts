@@ -73,3 +73,11 @@ export interface CapTableLedgerFilter {
   to: string | null;
   search: string;
 }
+
+export interface PagedCapTableLedgerResponse {
+  items: CapTableLedgerEntry[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+}

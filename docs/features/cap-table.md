@@ -1,46 +1,63 @@
-# Feature: Cap Table & Executive Dashboard
+# Feature: Cap Table, Movement Ledger & Executive Dashboard
 
 - **Domain:** `cap-table`
 - **Capability:** `overview`
 - **Status:** `Active`
-- **Last Synced Story:** `#37`
+- **Last Synced Story:** `#38`
 
 ---
 
 ## 1. Purpose & Scope
-Provides the main landing dashboard (`/dashboard`) displaying the company's current **Cap Table** equity composition: authorized vs. treasury vs. distributed quotas, visual equity distribution chart, and searchable/sortable shareholder breakdown backed by live API data.
-- **In Scope:** `GET /api/v1/cap-table` equity summary calculation, 3 executive KPI cards (`Total Authorized`, `In Treasury`, `Distributed`), SVG donut chart (`ui-donut-chart`), and interactive shareholder table (`ui-table`) with live search and sorting.
-- **Out of Scope / Boundaries:** Quota lot intake/write-off management (owned by [`treasury.md`](./treasury.md)), quota acquisition simulation and adhesion requests (owned by [`campaigns/adhesion-simulator.md`](./campaigns/adhesion-simulator.md)), approval queue cap-table mutations (owned by [`campaigns/approval-queue.md`](./campaigns/approval-queue.md)), and historical cap-table snapshots (planned in `#38`).
+Provides the main landing dashboard (`/dashboard`) displaying the company's current **Cap Table** equity composition, **Historical Equity Evolution** step-after timeline, and an immutable append-only **Movement Ledger** (`cap_table_ledger_entries`) backed by live API data.
+- **In Scope:**
+  - `GET /api/v1/cap-table` equity summary calculation, 3 persistent executive KPI cards (`Total Authorized`, `In Treasury`, `Distributed`), SVG donut chart (`ui-donut-chart`), and interactive shareholder table (`ui-table`) with live search and sorting.
+  - Append-only `CapTableLedgerEntry` (`cap_table_ledger_entries`) recording `Intake`, `WriteOff`, `AdhesionAllocation` (and schema-ready `Transfer`/`Split`) with monotonic UTC `OccurredAt`, optional `EffectiveDate`, immutable `ActorDisplayName` snapshot, and `Before`/`After` balance snapshots.
+  - `GET /api/v1/cap-table/evolution` daily end-of-day carry-forward aggregation across `30d | 90d | 12m | all`, rendered via pure-SVG `ui-evolution-chart` (step-after curve, interactive tooltip, clickable legend toggles, and day-click drill-down).
+  - `GET /api/v1/cap-table/ledger` (filtered & paginated) and `GET /api/v1/cap-table/ledger/export` (RFC 4180 UTF-8 BOM CSV up to `1,000` rows with formula-injection neutralization and `X-Export-Truncated` header), displayed in the lazy-loaded `Movement Ledger` tab with an audit detail `ui-drawer`.
+- **Out of Scope / Boundaries:** Quota lot intake/write-off management (owned by [`treasury.md`](./treasury.md)), lot transfer/split execution and campaign-to-lot binding (planned in `#39`), adhesion simulation and approval queue (owned by [`campaigns/adhesion-simulator.md`](./campaigns/adhesion-simulator.md) and [`campaigns/approval-queue.md`](./campaigns/approval-queue.md)), Vesting/Lock-up schedules (`#40`), Partner self-service portal (`#41`), and PDF/Excel accounting export (Wave 5).
 
 ## 2. Actors & Permissions
 | Actor / Role | Allowed Actions | Restrictions / Guardrails |
 | :--- | :--- | :--- |
-| **`Admin` & `Partner` (`PartnerOrAdmin` / `workspaceGuard`)** | View `/dashboard` and fetch `GET /api/v1/cap-table` | Read-only equity view; `NewUser` is redirected to `/pending-activation` |
+| **`Admin` & `Partner` (`PartnerOrAdmin` / `workspaceGuard`)** | View `/dashboard`, fetch `/api/v1/cap-table`, `/evolution`, `/ledger`, inspect audit detail drawer, and export filtered CSV via `/ledger/export` | Corporate Share Register (`LivroRegistro`) transparency; read-only on `/dashboard`. `NewUser` receives `403 Forbidden` on API and is redirected to `/pending-activation`. |
 
 ## 3. Current Behavior (Consolidated BDD / Gherkin)
 
 ### Behavior 1: Viewing live Cap Table summary and ownership distribution
 - **Given** an authenticated `Admin` or `Partner` navigates to `/dashboard`
 - **When** the page loads `GET /api/v1/cap-table`
-- **Then** the dashboard renders the `Total Authorized`, `In Treasury` (with `%` available), and `Distributed` (with `%` allocated) KPIs, the SVG donut chart, and the shareholder table with each partner's quotas, ownership `%`, and status.
+- **Then** the dashboard renders the persistent `Total Authorized`, `In Treasury`, and `Distributed` KPIs, the SVG donut chart, and the searchable/sortable shareholder table in English.
 
-### Behavior 2: Searching and sorting shareholders
-- **Given** the Cap Table contains multiple shareholder entries
-- **When** the user types a partner name in the search input or sorts by quotas / ownership `%`
-- **Then** the table filters and orders the displayed entries in real time without additional backend requests.
+### Behavior 2: Viewing step-after Historical Equity Evolution and drilling down to Movement Ledger
+- **Given** an authenticated `Admin` or `Partner` is on the `Overview` tab of `/dashboard`
+- **When** `GET /api/v1/cap-table/evolution?range=90d` returns daily balance snapshots
+- **Then** `ui-evolution-chart` renders `Total Authorized`, `In Treasury`, and `Distributed` step-after curves with hover/focus readouts, clickable series legend toggles, and range switching (`30D`, `90D`, `12M`, `All`)
+- **And** clicking an active event day switches to the `Movement Ledger` tab pre-filtered to that exact UTC date.
 
-### Behavior 3: Empty distribution state (100% in treasury)
-- **Given** `CompanyEquity` has authorized quotas but zero distributed `CapTableEntry` rows
-- **When** `/dashboard` loads
-- **Then** `inTreasury` equals `totalAuthorized`, `distributed` is `0`, and the table displays a clear empty state.
+### Behavior 3: Filtering, inspecting via Audit Drawer, and exporting the Movement Ledger
+- **Given** an authenticated `Admin` or `Partner` opens the lazy-loaded `Movement Ledger` tab
+- **When** they filter by `Event Type`, `Partner` (`ui-combobox`), UTC date range, or search term
+- **Then** `GET /api/v1/cap-table/ledger` returns paginated entries newest-first, clicking a row or `Details` opens the audit `ui-drawer` (`Before -> After` balances, `EffectiveDate`, full `Notes`, copy-ID buttons), and `Export CSV` downloads up to `1,000` matching filtered rows via `GET /api/v1/cap-table/ledger/export`.
+
+### Behavior 4: Atomic ledger recording, empty state, and error isolation
+- **Given** a Treasury intake, Treasury write-off, or Adhesion approval commits
+- **Then** a corresponding immutable `CapTableLedgerEntry` is persisted atomically in the same database transaction (zero entries persisted on rollback/`422`/`409`)
+- **And** on `/dashboard`, summary, evolution chart, and movement ledger maintain isolated loading, empty, and retryable error states; invalid query ranges (`from > to`, invalid `range`/`pageSize`/`eventType`) return `400 Bad Request` (`ValidationProblem`).
 
 ## 4. Business Rules & Invariants
 - **BR-01 (Treasury Balance & Dynamic Equity):** `CompanyEquity.TotalAuthorized` (`>= 0`) is synchronized transactionally with Treasury `QuotaLot` intake and write-off operations ([`treasury.md`](./treasury.md)); `inTreasury = totalAuthorized - distributed` (never negative).
 - **BR-02 (Ownership Percentage):** `percentage = round((quotas / totalAuthorized) * 100, 2)` when `totalAuthorized > 0`.
-- **BR-03 (No Prototype Scaffolding):** Dashboard relies exclusively on `GET /api/v1/cap-table` (prototype `MockStateService` and hardcoded mock fallbacks were stripped prior to QA).
+- **BR-03 (Append-Only Ledger & Snapshot Invariant):** `CapTableLedgerEntry` has no update/delete mutations; `OccurredAt` is monotonic UTC (`EffectiveDate` stores optional backdated business dates such as `Intake.AcquisitionDate`), `Quantity > 0`, and both `Before` and `After` snapshots enforce `InTreasury + Distributed == TotalAuthorized`.
+- **BR-04 (Immutable Actor Snapshot):** `ActorDisplayName` is resolved from `Person.Name` (fallback `ApplicationUser.FullName` / JWT `email` / `"System Seed"`) at write time and persisted immutably.
+- **BR-05 (Safe Full-Filter CSV Export):** `GET /api/v1/cap-table/ledger/export` caps at `1,000` rows, outputs RFC 4180 UTF-8 BOM CSV with formula-injection neutralization (`=`, `+`, `-`, `@`, `\t`, `\r`), and sets `X-Export-Truncated`.
+- **BR-06 (Idempotent Baseline Backfill):** `CapTableSeeder` backfills baseline ledger entries idempotently when `cap_table_ledger_entries` is empty.
+- **BR-07 (No Prototype Scaffolding):** `/dashboard` relies exclusively on live `/api/v1/cap-table*` endpoints (`MockStateService` and `dashboard.mock.ts` stripped prior to `QABacklog`).
 
 ## 5. Interfaces, Data & UI References
-- **API Endpoint (`src/Partnership.Api/Endpoints/CapTableEndpoints.cs`):**
-  - `GET /api/v1/cap-table` *(`PartnerOrAdmin`)* -> `200 OK` (`CapTableSummaryDto`: `totalAuthorized`, `inTreasury`, `distributed`, `entries[]`)
-- **Core Entities (`src/Partnership.Domain/CapTable/`):** `CompanyEquity`, `CapTableEntry`.
-- **UI Route:** `/dashboard` (`DashboardComponent`), using `ui-card`, `ui-stat-card`, `ui-donut-chart`, `ui-input`, `ui-table`, and `ui-badge` (`DESIGN.md` / `src/frontend/COMPONENTS.md`).
+- **API Endpoints (`src/Partnership.Api/Endpoints/CapTableEndpoints.cs`, `PartnerOrAdmin`):**
+  - `GET /api/v1/cap-table` -> `200 OK` (`CapTableSummaryDto`)
+  - `GET /api/v1/cap-table/evolution?range=30d|90d|12m|all&from=&to=` -> `200 OK` (`CapTableEvolutionDto`) | `400`
+  - `GET /api/v1/cap-table/ledger?eventType=&partnerId=&from=&to=&search=&page=&pageSize=` -> `200 OK` (`PagedResult<CapTableLedgerEntryDto>`) | `400`
+  - `GET /api/v1/cap-table/ledger/export?eventType=&partnerId=&from=&to=&search=` -> `200 OK` (`text/csv`, `X-Export-Truncated`) | `400`
+- **Core Entities (`src/Partnership.Domain/CapTable/`):** `CompanyEquity`, `CapTableEntry`, `CapTableLedgerEntry` (`cap_table_ledger_entries`).
+- **UI Route & Components:** `/dashboard` (`DashboardComponent`, `LedgerDetailDrawerComponent`), using `ui-tabs`, `ui-stat-card`, `ui-card`, `ui-donut-chart`, `ui-evolution-chart` (pure SVG), `ui-select`, `ui-combobox`, `ui-datepicker`, `ui-input`, `ui-table`, `ui-drawer`, `ui-badge`, `ui-button`, `ui-alert`, and `UiToastService` (`DESIGN.md` / `src/frontend/COMPONENTS.md`).
