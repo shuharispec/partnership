@@ -1,6 +1,6 @@
-# Refinement Spec — (New Issue, split from #39): Campaign Lot Binding & Lot-Backed Adhesion Settlement
+# Refinement Spec — Issue #44 (split from #39): Campaign Lot Binding & Lot-Backed Adhesion Settlement
 
-> Rename to `docs/specs/issue-<id>.md` once the Kanban issue is created during `/refin finish 39`.
+- **Issue:** `#44` (`wladimir_l_com/partnership#44`)
 
 - **Parent / Dependency:** `#39` (requires `QuotaLot.ParentLotId` and `Split` primitive)
 - **needs-prototype:** `true`

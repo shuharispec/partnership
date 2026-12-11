@@ -6,7 +6,7 @@
 - **Fibonacci Estimate:** `sp:8`
 - **Target Living Feature Specs (consolidate in `/dev finish` via `/refin sync 39`):**
   - **Update:** `docs/features/treasury.md`, `docs/features/cap-table.md`
-- **Split-off Story:** Campaign-to-Lot Binding & Lot-Backed Adhesion Settlement → `docs/specs/campaign-lot-binding.md` (new issue, depends on `#39`).
+- **Split-off Story:** `#44` — Campaign Lot Binding & Lot-Backed Adhesion Settlement → `docs/specs/issue-44.md` (depends on `#39`).
 - **Out of Scope:** Campaign-to-lot binding and adhesion settlement against lots (split-off story), Partner-initiated secondary market offers, ROFR, negotiated transfer prices (Wave 2), Vesting/Lock-up release schedules (`#40`), Partner self-service views (`#41`), dedicated `Treasury` role (Wave 3).
 - **Baseline:** `#37` + `#38` are `Done` on `origin/dev` (not yet on `main`). The delivery branch `feature/39-*` must be cut after `#37`/`#38` are promoted to `main`, or the dependency must be recorded explicitly at `/dev start 39`.
 
