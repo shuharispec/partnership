@@ -48,6 +48,15 @@ public sealed class WriteOffTreasuryLotCommandHandler(
         var lot = await repository.GetLotByIdAsync(command.LotId, cancellationToken)
             ?? throw new DomainException("quotalot.not_found", $"Quota lot '{command.LotId}' was not found.");
 
+        var lotReserved = await repository.GetLotReservedByCampaignsAsync(lot.Id, cancellationToken);
+        var lotFree = Math.Max(0L, lot.AvailableQuotas - lotReserved);
+        if (command.Quantity > lotFree)
+        {
+            throw new DomainException(
+                "quotalot.reserved_by_campaign",
+                $"Cannot write off {command.Quantity} quotas because {lotReserved} quotas in this lot are reserved by bound campaigns (free: {lotFree}).");
+        }
+
         var totalTreasuryAvailable = await repository.GetTotalTreasuryAvailableAsync(cancellationToken);
         var reservedByCampaigns = await repository.GetReservedByActiveCampaignsAsync(cancellationToken);
         var unreservedTreasury = Math.Max(0L, totalTreasuryAvailable - reservedByCampaigns);

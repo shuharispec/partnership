@@ -11,11 +11,6 @@ import { AuthService } from '../../core/services/auth.service';
 import { CampaignApiService } from '../../core/services/campaign-api.service';
 import { parseApiError } from '../../core/utils/api-error.util';
 import {
-  MockStateService,
-  PROTOTYPE_VIEW_STATES,
-  PrototypeViewState
-} from '../../shared/services/mock-state.service';
-import {
   UiAlertComponent,
   UiBadgeComponent,
   UiBadgeTone,
@@ -26,10 +21,8 @@ import {
   UiEmptyStateComponent,
   UiInputComponent,
   UiProgressComponent,
-  UiSelectComponent,
   UiToastService
 } from '../../shared/ui';
-import { buildMockCampaignDetail } from './campaign-lot-binding.mock';
 
 @Component({
   selector: 'app-campaign-detail',
@@ -43,8 +36,7 @@ import { buildMockCampaignDetail } from './campaign-lot-binding.mock';
     UiCardComponent,
     UiEmptyStateComponent,
     UiInputComponent,
-    UiProgressComponent,
-    UiSelectComponent
+    UiProgressComponent
   ],
   template: `
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
@@ -72,21 +64,9 @@ import { buildMockCampaignDetail } from './campaign-lot-binding.mock';
           </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-3">
-          <div class="w-44">
-            <ui-select
-              id="campaign-detail-proto-state"
-              ariaLabel="Prototype view state"
-              [options]="protoStateOptions"
-              [ngModel]="mockState.state()"
-              (ngModelChange)="onProtoStateChange($event)"
-              tooltip="Issue #44 Prototype state switcher (strip before QABacklog)"
-            />
-          </div>
-          <ui-button variant="secondary" (clicked)="goBack()">
-            Back to Campaigns
-          </ui-button>
-        </div>
+        <ui-button variant="secondary" (clicked)="goBack()">
+          Back to Campaigns
+        </ui-button>
       </header>
 
       @if (isLoading()) {
@@ -418,14 +398,8 @@ export class CampaignDetailComponent {
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
   private readonly campaignApi = inject(CampaignApiService);
-  protected readonly mockState = inject(MockStateService);
   private readonly confirm = inject(UiConfirmService);
   private readonly toast = inject(UiToastService);
-
-  readonly protoStateOptions = PROTOTYPE_VIEW_STATES.map((s) => ({
-    label: `State: ${s.charAt(0).toUpperCase() + s.slice(1)}`,
-    value: s
-  }));
 
   private readonly campaignId = signal<string>('');
   private readonly detail = signal<CampaignDetail | null>(null);
@@ -558,39 +532,27 @@ export class CampaignDetailComponent {
   });
 
   loadDetail(): void {
-    this.applyPrototypeState(this.mockState.state());
-  }
+    const id = this.campaignId();
+    if (!id) return;
 
-  onProtoStateChange(next: PrototypeViewState): void {
-    this.mockState.setState(next);
-    this.applyPrototypeState(next);
-  }
-
-  private applyPrototypeState(state: PrototypeViewState): void {
-    if (state === 'loading') {
-      this.isLoading.set(true);
-      this.errorMessage.set(null);
-      this.notFound.set(false);
-      return;
-    }
-    if (state === 'error') {
-      this.isLoading.set(false);
-      this.notFound.set(false);
-      this.detail.set(null);
-      this.errorMessage.set('Simulated API error: unable to fetch campaign detail and bound lots.');
-      return;
-    }
-    if (state === 'empty') {
-      this.isLoading.set(false);
-      this.errorMessage.set(null);
-      this.detail.set(null);
-      this.notFound.set(true);
-      return;
-    }
-    this.isLoading.set(false);
+    this.isLoading.set(true);
     this.errorMessage.set(null);
     this.notFound.set(false);
-    this.detail.set(buildMockCampaignDetail(this.campaignId()));
+
+    this.campaignApi.getDetail(id).subscribe({
+      next: (data) => {
+        this.detail.set(data);
+        this.isLoading.set(false);
+      },
+      error: (err) => {
+        this.isLoading.set(false);
+        if (err?.status === 404) {
+          this.notFound.set(true);
+          return;
+        }
+        this.errorMessage.set(parseApiError(err).message);
+      }
+    });
   }
 
   goToTreasury(): void {

@@ -182,6 +182,32 @@ public sealed class AdhesionRequestTests
             Guid? excludeCampaignId = null,
             CancellationToken cancellationToken = default)
             => Task.FromResult(50_000L);
+
+        public Task<IReadOnlyList<Partnership.Application.Campaigns.CampaignBoundLotDto>> ReplaceLotBindingsAsync(
+            Guid campaignId,
+            long totalQuotas,
+            IReadOnlyList<Partnership.Application.Campaigns.CampaignLotAllocationInput>? lotAllocations,
+            DateTimeOffset utcNow,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<Partnership.Application.Campaigns.CampaignBoundLotDto>>([]);
+
+        public Task ValidateBoundLotsForPublishAsync(Guid campaignId, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
+        public Task<IReadOnlyList<Partnership.Application.Campaigns.CampaignBoundLotDto>> GetBoundLotsAsync(
+            Guid campaignId,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<Partnership.Application.Campaigns.CampaignBoundLotDto>>([]);
+
+        public Task<IReadOnlyList<SettledLotSlice>> SettleAdhesionLotsAsync(
+            Guid campaignId,
+            Guid partnerId,
+            long quantity,
+            decimal unitPrice,
+            string campaignName,
+            DateTimeOffset utcNow,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<SettledLotSlice>>([]);
     }
 
     private sealed class FakeAdhesionRepository(AdhesionRequest? pending) : IAdhesionRepository

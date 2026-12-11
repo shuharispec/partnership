@@ -9,12 +9,8 @@ import {
 import { QuotaLotDto } from '../../core/models/treasury.models';
 import { AuthService } from '../../core/services/auth.service';
 import { CampaignApiService } from '../../core/services/campaign-api.service';
+import { TreasuryService } from '../../core/services/treasury.service';
 import { parseApiError } from '../../core/utils/api-error.util';
-import {
-  MockStateService,
-  PROTOTYPE_VIEW_STATES,
-  PrototypeViewState
-} from '../../shared/services/mock-state.service';
 import {
   UiAlertComponent,
   UiBadgeComponent,
@@ -36,14 +32,6 @@ import {
   UiTableComponent,
   UiToastService
 } from '../../shared/ui';
-import {
-  MOCK_PROTO_CAMPAIGNS,
-  MOCK_PROTO_TREASURY_LOTS,
-  buildBoundLotsFromInputs,
-  computeAvailableForUnbound,
-  computeLotFreeQuotas,
-  validateLotAllocations
-} from './campaign-lot-binding.mock';
 
 @Component({
   selector: 'app-campaigns',
@@ -78,23 +66,11 @@ import {
           </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-3">
-          <div class="w-44">
-            <ui-select
-              id="campaigns-proto-state"
-              ariaLabel="Prototype view state"
-              [options]="protoStateOptions"
-              [ngModel]="mockState.state()"
-              (ngModelChange)="onProtoStateChange($event)"
-              tooltip="Issue #44 Prototype state switcher (strip before QABacklog)"
-            />
-          </div>
-          @if (auth.isAdmin()) {
-            <ui-button variant="primary" (clicked)="openCreateDrawer()">
-              + New Campaign
-            </ui-button>
-          }
-        </div>
+        @if (auth.isAdmin()) {
+          <ui-button variant="primary" (clicked)="openCreateDrawer()">
+            + New Campaign
+          </ui-button>
+        }
       </header>
 
       @if (errorMessage()) {
@@ -351,12 +327,8 @@ import {
                   />
                 </div>
 
-                @if (lotAllocationValidation().message; as allocMsg) {
-                  <ui-alert
-                    tone="warning"
-                    [message]="allocMsg"
-                    [code]="lotAllocationValidation().code ?? undefined"
-                  />
+                @if (lotAllocationError(); as allocMsg) {
+                  <ui-alert tone="warning" [message]="allocMsg" />
                 }
 
                 <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
@@ -424,14 +396,9 @@ export class CampaignsComponent implements OnInit {
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
   private readonly campaignApi = inject(CampaignApiService);
-  protected readonly mockState = inject(MockStateService);
+  private readonly treasuryService = inject(TreasuryService);
   private readonly confirm = inject(UiConfirmService);
   private readonly toast = inject(UiToastService);
-
-  readonly protoStateOptions = PROTOTYPE_VIEW_STATES.map((s) => ({
-    label: `State: ${s.charAt(0).toUpperCase() + s.slice(1)}`,
-    value: s
-  }));
 
   readonly statusFilterOptions = [
     { label: 'All Statuses', value: 'All' },
@@ -441,7 +408,7 @@ export class CampaignsComponent implements OnInit {
   ];
 
   readonly campaigns = signal<Campaign[]>([]);
-  readonly treasuryLots = signal<readonly QuotaLotDto[]>(MOCK_PROTO_TREASURY_LOTS);
+  readonly treasuryLots = signal<readonly QuotaLotDto[]>([]);
   readonly availableInTreasury = signal(0);
   readonly isLoading = signal(false);
   readonly saving = signal(false);
@@ -502,66 +469,62 @@ export class CampaignsComponent implements OnInit {
     this.lotAllocationInputs().reduce((sum, item) => sum + item.allocatedQuotas, 0)
   );
 
-  readonly lotAllocationValidation = computed(() =>
-    validateLotAllocations(
-      this.currentTotalQuotas(),
-      this.lotAllocationInputs(),
-      this.treasuryLots(),
-      this.campaigns(),
-      this.editingId()
-    )
-  );
+  readonly lotAllocationError = computed<string | null>(() => {
+    const inputs = this.lotAllocationInputs();
+    if (inputs.length === 0) return null;
+    const total = this.currentTotalQuotas();
+    const sum = this.totalBoundAllocated();
+    if (sum !== total) {
+      return `Bound lot allocations (${sum.toLocaleString('en-US')}) must equal Total Quotas (${total.toLocaleString('en-US')}).`;
+    }
+    return null;
+  });
 
   readonly allocationProgressTone = computed<'active' | 'pending' | 'danger'>(() => {
     const total = this.currentTotalQuotas();
     const allocated = this.totalBoundAllocated();
-    if (allocated === total && total > 0 && this.lotAllocationValidation().valid) {
+    if (allocated === total && total > 0) {
       return 'active';
     }
-    if (allocated > total || this.lotAllocationValidation().code === 'campaign.lot_insufficient_free') {
+    if (allocated > total) {
       return 'danger';
     }
     return 'pending';
   });
 
   ngOnInit(): void {
-    this.applyPrototypeState(this.mockState.state());
+    this.loadCampaigns();
   }
 
-  onProtoStateChange(next: PrototypeViewState): void {
-    this.mockState.setState(next);
-    this.applyPrototypeState(next);
-  }
-
-  private applyPrototypeState(state: PrototypeViewState): void {
-    if (state === 'loading') {
-      this.isLoading.set(true);
-      this.errorMessage.set(null);
-      return;
-    }
-    if (state === 'error') {
-      this.isLoading.set(false);
-      this.campaigns.set([]);
-      this.availableInTreasury.set(0);
-      this.errorMessage.set('Simulated API error: unable to fetch campaigns and lot reservations.');
-      return;
-    }
-    if (state === 'empty') {
-      this.isLoading.set(false);
-      this.errorMessage.set(null);
-      this.campaigns.set([]);
-      this.availableInTreasury.set(computeAvailableForUnbound(this.treasuryLots(), []));
-      return;
-    }
-    this.isLoading.set(false);
+  loadCampaigns(): void {
+    this.isLoading.set(true);
     this.errorMessage.set(null);
-    const seeded = MOCK_PROTO_CAMPAIGNS.map((c) => ({ ...c }));
-    this.campaigns.set(seeded);
-    this.availableInTreasury.set(computeAvailableForUnbound(this.treasuryLots(), seeded));
+
+    this.campaignApi.getCampaigns().subscribe({
+      next: (res) => {
+        this.campaigns.set(res.items);
+        this.availableInTreasury.set(res.availableInTreasury);
+        this.isLoading.set(false);
+      },
+      error: (err) => {
+        const parsed = parseApiError(err);
+        this.errorMessage.set(parsed.message || 'Could not retrieve subscription campaigns.');
+        this.isLoading.set(false);
+      }
+    });
+
+    if (this.auth.isAdmin()) {
+      this.treasuryService.getLots('Treasury', 'Active').subscribe({
+        next: (res) => this.treasuryLots.set(res.lots),
+        error: () => {
+          // Non-blocking: lot picker will show empty if Treasury endpoint is unavailable.
+        }
+      });
+    }
   }
 
   lotFreeForDrawer(lot: QuotaLotDto): number {
-    return computeLotFreeQuotas(lot, this.campaigns(), this.editingId());
+    return lot.freeQuotas ?? lot.availableQuotas;
   }
 
   lotAllocationFor(lotId: string): number {
@@ -587,24 +550,6 @@ export class CampaignsComponent implements OnInit {
 
   viewDetails(campaign: Campaign): void {
     void this.router.navigate(['/campaigns', campaign.id]);
-  }
-
-  loadCampaigns(): void {
-    this.isLoading.set(true);
-    this.errorMessage.set(null);
-
-    this.campaignApi.getCampaigns().subscribe({
-      next: (res) => {
-        this.campaigns.set(res.items);
-        this.availableInTreasury.set(res.availableInTreasury);
-        this.isLoading.set(false);
-      },
-      error: (err) => {
-        const parsed = parseApiError(err);
-        this.errorMessage.set(parsed.message || 'Could not retrieve subscription campaigns.');
-        this.isLoading.set(false);
-      }
-    });
   }
 
   statusTone(status: CampaignStatus): UiBadgeTone {
@@ -675,50 +620,46 @@ export class CampaignsComponent implements OnInit {
 
     const totalQuotas = Number(val.totalQuotas ?? 0);
     const allocations = this.lotAllocationInputs();
-    const validation = validateLotAllocations(
-      totalQuotas,
-      allocations,
-      this.treasuryLots(),
-      this.campaigns(),
-      this.editingId()
-    );
-    if (!validation.valid) {
-      this.formError.set(validation.message ?? 'Invalid lot allocation.');
-      return;
+    if (allocations.length > 0) {
+      const sum = allocations.reduce((s, a) => s + a.allocatedQuotas, 0);
+      if (sum !== totalQuotas) {
+        this.formError.set(
+          `Bound lot allocations (${sum.toLocaleString('en-US')}) must equal Total Quotas (${totalQuotas.toLocaleString('en-US')}).`
+        );
+        return;
+      }
     }
 
-    const boundLots = buildBoundLotsFromInputs(allocations, this.treasuryLots());
-    const id = this.editingId();
-    const updatedCampaign: Campaign = {
-      id: id ?? `cmp-draft-${Date.now()}`,
+    const payload = {
       name: val.name!.trim(),
       startDate: period.start,
       endDate: period.end,
       totalQuotas,
-      remainingQuotas: totalQuotas,
       unitPrice: Number(val.unitPrice),
       vestingMonths: Number(val.vestingMonths ?? 0),
       lockUpMonths: Number(val.lockUpMonths ?? 0),
-      status: 'Draft',
-      isLotBound: boundLots.length > 0,
-      boundLotCount: boundLots.length,
-      boundLots
+      lotAllocations: allocations
     };
 
-    const nextList = id
-      ? this.campaigns().map((c) => (c.id === id ? updatedCampaign : c))
-      : [updatedCampaign, ...this.campaigns()];
+    this.saving.set(true);
+    const id = this.editingId();
+    const request$ = id
+      ? this.campaignApi.update(id, payload)
+      : this.campaignApi.create(payload);
 
-    this.campaigns.set(nextList);
-    this.availableInTreasury.set(computeAvailableForUnbound(this.treasuryLots(), nextList));
-    this.toast.success(
-      id
-        ? boundLots.length > 0
-          ? `Draft updated with ${boundLots.length} bound Treasury lot(s).`
-          : 'Draft updated in unbound mode (all lot reservations released).'
-        : 'Draft campaign created.'
-    );
-    this.closeDrawer();
+    request$.subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.toast.success(id ? 'Draft campaign updated.' : 'Draft campaign created.');
+        this.closeDrawer();
+        this.loadCampaigns();
+      },
+      error: (err) => {
+        this.saving.set(false);
+        const parsed = parseApiError(err);
+        this.formError.set(parsed.message || 'Failed to save campaign.');
+      }
+    });
   }
 
   async publishCampaign(campaign: Campaign): Promise<void> {

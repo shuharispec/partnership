@@ -13,7 +13,8 @@ public sealed record CreateCampaignCommand(
     long TotalQuotas,
     decimal UnitPrice,
     int VestingMonths,
-    int LockUpMonths);
+    int LockUpMonths,
+    IReadOnlyList<CampaignLotAllocationInput>? LotAllocations = null);
 
 public sealed record UpdateCampaignCommand(
     Guid Id,
@@ -23,7 +24,8 @@ public sealed record UpdateCampaignCommand(
     long TotalQuotas,
     decimal UnitPrice,
     int VestingMonths,
-    int LockUpMonths);
+    int LockUpMonths,
+    IReadOnlyList<CampaignLotAllocationInput>? LotAllocations = null);
 
 public sealed record PublishCampaignCommand(Guid Id);
 public sealed record CloseCampaignCommand(Guid Id);
@@ -39,6 +41,14 @@ public sealed class CreateCampaignCommandValidator : AbstractValidator<CreateCam
         RuleFor(x => x.UnitPrice).GreaterThan(0);
         RuleFor(x => x.VestingMonths).GreaterThanOrEqualTo(0);
         RuleFor(x => x.LockUpMonths).GreaterThanOrEqualTo(0);
+        RuleFor(x => x.LotAllocations)
+            .Must(list => list is null || list.Select(i => i.LotId).Distinct().Count() == list.Count)
+            .WithMessage("Duplicate lotId in lotAllocations is not allowed.");
+        RuleForEach(x => x.LotAllocations).ChildRules(item =>
+        {
+            item.RuleFor(i => i.LotId).NotEmpty();
+            item.RuleFor(i => i.AllocatedQuotas).GreaterThan(0);
+        });
     }
 }
 
@@ -54,6 +64,14 @@ public sealed class UpdateCampaignCommandValidator : AbstractValidator<UpdateCam
         RuleFor(x => x.UnitPrice).GreaterThan(0);
         RuleFor(x => x.VestingMonths).GreaterThanOrEqualTo(0);
         RuleFor(x => x.LockUpMonths).GreaterThanOrEqualTo(0);
+        RuleFor(x => x.LotAllocations)
+            .Must(list => list is null || list.Select(i => i.LotId).Distinct().Count() == list.Count)
+            .WithMessage("Duplicate lotId in lotAllocations is not allowed.");
+        RuleForEach(x => x.LotAllocations).ChildRules(item =>
+        {
+            item.RuleFor(i => i.LotId).NotEmpty();
+            item.RuleFor(i => i.AllocatedQuotas).GreaterThan(0);
+        });
     }
 }
 
@@ -70,6 +88,7 @@ public sealed class CreateCampaignCommandHandler(ICampaignRepository repository)
                 $"Requested quotas ({command.TotalQuotas}) exceed available treasury balance ({available}).");
         }
 
+        var now = DateTimeOffset.UtcNow;
         var campaign = Campaign.Create(
             command.Name,
             command.StartDate,
@@ -78,12 +97,18 @@ public sealed class CreateCampaignCommandHandler(ICampaignRepository repository)
             command.UnitPrice,
             command.VestingMonths,
             command.LockUpMonths,
-            DateTimeOffset.UtcNow);
+            now);
 
         await repository.AddAsync(campaign, cancellationToken);
+        var boundLots = await repository.ReplaceLotBindingsAsync(
+            campaign.Id,
+            command.TotalQuotas,
+            command.LotAllocations,
+            now,
+            cancellationToken);
         await repository.SaveChangesAsync(cancellationToken);
 
-        return CampaignDto.FromEntity(campaign);
+        return CampaignDto.FromEntity(campaign, boundLots);
     }
 }
 
@@ -103,6 +128,7 @@ public sealed class UpdateCampaignCommandHandler(ICampaignRepository repository)
                 $"Requested quotas ({command.TotalQuotas}) exceed available treasury balance ({available}).");
         }
 
+        var now = DateTimeOffset.UtcNow;
         campaign.UpdateDraft(
             command.Name,
             command.StartDate,
@@ -111,10 +137,17 @@ public sealed class UpdateCampaignCommandHandler(ICampaignRepository repository)
             command.UnitPrice,
             command.VestingMonths,
             command.LockUpMonths,
-            DateTimeOffset.UtcNow);
+            now);
+
+        var boundLots = await repository.ReplaceLotBindingsAsync(
+            campaign.Id,
+            command.TotalQuotas,
+            command.LotAllocations,
+            now,
+            cancellationToken);
 
         await repository.SaveChangesAsync(cancellationToken);
-        return CampaignDto.FromEntity(campaign);
+        return CampaignDto.FromEntity(campaign, boundLots);
     }
 }
 
@@ -134,6 +167,7 @@ public sealed class PublishCampaignCommandHandler(ICampaignRepository repository
                 $"Campaign quotas ({campaign.TotalQuotas}) exceed available treasury balance ({available}).");
         }
 
+        await repository.ValidateBoundLotsForPublishAsync(campaign.Id, cancellationToken);
         campaign.Publish(DateTimeOffset.UtcNow);
         await repository.SaveChangesAsync(cancellationToken);
         return CampaignDto.FromEntity(campaign);

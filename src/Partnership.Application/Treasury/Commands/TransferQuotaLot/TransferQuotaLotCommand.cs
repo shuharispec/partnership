@@ -71,6 +71,18 @@ public sealed class TransferQuotaLotCommandHandler(
         var lot = await repository.GetLotByIdAsync(command.LotId, cancellationToken)
             ?? throw new ResourceNotFoundException("quotalot.not_found", $"Quota lot '{command.LotId}' was not found.");
 
+        if (lot.OwnerType == QuotaLotOwnerType.Treasury)
+        {
+            var lotReserved = await repository.GetLotReservedByCampaignsAsync(lot.Id, cancellationToken);
+            var lotFree = Math.Max(0L, lot.AvailableQuotas - lotReserved);
+            if (command.Quantity > lotFree)
+            {
+                throw new DomainException(
+                    "quotalot.reserved_by_campaign",
+                    $"Cannot transfer {command.Quantity} quotas because {lotReserved} quotas in this lot are reserved by bound campaigns (free: {lotFree}).");
+            }
+        }
+
         string? sourcePartnerName = null;
         if (lot.OwnerType == QuotaLotOwnerType.Partner && lot.PartnerId.HasValue)
         {

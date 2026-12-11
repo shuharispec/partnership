@@ -3,7 +3,7 @@
 - **Domain:** `cap-table`
 - **Capability:** `overview`
 - **Status:** `Active`
-- **Last Synced Story:** `#39`
+- **Last Synced Story:** `#44`
 
 ---
 
@@ -14,7 +14,7 @@ Provides the main landing dashboard (`/dashboard`) displaying the company's curr
   - Append-only `CapTableLedgerEntry` (`cap_table_ledger_entries`) recording `Intake`, `WriteOff`, `AdhesionAllocation`, `Transfer`, and `Split` with monotonic UTC `OccurredAt`, optional `EffectiveDate`, immutable `ActorDisplayName` snapshot, and `Before`/`After` balance snapshots.
   - `GET /api/v1/cap-table/evolution` daily end-of-day carry-forward aggregation across `30d | 90d | 12m | all`, rendered via pure-SVG `ui-evolution-chart` (step-after curve, interactive tooltip, clickable legend toggles, and day-click drill-down).
   - `GET /api/v1/cap-table/ledger` (filtered & paginated) and `GET /api/v1/cap-table/ledger/export` (RFC 4180 UTF-8 BOM CSV up to `1,000` rows with formula-injection neutralization and `X-Export-Truncated` header), displayed in the lazy-loaded `Movement Ledger` tab with an audit detail `ui-drawer`.
-- **Out of Scope / Boundaries:** Quota lot intake/write-off/transfer/split management (owned by [`treasury.md`](./treasury.md)), campaign-to-lot binding and lot-backed adhesion settlement (planned in `#44`), adhesion simulation and approval queue (owned by [`campaigns/adhesion-simulator.md`](./campaigns/adhesion-simulator.md) and [`campaigns/approval-queue.md`](./campaigns/approval-queue.md)), Vesting/Lock-up schedules (`#40`), Partner self-service portal (`#41`), and PDF/Excel accounting export (Wave 5).
+- **Out of Scope / Boundaries:** Quota lot intake/write-off/transfer/split management (owned by [`treasury.md`](./treasury.md)), adhesion simulation and approval queue (owned by [`campaigns/adhesion-simulator.md`](./campaigns/adhesion-simulator.md) and [`campaigns/approval-queue.md`](./campaigns/approval-queue.md)), Vesting/Lock-up schedules (`#40`), Partner self-service portal (`#41`), and PDF/Excel accounting export (Wave 5).
 
 ## 2. Actors & Permissions
 | Actor / Role | Allowed Actions | Restrictions / Guardrails |
@@ -50,7 +50,7 @@ Provides the main landing dashboard (`/dashboard`) displaying the company's curr
 - **BR-03 (Append-Only Ledger & Snapshot Invariant):** `CapTableLedgerEntry` has no update/delete mutations; `OccurredAt` is monotonic UTC (`EffectiveDate` stores optional backdated business dates such as `Intake.AcquisitionDate`), `Quantity > 0`, and both `Before` and `After` snapshots enforce `InTreasury + Distributed == TotalAuthorized`.
 - **BR-04 (Immutable Actor Snapshot):** `ActorDisplayName` is resolved from `Person.Name` (fallback `ApplicationUser.FullName` / JWT `email` / `"System Seed"`) at write time and persisted immutably.
 - **BR-05 (Safe Full-Filter CSV Export):** `GET /api/v1/cap-table/ledger/export` caps at `1,000` rows, outputs RFC 4180 UTF-8 BOM CSV with formula-injection neutralization (`=`, `+`, `-`, `@`, `\t`, `\r`), and sets `X-Export-Truncated`.
-- **BR-06 (Idempotent Baseline Backfill):** `CapTableSeeder` backfills baseline ledger entries idempotently when `cap_table_ledger_entries` is empty.
+- **BR-06 (Idempotent Baseline & Lot Reconciliation Backfill):** `CapTableSeeder` backfills baseline ledger entries when `cap_table_ledger_entries` is empty and idempotently reconciles any `CapTableEntry.Quotas > Σ Partner lot totals` gap into `Partner` lots (`Origin = Adjustment`) from Treasury lots FIFO.
 - **BR-07 (No Prototype Scaffolding):** `/dashboard` relies exclusively on live `/api/v1/cap-table*` endpoints (`MockStateService` and `dashboard.mock.ts` stripped prior to `QABacklog`).
 
 ## 5. Interfaces, Data & UI References
