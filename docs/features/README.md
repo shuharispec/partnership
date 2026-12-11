@@ -16,6 +16,7 @@ Canonical, current-state documentation of implemented functional capabilities in
 | **Authentication & Identity** | [`auth.md`](./auth.md) | Login, JWT, ASP.NET Core Identity, `Admin` / `Partner` roles (`People -> PartnerShipUsers -> Partners`) |
 | **People & Partners** | [`people-partners.md`](./people-partners.md) | Unified People & Partners directory, partner CRUD, role assignment, validation |
 | **Cap Table & Dashboard** | [`cap-table.md`](./cap-table.md) | Equity ledger summary, ownership breakdown, executive KPIs |
+| **Treasury & Quota Lots** | [`treasury.md`](./treasury.md) | Quota lot inventory (`Treasury` / `Partner`), Treasury Intake (Aporte), and Write-Off (Baixa) |
 | **Campaigns** | [`campaigns/_index.md`](./campaigns/_index.md) | Campaign lifecycle, listing/creation/publishing, detail view & adhesion simulator |
 
 > **UI / Design System Photo:** Visual tokens and reusable UI primitives live in [`DESIGN.md`](../../DESIGN.md) and [`src/frontend/COMPONENTS.md`](../../src/frontend/COMPONENTS.md) (not duplicated here).

@@ -9,6 +9,7 @@ import { CampaignsComponent } from './features/campaigns/campaigns.component';
 import { DashboardComponent } from './features/dashboard/dashboard.component';
 import { DesignSystemShowcaseComponent } from './features/design-system/design-system-showcase.component';
 import { PartnerListComponent } from './features/partners/partner-list.component';
+import { TreasuryComponent } from './features/treasury/treasury.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
@@ -19,6 +20,7 @@ export const routes: Routes = [
   { path: 'campaigns', component: CampaignsComponent, canActivate: [workspaceGuard] },
   { path: 'campaigns/:id', component: CampaignDetailComponent, canActivate: [workspaceGuard] },
   { path: 'approvals', component: ApprovalsComponent, canActivate: [adminGuard] },
+  { path: 'treasury', component: TreasuryComponent, canActivate: [adminGuard] },
   { path: 'partners', component: PartnerListComponent, canActivate: [adminGuard] },
   { path: 'design-system', component: DesignSystemShowcaseComponent },
   { path: '**', redirectTo: 'dashboard' }
