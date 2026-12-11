@@ -15,7 +15,20 @@ public sealed record QuotaLotDto(
     string Status,
     string? Notes,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    Guid? ParentLotId = null,
+    IReadOnlyList<Guid>? ChildLotIds = null);
+
+public sealed record LotTransferResultDto(
+    QuotaLotDto SourceLot,
+    QuotaLotDto TargetLot,
+    string EventType,
+    Guid LedgerEntryId);
+
+public sealed record PartnerHolderInfo(
+    Guid PartnerId,
+    string DisplayName,
+    bool IsActive);
 
 public sealed record TreasurySummaryDto(
     long TotalAuthorized,

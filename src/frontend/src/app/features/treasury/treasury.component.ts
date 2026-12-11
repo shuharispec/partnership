@@ -1,5 +1,6 @@
 import { Dialog } from '@angular/cdk/dialog';
-import { Component, computed, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import {
@@ -11,11 +12,8 @@ import {
   TreasurySummaryDto,
   TreasuryWriteOffRequest
 } from '../../core/models/treasury.models';
-import {
-  MockStateService,
-  PROTOTYPE_VIEW_STATES,
-  PrototypeViewState
-} from '../../shared/services/mock-state.service';
+import { PartnerApiService } from '../../core/services/partner-api.service';
+import { TreasuryService } from '../../core/services/treasury.service';
 import {
   UiAlertComponent,
   UiBadgeComponent,
@@ -41,6 +39,7 @@ import {
   TreasuryLotDetailResult
 } from './treasury-lot-detail-dialog.component';
 import {
+  TransferPartnerOption,
   TreasuryTransferDialogComponent,
   TreasuryTransferDialogData
 } from './treasury-transfer-dialog.component';
@@ -48,14 +47,6 @@ import {
   TreasuryWriteOffDialogComponent,
   TreasuryWriteOffDialogData
 } from './treasury-write-off-dialog.component';
-import {
-  MOCK_ACTIVE_CAMPAIGN_RESERVED,
-  MOCK_TREASURY_PARTNERS,
-  applyMockLotTransfer,
-  computeTreasurySummary,
-  createInitialMockTreasuryLots,
-  getChildLots
-} from './treasury.mock';
 
 type OwnerFilterValue = 'All' | QuotaLotOwnerType;
 type StatusFilterValue = 'All' | QuotaLotStatus;
@@ -102,16 +93,6 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
         </div>
 
         <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <!-- Prototype-only state switcher (strip before QABacklog) -->
-          <div class="w-40">
-            <ui-select
-              id="treasury-proto-state"
-              ariaLabel="Prototype View State"
-              [options]="protoStateOptions"
-              [ngModel]="mockState.state()"
-              (ngModelChange)="onProtoStateChange($event)"
-            />
-          </div>
           <ui-button
             variant="primary"
             size="sm"
@@ -128,9 +109,9 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
           tone="error"
           title="Failed to load Treasury lots"
           [message]="errorMessage()!"
-          code="treasury.load_failed"
+          code="TREASURY_API_ERROR"
           actionLabel="Retry"
-          (actionClicked)="retryLoad()"
+          (actionClicked)="loadLots()"
         />
       }
 
@@ -164,7 +145,7 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
         />
       </section>
 
-      @if (!isLoading() && !errorMessage() && activeLots().length === 0 && ownerFilter() === 'All' && statusFilter() === 'All') {
+      @if (!isLoading() && !errorMessage() && lots().length === 0 && ownerFilter() === 'All' && statusFilter() === 'All') {
         <ui-card>
           <ui-empty-state
             title="No quota lots registered yet"
@@ -189,14 +170,14 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
               label="Owner Type"
               [options]="ownerFilterOptions"
               [ngModel]="ownerFilter()"
-              (ngModelChange)="ownerFilter.set($event)"
+              (ngModelChange)="onOwnerFilterChange($event)"
             />
             <ui-select
               id="treasury-status-filter"
               label="Status"
               [options]="statusFilterOptions"
               [ngModel]="statusFilter()"
-              (ngModelChange)="statusFilter.set($event)"
+              (ngModelChange)="onStatusFilterChange($event)"
             />
           </div>
 
@@ -316,22 +297,22 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
     </div>
   `
 })
-export class TreasuryComponent {
-  readonly mockState = inject(MockStateService);
+export class TreasuryComponent implements OnInit {
+  private readonly treasuryService = inject(TreasuryService);
+  private readonly partnerApi = inject(PartnerApiService);
   private readonly dialog = inject(Dialog);
   private readonly confirm = inject(UiConfirmService);
   private readonly toast = inject(UiToastService);
 
-  private readonly mockLots = signal<QuotaLotDto[]>(createInitialMockTreasuryLots());
+  readonly lots = signal<QuotaLotDto[]>([]);
+  readonly summary = signal<TreasurySummaryDto>(EMPTY_SUMMARY);
+  readonly activePartners = signal<readonly TransferPartnerOption[]>([]);
+  readonly isLoading = signal(true);
+  readonly errorMessage = signal<string | null>(null);
 
   readonly searchTerm = signal('');
   readonly ownerFilter = signal<OwnerFilterValue>('All');
   readonly statusFilter = signal<StatusFilterValue>('All');
-
-  readonly protoStateOptions: readonly UiSelectOption[] = PROTOTYPE_VIEW_STATES.map((state) => ({
-    value: state,
-    label: `State: ${state}`
-  }));
 
   readonly ownerFilterOptions: readonly UiSelectOption[] = [
     { value: 'All', label: 'All Owners' },
@@ -346,51 +327,60 @@ export class TreasuryComponent {
     { value: 'Cancelled', label: 'Cancelled' }
   ];
 
-  readonly isLoading = computed(() => this.mockState.state() === 'loading');
-
-  readonly errorMessage = computed<string | null>(() =>
-    this.mockState.state() === 'error'
-      ? 'Could not fetch quota lots from the server (simulated prototype error).'
-      : null
-  );
-
-  readonly activeLots = computed<QuotaLotDto[]>(() =>
-    this.mockState.state() === 'filled' ? this.mockLots() : []
-  );
-
-  readonly summary = computed<TreasurySummaryDto>(() => {
-    if (this.mockState.state() !== 'filled') {
-      return EMPTY_SUMMARY;
-    }
-    return computeTreasurySummary(this.mockLots(), MOCK_ACTIVE_CAMPAIGN_RESERVED);
-  });
-
   readonly filteredLots = computed<QuotaLotDto[]>(() => {
-    const owner = this.ownerFilter();
-    const status = this.statusFilter();
     const term = this.searchTerm().trim().toLowerCase();
+    if (!term) {
+      return this.lots();
+    }
 
-    return this.activeLots().filter((lot) => {
-      if (owner !== 'All' && lot.ownerType !== owner) {
-        return false;
-      }
-      if (status !== 'All' && lot.status !== status) {
-        return false;
-      }
-      if (!term) {
-        return true;
-      }
+    return this.lots().filter((lot) => {
       const haystack = `${lot.id} ${lot.partnerName ?? ''} ${lot.origin} ${lot.notes ?? ''} ${lot.parentLotId ?? ''}`.toLowerCase();
       return haystack.includes(term);
     });
   });
 
-  onProtoStateChange(next: PrototypeViewState): void {
-    this.mockState.setState(next);
+  ngOnInit(): void {
+    void this.loadLots();
+    void this.loadActivePartners();
   }
 
-  retryLoad(): void {
-    this.mockState.setState('filled');
+  async loadLots(): Promise<void> {
+    this.isLoading.set(true);
+    this.errorMessage.set(null);
+
+    const owner = this.ownerFilter() === 'All' ? undefined : (this.ownerFilter() as QuotaLotOwnerType);
+    const status = this.statusFilter() === 'All' ? undefined : (this.statusFilter() as QuotaLotStatus);
+
+    try {
+      const response = await firstValueFrom(this.treasuryService.getLots(owner, status));
+      this.summary.set(response.summary);
+      this.lots.set(response.lots);
+    } catch (err) {
+      this.errorMessage.set(this.extractErrorMessage(err, 'Could not fetch quota lots from the server.'));
+    } finally {
+      this.isLoading.set(false);
+    }
+  }
+
+  private async loadActivePartners(): Promise<void> {
+    try {
+      const page = await firstValueFrom(this.partnerApi.list({ status: 'Active', pageSize: 100 }));
+      this.activePartners.set(
+        page.items.map((p) => ({ id: p.id, name: p.name, email: p.email }))
+      );
+    } catch {
+      // Non-blocking: partner selector can retry when Transfer dialog opens.
+    }
+  }
+
+  onOwnerFilterChange(next: OwnerFilterValue): void {
+    this.ownerFilter.set(next);
+    void this.loadLots();
+  }
+
+  onStatusFilterChange(next: StatusFilterValue): void {
+    this.statusFilter.set(next);
+    void this.loadLots();
   }
 
   canTransfer(lot: QuotaLotDto): boolean {
@@ -429,39 +419,38 @@ export class TreasuryComponent {
       return;
     }
 
-    const now = new Date().toISOString();
-    const nextLot: QuotaLotDto = {
-      id: `LOT-TRS-${String(this.mockLots().length + 1).padStart(3, '0')}`,
-      ownerType: 'Treasury',
-      partnerId: null,
-      partnerName: null,
-      totalQuotas: result.totalQuotas,
-      availableQuotas: result.totalQuotas,
-      lockedQuotas: 0,
-      inNegotiationQuotas: 0,
-      unitAccountingValue: result.unitAccountingValue,
-      acquisitionDate: result.acquisitionDate,
-      origin: result.origin,
-      status: 'Active',
-      notes: result.notes,
-      parentLotId: null,
-      createdAt: now,
-      updatedAt: now
-    };
-
-    this.mockLots.update((lots) => [nextLot, ...lots]);
-    this.mockState.setState('filled');
-    this.toast.success(`Registered intake of ${nextLot.totalQuotas.toLocaleString('en-US')} quotas.`);
+    try {
+      const created = await firstValueFrom(this.treasuryService.registerIntake(result));
+      this.toast.success(
+        `Registered intake of ${created.totalQuotas.toLocaleString('en-US')} quotas.`
+      );
+      await this.loadLots();
+    } catch (err) {
+      this.toast.error(this.extractErrorMessage(err, 'Failed to register Treasury intake.'));
+    }
   }
 
   async openDetailDialog(lot: QuotaLotDto): Promise<void> {
-    const allLots = this.mockLots();
-    const parentLot = lot.parentLotId ? allLots.find((l) => l.id === lot.parentLotId) ?? null : null;
-    const childLots = getChildLots(allLots, lot.id);
+    let detailed = lot;
+    try {
+      detailed = await firstValueFrom(this.treasuryService.getLotById(lot.id));
+    } catch {
+      // Fallback to already-loaded row if detail fetch fails transiently.
+    }
+
+    const allLots = this.lots();
+    const parentLot = detailed.parentLotId
+      ? allLots.find((l) => l.id === detailed.parentLotId) ?? null
+      : null;
+    const childIdSet = new Set(detailed.childLotIds ?? []);
+    const childLots =
+      childIdSet.size > 0
+        ? allLots.filter((l) => childIdSet.has(l.id))
+        : allLots.filter((l) => l.parentLotId === detailed.id);
 
     const ref = this.dialog.open<TreasuryLotDetailResult | null, TreasuryLotDetailDialogData>(
       TreasuryLotDetailDialogComponent,
-      { data: { lot, parentLot, childLots } }
+      { data: { lot: detailed, parentLot, childLots } }
     );
     const result = await firstValueFrom(ref.closed);
     if (!result) {
@@ -469,13 +458,20 @@ export class TreasuryComponent {
     }
 
     if (result.action === 'write-off') {
-      await this.openWriteOffDialog(lot);
+      await this.openWriteOffDialog(detailed);
     } else if (result.action === 'transfer') {
-      await this.openTransferDialog(lot);
+      await this.openTransferDialog(detailed);
     } else if (result.action === 'inspect') {
-      const target = this.mockLots().find((l) => l.id === result.lotId);
+      const target = this.lots().find((l) => l.id === result.lotId);
       if (target) {
         await this.openDetailDialog(target);
+      } else {
+        try {
+          const fetched = await firstValueFrom(this.treasuryService.getLotById(result.lotId));
+          await this.openDetailDialog(fetched);
+        } catch (err) {
+          this.toast.error(this.extractErrorMessage(err, 'Could not load linked quota lot.'));
+        }
       }
     }
   }
@@ -485,12 +481,16 @@ export class TreasuryComponent {
       return;
     }
 
+    if (this.activePartners().length === 0) {
+      await this.loadActivePartners();
+    }
+
     const ref = this.dialog.open<LotTransferRequest | null, TreasuryTransferDialogData>(
       TreasuryTransferDialogComponent,
       {
         data: {
           lot,
-          partners: MOCK_TREASURY_PARTNERS,
+          partners: this.activePartners(),
           unreservedTreasuryQuotas: this.summary().unreservedTreasury
         }
       }
@@ -504,7 +504,7 @@ export class TreasuryComponent {
     const targetLabel =
       result.targetOwnerType === 'Treasury'
         ? 'Treasury'
-        : MOCK_TREASURY_PARTNERS.find((p) => p.id === result.targetPartnerId)?.name ?? 'Partner';
+        : this.activePartners().find((p) => p.id === result.targetPartnerId)?.name ?? 'Partner';
 
     const confirmed = await this.confirm.confirm({
       title: isFull ? 'Confirm Full Lot Transfer?' : 'Confirm Partial Lot Split?',
@@ -518,25 +518,17 @@ export class TreasuryComponent {
       return;
     }
 
-    const outcome = applyMockLotTransfer(
-      this.mockLots(),
-      lot.id,
-      result,
-      MOCK_TREASURY_PARTNERS,
-      this.summary().unreservedTreasury
-    );
-
-    if (!outcome.ok) {
-      this.toast.error(`${outcome.message} (${outcome.code})`);
-      return;
+    try {
+      const outcome = await firstValueFrom(this.treasuryService.transfer(lot.id, result));
+      this.toast.success(
+        outcome.eventType === 'Transfer'
+          ? `Transferred ${result.quantity.toLocaleString('en-US')} quotas to ${targetLabel}.`
+          : `Split ${result.quantity.toLocaleString('en-US')} quotas into child lot ${outcome.targetLot.id} for ${targetLabel}.`
+      );
+      await this.loadLots();
+    } catch (err) {
+      this.toast.error(this.extractErrorMessage(err, 'Failed to transfer quota lot.'));
     }
-
-    this.mockLots.set(outcome.lots);
-    this.toast.success(
-      outcome.eventType === 'Transfer'
-        ? `Transferred ${lot.id} (${result.quantity.toLocaleString('en-US')} quotas) to ${targetLabel}.`
-        : `Split ${result.quantity.toLocaleString('en-US')} quotas from ${lot.id} into child lot ${outcome.targetLot.id} for ${targetLabel}.`
-    );
   }
 
   async openWriteOffDialog(lot: QuotaLotDto): Promise<void> {
@@ -557,24 +549,28 @@ export class TreasuryComponent {
       return;
     }
 
-    const now = new Date().toISOString();
-    this.mockLots.update((lots) =>
-      lots.map((item) => {
-        if (item.id !== lot.id) {
-          return item;
-        }
-        const remainingTotal = item.totalQuotas - result.quantity;
-        const entry = `[${now}] Write-off -${result.quantity}: ${result.reason}`;
-        return {
-          ...item,
-          totalQuotas: remainingTotal,
-          availableQuotas: item.availableQuotas - result.quantity,
-          status: remainingTotal === 0 ? 'Cancelled' : item.status,
-          notes: item.notes ? `${item.notes}\n${entry}` : entry,
-          updatedAt: now
-        };
-      })
-    );
-    this.toast.success(`Written off ${result.quantity.toLocaleString('en-US')} quotas.`);
+    try {
+      await firstValueFrom(this.treasuryService.writeOff(lot.id, result));
+      this.toast.success(
+        `Written off ${result.quantity.toLocaleString('en-US')} quotas.`
+      );
+      await this.loadLots();
+    } catch (err) {
+      this.toast.error(this.extractErrorMessage(err, 'Failed to write off Treasury quotas.'));
+    }
+  }
+
+  private extractErrorMessage(err: unknown, fallback: string): string {
+    if (err instanceof HttpErrorResponse) {
+      const detail = err.error?.detail;
+      if (typeof detail === 'string' && detail.trim().length > 0) {
+        return detail;
+      }
+      const title = err.error?.title;
+      if (typeof title === 'string' && title.trim().length > 0) {
+        return title;
+      }
+    }
+    return fallback;
   }
 }

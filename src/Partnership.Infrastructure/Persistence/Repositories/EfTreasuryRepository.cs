@@ -4,6 +4,7 @@ using Partnership.Application.Treasury;
 using Partnership.Application.Treasury.Ports;
 using Partnership.Domain.Campaigns;
 using Partnership.Domain.CapTable;
+using Partnership.Domain.Partners;
 using Partnership.Domain.Treasury;
 
 namespace Partnership.Infrastructure.Persistence.Repositories;
@@ -83,7 +84,19 @@ public sealed class EfTreasuryRepository(PartnershipDbContext dbContext) : ITrea
             select new { Lot = lot, PartnerName = person != null ? person.Name : null }
         ).FirstOrDefaultAsync(cancellationToken);
 
-        return row is null ? null : MapToDto(row.Lot, row.PartnerName);
+        if (row is null)
+        {
+            return null;
+        }
+
+        var childLotIds = await dbContext.QuotaLots
+            .AsNoTracking()
+            .Where(l => l.ParentLotId == id)
+            .OrderByDescending(l => l.CreatedAt)
+            .Select(l => l.Id)
+            .ToListAsync(cancellationToken);
+
+        return MapToDto(row.Lot, row.PartnerName, childLotIds);
     }
 
     public async Task<CompanyEquity> GetOrCreateCompanyEquityAsync(
@@ -118,6 +131,70 @@ public sealed class EfTreasuryRepository(PartnershipDbContext dbContext) : ITrea
     public Task AddLotAsync(QuotaLot lot, CancellationToken cancellationToken = default)
         => dbContext.QuotaLots.AddAsync(lot, cancellationToken).AsTask();
 
+    public async Task<PartnerHolderInfo?> GetPartnerHolderInfoAsync(
+        Guid partnerId,
+        CancellationToken cancellationToken = default)
+    {
+        var row = await (
+            from partner in dbContext.Partners.AsNoTracking()
+            where partner.Id == partnerId && partner.DeletedAt == null
+            join user in dbContext.Users.AsNoTracking() on partner.UserId equals user.Id into userGroup
+            from user in userGroup.DefaultIfEmpty()
+            join person in dbContext.People.AsNoTracking() on user.PersonId equals person.Id into personGroup
+            from person in personGroup.DefaultIfEmpty()
+            select new
+            {
+                partner.Id,
+                partner.Status,
+                DisplayName = person != null ? person.Name : (user != null ? user.Email : null)
+            }).FirstOrDefaultAsync(cancellationToken);
+
+        if (row is null)
+        {
+            return null;
+        }
+
+        return new PartnerHolderInfo(
+            row.Id,
+            string.IsNullOrWhiteSpace(row.DisplayName) ? "Partner" : row.DisplayName,
+            row.Status == PartnerStatus.Active);
+    }
+
+    public async Task ApplyCapTableDeltaAsync(
+        Guid partnerId,
+        long delta,
+        DateTimeOffset utcNow,
+        CancellationToken cancellationToken = default)
+    {
+        var entry = await dbContext.CapTableEntries
+            .FirstOrDefaultAsync(e => e.PartnerId == partnerId, cancellationToken);
+
+        if (delta > 0)
+        {
+            if (entry is null)
+            {
+                var created = CapTableEntry.Create(partnerId, CapTablePartnerType.Ativo, delta, utcNow);
+                await dbContext.CapTableEntries.AddAsync(created, cancellationToken);
+                return;
+            }
+
+            entry.AddQuotas(delta, utcNow);
+            return;
+        }
+
+        if (delta < 0)
+        {
+            if (entry is null)
+            {
+                throw new Partnership.Domain.Common.DomainException(
+                    "captable.insufficient_quotas",
+                    $"Cannot remove {-delta} quotas because partner '{partnerId}' has no Cap Table entry.");
+            }
+
+            entry.RemoveQuotas(-delta, utcNow);
+        }
+    }
+
     public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         try
@@ -131,7 +208,10 @@ public sealed class EfTreasuryRepository(PartnershipDbContext dbContext) : ITrea
         }
     }
 
-    private static QuotaLotDto MapToDto(QuotaLot lot, string? partnerName) => new(
+    private static QuotaLotDto MapToDto(
+        QuotaLot lot,
+        string? partnerName,
+        IReadOnlyList<Guid>? childLotIds = null) => new(
         lot.Id,
         lot.OwnerType.ToString(),
         lot.PartnerId,
@@ -146,5 +226,7 @@ public sealed class EfTreasuryRepository(PartnershipDbContext dbContext) : ITrea
         lot.Status.ToString(),
         lot.Notes,
         lot.CreatedAt,
-        lot.UpdatedAt);
+        lot.UpdatedAt,
+        lot.ParentLotId,
+        childLotIds);
 }

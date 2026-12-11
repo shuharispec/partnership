@@ -24,5 +24,13 @@ public interface ITreasuryRepository
 
     Task AddLotAsync(QuotaLot lot, CancellationToken cancellationToken = default);
 
+    Task<PartnerHolderInfo?> GetPartnerHolderInfoAsync(Guid partnerId, CancellationToken cancellationToken = default);
+
+    Task ApplyCapTableDeltaAsync(
+        Guid partnerId,
+        long delta,
+        DateTimeOffset utcNow,
+        CancellationToken cancellationToken = default);
+
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }

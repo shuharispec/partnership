@@ -18,11 +18,16 @@ import {
   UiSelectOption,
   UiTextareaComponent
 } from '../../shared/ui';
-import { MockPartnerOption } from './treasury.mock';
+
+export interface TransferPartnerOption {
+  id: string;
+  name: string;
+  email: string;
+}
 
 export interface TreasuryTransferDialogData {
   lot: QuotaLotDto;
-  partners: readonly MockPartnerOption[];
+  partners: readonly TransferPartnerOption[];
   unreservedTreasuryQuotas: number;
 }
 

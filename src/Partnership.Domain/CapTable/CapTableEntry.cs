@@ -68,4 +68,22 @@ public sealed class CapTableEntry : Entity
         Quotas += delta;
         UpdatedAt = utcNow;
     }
+
+    public void RemoveQuotas(long delta, DateTimeOffset utcNow)
+    {
+        if (delta <= 0)
+        {
+            throw new DomainException("captable.invalid_delta", "Quota delta must be positive.");
+        }
+
+        if (delta > Quotas)
+        {
+            throw new DomainException(
+                "captable.insufficient_quotas",
+                $"Cannot remove {delta} quotas because partner only holds {Quotas} quotas in the Cap Table.");
+        }
+
+        Quotas -= delta;
+        UpdatedAt = utcNow;
+    }
 }

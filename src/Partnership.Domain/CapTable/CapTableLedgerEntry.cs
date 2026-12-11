@@ -308,4 +308,50 @@ public sealed class CapTableLedgerEntry : Entity
             inTreasuryAfter,
             distributedAfter);
     }
+
+    public static CapTableLedgerEntry CreateLotTransfer(
+        CapTableLedgerEventType eventType,
+        Guid sourceLotId,
+        Guid targetLotId,
+        Guid? partnerId,
+        long quantity,
+        decimal unitValue,
+        long distributedDelta,
+        Guid? actorUserId,
+        string actorDisplayName,
+        long totalAuthorizedBefore,
+        long distributedBefore,
+        string notes,
+        DateTimeOffset occurredAt)
+    {
+        if (eventType != CapTableLedgerEventType.Transfer && eventType != CapTableLedgerEventType.Split)
+        {
+            throw new DomainException("ledger.invalid_event_type", "Lot transfer ledger entry must use Transfer or Split.");
+        }
+
+        var inTreasuryBefore = Math.Max(0L, totalAuthorizedBefore - distributedBefore);
+        var distributedAfter = distributedBefore + distributedDelta;
+        var inTreasuryAfter = totalAuthorizedBefore - distributedAfter;
+
+        return Create(
+            eventType,
+            occurredAt,
+            effectiveDate: null,
+            actorUserId,
+            actorDisplayName,
+            sourceLotId: sourceLotId,
+            targetLotId: targetLotId,
+            partnerId: partnerId,
+            quantity: quantity,
+            unitValue: unitValue,
+            referenceType: "LotTransfer",
+            referenceId: sourceLotId,
+            notes: notes,
+            totalAuthorizedBefore: totalAuthorizedBefore,
+            inTreasuryBefore: inTreasuryBefore,
+            distributedBefore: distributedBefore,
+            totalAuthorizedAfter: totalAuthorizedBefore,
+            inTreasuryAfter: inTreasuryAfter,
+            distributedAfter: distributedAfter);
+    }
 }
