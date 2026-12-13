@@ -8,8 +8,7 @@
 
 | Artifact | Link | Description |
 | :--- | :--- | :--- |
-| **Live Portal (GitLab Pages)** | [partnership-997313.gitlab.io](https://partnership-997313.gitlab.io/) | Angular 19 SPA & Design System Showcase (`/design-system`) |
-| **Partnership KPIs (Live)** | [partnership-997313.gitlab.io/kpi.html](https://partnership-997313.gitlab.io/kpi.html) | Executive Delivery KPIs, Historical View, Daily Throughput, Roadmap & Audit Database |
+| **Partnership KPIs (Live)** | [partnership-997313.gitlab.io](https://partnership-997313.gitlab.io/) | Executive Delivery KPIs, Historical View, Daily Throughput, Roadmap & Audit Database |
 | **Kanban Board (17 Stages)** | [GitLab Issue Board](https://gitlab.com/wladimir_l_com/partnership/-/boards) | End-to-end delivery flow from `Open` → `Refin` → `Dev` → `QA` → `Prod` |
 | **System Architecture** | [architecture.md](./architecture.md) | Clean Architecture, Tactical DDD, CQRS-lite, and container topology |
 | **Engineering Roadmap** | [PLAN.md](./PLAN.md) | Incremental 5-phase delivery plan |
@@ -23,7 +22,7 @@
 <!-- KPI-DASHBOARD:START -->
 ## 📊 Partnership KPIs — Capacidade de Entrega
 
-> **[📊 Abrir Dashboard Interativo Completo (KPIs · Roadmap · Base de Dados)](https://partnership-997313.gitlab.io/kpi.html)**
+> **[📊 Abrir Dashboard Interativo Completo (KPIs · Roadmap · Base de Dados)](https://partnership-997313.gitlab.io/)**
 
 Base: **10 dias com workload** (3.77 dias eq. 8h) · Início: **02/12/2026** · Atualizado em `2026-12-13 20:10 UTC`
 
