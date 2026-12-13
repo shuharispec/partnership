@@ -343,16 +343,13 @@ deploy:prod:
 pages:
   stage: deploy-prod
   image: alpine:3.21
-  needs:
-    - job: frontend:build-test
-      artifacts: true
+  needs: []
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
   script:
     - mkdir -p public
-    - cp -r src/frontend/dist/partnership-frontend/browser/* public/
-    - cp public/index.html public/404.html
-    - if [ -f reports/partnership-kpi.html ]; then cp reports/partnership-kpi.html public/kpi.html; fi
+    - cp reports/partnership-kpi.html public/index.html
+    - cp reports/partnership-kpi.html public/kpi.html
   artifacts:
     paths:
       - public
