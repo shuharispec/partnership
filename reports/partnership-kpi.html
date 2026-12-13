@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Partnership KPIs</title>
+  <style>
+    :root {
+      --bg: #0B1120;
+      --surface: #111827;
+      --surface-2: #162033;
+      --border: #1E293B;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --sky: #38BDF8;
+      --teal: #14B8A6;
+      --blue: #2563EB;
+      --emerald: #10B981;
+      --amber: #F59E0B;
+      --red: #EF4444;
+      --slate: #475569;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 28px 24px 48px;
+    }
+    .container { max-width: 1280px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .meta { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    .badge-emerald { background: rgba(16,185,129,0.16); color: #34D399; border: 1px solid rgba(16,185,129,0.35); }
+    .badge-amber { background: rgba(245,158,11,0.16); color: #FBBF24; border: 1px solid rgba(245,158,11,0.35); }
+    .badge-red { background: rgba(239,68,68,0.16); color: #F87171; border: 1px solid rgba(239,68,68,0.35); }
+    .badge-sky { background: rgba(56,189,248,0.16); color: #38BDF8; border: 1px solid rgba(56,189,248,0.35); }
+    .badge-slate { background: rgba(148,163,184,0.14); color: #CBD5E1; border: 1px solid rgba(148,163,184,0.28); }
+
+    .tabs-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .tab-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--sky); }
+    .tab-btn.active {
+      background: rgba(56,189,248,0.16);
+      color: #38BDF8;
+      border-color: rgba(56,189,248,0.45);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .v4-section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .kpi-grid, .kpi-grid-7 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    @media (min-width: 1100px) {
+      .kpi-grid-7 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .kpi-hero { display: flex; flex-direction: column; justify-content: space-between; }
+    .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+    .kpi-value { font-size: 28px; font-weight: 700; margin: 6px 0 2px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .kpi-daily { font-size: 13px; color: var(--text); margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+    .accent-sky { color: var(--sky); }
+    .accent-teal { color: var(--teal); }
+    .accent-emerald { color: var(--emerald); }
+    .accent-amber { color: var(--amber); }
+    .accent-red { color: var(--red); }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .panel-title { font-size: 14px; font-weight: 600; margin: 0 0 4px; }
+    .panel-sub { font-size: 12px; color: var(--muted); margin: 0 0 14px; }
+    .chart-svg { width: 100%; height: auto; display: block; }
+    .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-top: 8px; }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+
+    .chip-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0 12px;
+      align-items: center;
+    }
+    .metric-chip {
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      transition: all 0.15s ease;
+    }
+    .metric-chip:hover { color: var(--text); border-color: var(--slate); }
+    .metric-chip.active {
+      background: rgba(56,189,248,0.14);
+      color: var(--text);
+      border-color: rgba(56,189,248,0.5);
+    }
+    .multiples-stack { display: flex; flex-direction: column; gap: 10px; }
+    .multiple-strip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px 6px;
+    }
+    .multiple-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .formula-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .formula-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    td { padding: 9px 10px; border-bottom: 1px solid rgba(30,41,59,0.65); }
+    tr:last-child td { border-bottom: none; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+    .bar-cell { width: 34%; }
+    .bar-track { background: var(--surface-2); border-radius: 6px; height: 10px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 6px; }
+    a { color: var(--sky); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .stack { display: flex; flex-direction: column; gap: 20px; }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(148,163,184,0.14);
+      color: #CBD5E1;
+    }
+    .pill-type { background: rgba(56,189,248,0.16); color: #38BDF8; }
+    .pill-active { background: rgba(16,185,129,0.16); color: #34D399; }
+    .pill-warn { background: rgba(245,158,11,0.16); color: #FBBF24; }
+    .pill-queue { background: rgba(148,163,184,0.14); color: #CBD5E1; }
+    .v3-chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .v3-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .v3-pill-btn {
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .v3-pill-btn:hover { color: var(--text); border-color: var(--sky); }
+    .v3-pill-btn.active {
+      background: rgba(56,189,248,0.16);
+      color: #38BDF8;
+      border-color: rgba(56,189,248,0.45);
+    }
+    .v3-select {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .v3-alert {
+      background: rgba(245,158,11,0.12);
+      border: 1px solid rgba(245,158,11,0.35);
+      color: #FBBF24;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 12px;
+      margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Partnership KPIs</h1>
+        <div class="subtitle">wladimir_l_com/partnership &middot; 10 dias com workload &middot; 38 issues entregues</div>
+      </div>
+      <div class="meta">
+        <span class="badge badge-emerald">LIVE GITLAB</span>
+        <span>Gerado em 2026-12-13 20:10 UTC</span>
+        <span>Issues: 44 (9 abertas / 33 fechadas)</span>
+      </div>
+    </header>
+
+    <nav class="tabs-bar" role="tablist" aria-label="Abas do Painel">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="kpis">KPIs</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="roadmap">Roadmap</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="database">Base de Dados</button>
+    </nav>
+
+    <div id="tab-kpis" class="tab-panel active" role="tabpanel">
+    
+    <section class="v4-section-head" style="flex-wrap:wrap;gap:12px;">
+      <div>
+        <h2 class="panel-title" style="margin:0;">Capacidade de Entrega da Esteira</h2>
+        <p class="panel-sub" id="v4-rate-subtitle" style="margin:2px 0 0;" data-real="Totais acumulados e média diária sobre 10 dias com workload &middot; Início: <strong>02/12/2026</strong> &middot; LT calculado em janelas reais de workload" data-fte="Totais acumulados e capacidade projetada para jornada cheia de 8h (3.77 dias eq. (8h)) &middot; Início: <strong>02/12/2026</strong> &middot; LT em janelas reais de workload">Totais acumulados e média diária sobre <strong>10 dias com workload</strong> &middot; Início: <strong>02/12/2026</strong> &middot; LT calculado em janelas reais de workload</p>
+      </div>
+      <div class="v3-controls" role="group" aria-label="Base da Média Diária">
+        <button type="button" class="v3-pill-btn active" data-rate-mode="real">Ritmo Real (/ dia ativo)</button>
+        <button type="button" class="v3-pill-btn" data-rate-mode="fte">Capacidade 8h (/ dia útil)</button>
+      </div>
+    </section>
+
+    <section class="kpi-grid-7" aria-label="Principais Indicadores">
+      
+      <div class="card kpi-hero">
+        <div class="kpi-label">1. Lead Time (Média / US)</div>
+        <div class="kpi-value accent-sky">51.2m</div>
+        <div class="kpi-sub">P50: 31.8m &middot; P85: 86m &middot; Corrido P50: 71m</div>
+      </div>
+
+      <div class="card kpi-hero">
+        <div class="kpi-label">2. US Entregues</div>
+        <div class="kpi-value accent-sky">38</div>
+        <div class="kpi-daily">Média: <strong class="kpi-daily-val" data-real="3.8 / dia" data-fte="10.1 / dia 8h">3.8 / dia</strong></div>
+        <div class="kpi-sub">33 fechadas &middot; 9 abertas</div>
+      </div>
+
+      <div class="card kpi-hero">
+        <div class="kpi-label">3. Story Points (SP)</div>
+        <div class="kpi-value accent-emerald">213 SP</div>
+        <div class="kpi-daily">Média: <strong class="kpi-daily-val" data-real="21.3 SP / dia" data-fte="56.4 SP / dia 8h">21.3 SP / dia</strong></div>
+        <div class="kpi-sub">38 US entregues</div>
+      </div>
+
+      <div class="card kpi-hero">
+        <div class="kpi-label">4. BR + Telas + Tabelas + Testes</div>
+        <div class="kpi-value accent-teal">375</div>
+        <div class="kpi-daily">Média: <strong class="kpi-daily-val" data-real="37.5 itens / dia" data-fte="99.3 itens / dia 8h">37.5 itens / dia</strong></div>
+        <div class="kpi-sub">119 BR &middot; 40 Telas &middot; 24 Tabelas &middot; 192 Testes</div>
+      </div>
+
+      <div class="card kpi-hero">
+        <div class="kpi-label">5. Tokens</div>
+        <div class="kpi-value accent-amber">367.52M</div>
+        <div class="kpi-daily">Média: <strong class="kpi-daily-val" data-real="36.75M / dia" data-fte="97.36M / dia 8h">36.75M / dia</strong></div>
+        <div class="kpi-sub">Base: 10 dias com workload</div>
+      </div>
+
+      <div class="card kpi-hero">
+        <div class="kpi-label">6. Custo Tokens</div>
+        <div class="kpi-value accent-emerald">R$ 37.75</div>
+        <div class="kpi-daily">Média: <strong class="kpi-daily-val" data-real="R$ 3.77 / dia" data-fte="R$ 10.00 / dia 8h">R$ 3.77 / dia</strong></div>
+        <div class="kpi-sub">Plano R$ 200/mês &middot; API ref: $170.34</div>
+      </div>
+
+      <div class="card kpi-hero">
+        <div class="kpi-label">7. Total Hours (Esforço)</div>
+        <div class="kpi-value accent-sky">30.20h</div>
+        <div class="kpi-daily">Média: <strong class="kpi-daily-val" data-real="3.02h / dia" data-fte="8.00h / dia (3.77 dias eq. (8h))">3.02h / dia</strong></div>
+        <div class="kpi-sub">56 sessões (corte 15m)</div>
+      </div>
+
+      <div class="card kpi-hero">
+        <div class="kpi-label">8. Total Bugs (Fechados)</div>
+        <div class="kpi-value accent-red">5</div>
+        <div class="kpi-daily">Média: <strong class="kpi-daily-val" data-real="0.50 / dia" data-fte="1.32 / dia 8h">0.50 / dia</strong></div>
+        <div class="kpi-sub">15.2% das US fechadas</div>
+      </div>
+    </section>
+
+    <section class="stack">
+      <div class="card">
+        <div class="v3-chart-header">
+          <div>
+            <h2 class="panel-title">Historical View &mdash; Evolução Diária dos Indicadores</h2>
+            <p class="panel-sub" style="margin-bottom:0;">Colunas diárias alinhadas verticalmente no formato de barras com média de referência</p>
+          </div>
+          <div class="v3-controls">
+            <button type="button" class="v3-pill-btn" data-hist-range="10d">Últimos 10 dias</button>
+            <button type="button" class="v3-pill-btn active" data-hist-range="30d">Desde o início (30d)</button>
+            <button type="button" class="v3-pill-btn" data-hist-range="week">Por Semana</button>
+          </div>
+        </div>
+        <div class="chip-bar" id="v4-metric-chips" role="group" aria-label="Selecionar indicadores históricos">
+          <button type="button" class="metric-chip active" data-metric="lt_minutes" data-color="#38BDF8"><span class="dot" style="background:#38BDF8"></span>Lead Time</button>
+          <button type="button" class="metric-chip active" data-metric="issues_count" data-color="#0EA5E9"><span class="dot" style="background:#0EA5E9"></span>US Entregues</button>
+          <button type="button" class="metric-chip active" data-metric="sp" data-color="#10B981"><span class="dot" style="background:#10B981"></span>Story Points</button>
+          <button type="button" class="metric-chip active" data-metric="deliverables" data-color="#14B8A6"><span class="dot" style="background:#14B8A6"></span>BR + Telas + Tabelas + Testes</button>
+          <button type="button" class="metric-chip" data-metric="tokens" data-color="#F59E0B"><span class="dot" style="background:#F59E0B"></span>Tokens</button>
+          <button type="button" class="metric-chip" data-metric="cost_prorated" data-color="#22C55E"><span class="dot" style="background:#22C55E"></span>Custo Tokens</button>
+          <button type="button" class="metric-chip active" data-metric="active_hours" data-color="#2563EB"><span class="dot" style="background:#2563EB"></span>Total Hours (Esforço)</button>
+          <button type="button" class="metric-chip" data-metric="bugs" data-color="#EF4444"><span class="dot" style="background:#EF4444"></span>Bugs Fechados</button>
+          <button type="button" class="v3-pill-btn" id="v4-select-all" style="margin-left:auto;">Todos</button>
+        </div>
+        <div id="v4-historical-multiples" class="multiples-stack"></div>
+      </div>
+
+      <div class="card">
+        <div class="v3-chart-header">
+          <div>
+            <h2 class="panel-title">Daily Throughput (Entregas / Dia)</h2>
+            <p class="panel-sub" style="margin-bottom:0;">Issues fechadas por dia, alinhadas ao mesmo eixo diário do Historical View + linha de média</p>
+          </div>
+          <div class="v3-controls">
+            <button type="button" class="v3-pill-btn" data-tp-window="10">Últimos 10 dias</button>
+            <button type="button" class="v3-pill-btn active" data-tp-window="30">Desde o início (30d)</button>
+          </div>
+        </div>
+        <div id="v4-daily-throughput" style="margin-top:14px;"></div>
+        <div class="legend">
+          <span><span class="dot" style="background:#2563EB"></span>Feature</span>
+          <span><span class="dot" style="background:#EF4444"></span>Bug</span>
+          <span><span class="dot" style="background:#64748B"></span>Chore</span>
+          <span><span class="dot" style="background:#10B981"></span>Docs</span>
+          <span><span class="dot" style="background:#F59E0B"></span>Média Diária</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="panel-title">Total Hours (Esforço) por Etapa do Processo</h2>
+        <p class="panel-sub">Distribuição de horas ativas por etapa do fluxo Kanban (pausas &gt; 15m excluídas)</p>
+        <table>
+          <thead><tr><th>Etapa</th><th>Distribuição</th><th class="num">Horas</th><th class="num">Min</th><th class="num">%</th></tr></thead>
+          <tbody><tr><td class='mono'><strong>Refin</strong></td><td class='bar-cell'><div class='bar-track'><div class='bar-fill' style='width:56.5%;background:#0EA5E9;'></div></div></td><td class='num'>9.27h</td><td class='num muted'>556m</td><td class='num muted'>31%</td></tr>
+<tr><td class='mono'><strong>Prototype</strong></td><td class='bar-cell'><div class='bar-track'><div class='bar-fill' style='width:10.8%;background:#14B8A6;'></div></div></td><td class='num'>1.78h</td><td class='num muted'>107m</td><td class='num muted'>6%</td></tr>
+<tr><td class='mono'><strong>Development</strong></td><td class='bar-cell'><div class='bar-track'><div class='bar-fill' style='width:100.0%;background:#2563EB;'></div></div></td><td class='num'>16.41h</td><td class='num muted'>985m</td><td class='num muted'>54%</td></tr>
+<tr><td class='mono'><strong>QA</strong></td><td class='bar-cell'><div class='bar-track'><div class='bar-fill' style='width:16.6%;background:#D97706;'></div></div></td><td class='num'>2.73h</td><td class='num muted'>164m</td><td class='num muted'>9%</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <script id="v4-kpi-data" type="application/json">{"currency_symbol": "R$", "project_start_date": "2026-12-02", "by_day": [{"date": "2026-12-02", "label": "02/12", "issues_count": 5, "lt_minutes": 34.5, "lt_minutes_total": 172.7, "sp": 24, "screens": 0, "tables": 1, "business_rules": 0, "tests": 12, "deliverables": 13, "active_hours": 3.42, "tokens": 24003377, "cost_usd": 10.0237, "cost_prorated": 4.28, "bugs": 0}, {"date": "2026-12-03", "label": "03/12", "issues_count": 11, "lt_minutes": 39.6, "lt_minutes_total": 435.4, "sp": 54, "screens": 2, "tables": 10, "business_rules": 0, "tests": 58, "deliverables": 70, "active_hours": 5.17, "tokens": 47119712, "cost_usd": 16.1852, "cost_prorated": 6.46, "bugs": 2}, {"date": "2026-12-04", "label": "04/12", "issues_count": 1, "lt_minutes": 38.4, "lt_minutes_total": 38.4, "sp": 5, "screens": 3, "tables": 0, "business_rules": 0, "tests": 3, "deliverables": 6, "active_hours": 1.12, "tokens": 15638857, "cost_usd": 5.5389, "cost_prorated": 1.4, "bugs": 0}, {"date": "2026-12-05", "label": "05/12", "issues_count": 2, "lt_minutes": 56.6, "lt_minutes_total": 113.3, "sp": 10, "screens": 4, "tables": 0, "business_rules": 0, "tests": 2, "deliverables": 6, "active_hours": 1.4, "tokens": 11700575, "cost_usd": 17.9416, "cost_prorated": 1.75, "bugs": 0}, {"date": "2026-12-06", "label": "06/12", "issues_count": 5, "lt_minutes": 22.7, "lt_minutes_total": 113.6, "sp": 26, "screens": 2, "tables": 0, "business_rules": 0, "tests": 15, "deliverables": 17, "active_hours": 0.96, "tokens": 14117129, "cost_usd": 6.052, "cost_prorated": 1.2, "bugs": 0}, {"date": "2026-12-07", "label": "07/12", "issues_count": 5, "lt_minutes": 51.4, "lt_minutes_total": 256.9, "sp": 34, "screens": 6, "tables": 4, "business_rules": 0, "tests": 28, "deliverables": 38, "active_hours": 4.77, "tokens": 42926849, "cost_usd": 20.7132, "cost_prorated": 5.96, "bugs": 0}, {"date": "2026-12-08", "label": "08/12", "issues_count": 2, "lt_minutes": 158.5, "lt_minutes_total": 317.0, "sp": 10, "screens": 8, "tables": 4, "business_rules": 0, "tests": 8, "deliverables": 20, "active_hours": 5.6, "tokens": 75048702, "cost_usd": 31.2684, "cost_prorated": 7.0, "bugs": 0}, {"date": "2026-12-09", "label": "09/12", "issues_count": 3, "lt_minutes": 49.7, "lt_minutes_total": 149.0, "sp": 13, "screens": 2, "tables": 0, "business_rules": 82, "tests": 18, "deliverables": 102, "active_hours": 1.68, "tokens": 14152534, "cost_usd": 5.4495, "cost_prorated": 2.1, "bugs": 3}, {"date": "2026-12-10", "label": "10/12", "issues_count": 0, "lt_minutes": 0.0, "lt_minutes_total": 0, "sp": 0, "screens": 0, "tables": 0, "business_rules": 0, "tests": 0, "deliverables": 0, "active_hours": 0.98, "tokens": 21004015, "cost_usd": 8.7495, "cost_prorated": 1.23, "bugs": 0}, {"date": "2026-12-11", "label": "11/12", "issues_count": 4, "lt_minutes": 87.3, "lt_minutes_total": 349.2, "sp": 37, "screens": 13, "tables": 5, "business_rules": 37, "tests": 48, "deliverables": 103, "active_hours": 5.1, "tokens": 101805953, "cost_usd": 48.413, "cost_prorated": 6.38, "bugs": 0}, {"date": "2026-12-12", "label": "12/12", "issues_count": 0, "lt_minutes": 0.0, "lt_minutes_total": 0, "sp": 0, "screens": 0, "tables": 0, "business_rules": 0, "tests": 0, "deliverables": 0, "active_hours": 0.0, "tokens": 0, "cost_usd": 0.0, "cost_prorated": 0.0, "bugs": 0}, {"date": "2026-12-13", "label": "13/12", "issues_count": 0, "lt_minutes": 0.0, "lt_minutes_total": 0, "sp": 0, "screens": 0, "tables": 0, "business_rules": 0, "tests": 0, "deliverables": 0, "active_hours": 0.0, "tokens": 0, "cost_usd": 0.0, "cost_prorated": 0.0, "bugs": 0}], "by_week": [{"week": "2026-W49", "label": "W49", "issues_count": 24, "lt_minutes": 36.4, "lt_minutes_total": 873.4, "lt_minutes_avg": 36.4, "sp": 119, "screens": 11, "tables": 11, "business_rules": 0, "tests": 90, "deliverables": 112, "active_hours": 12.29, "work_efficiency_pct": 84.4, "tokens": 115023156, "cost_usd": 57.2752, "cost_prorated": 15.36, "bugs": 2, "rates_workday": {"sp": 65.3996, "screens": 6.0453, "tables": 6.0453, "business_rules": 0.0, "deliverables": 61.5526, "active_hours": 6.7543, "tokens": 63214008.3352, "cost_usd": 31.4771}, "rates_calendar": {"sp": 196.1988, "screens": 18.136, "tables": 18.136, "business_rules": 0.0, "deliverables": 184.6577, "active_hours": 20.2629, "tokens": 189642025.0057, "cost_usd": 94.4313}}, {"week": "2026-W50", "label": "W50", "issues_count": 14, "lt_minutes": 76.6, "lt_minutes_total": 1072.1, "lt_minutes_avg": 76.6, "sp": 94, "screens": 29, "tables": 13, "business_rules": 119, "tests": 102, "deliverables": 263, "active_hours": 17.91, "work_efficiency_pct": 100.2, "tokens": 252494547, "cost_usd": 113.0596, "cost_prorated": 22.39, "bugs": 3, "rates_workday": {"sp": 42.0856, "screens": 12.9839, "tables": 5.8204, "business_rules": 53.2786, "deliverables": 117.7502, "active_hours": 8.0187, "tokens": 113046714.4483, "cost_usd": 50.619}, "rates_calendar": {"sp": 126.2569, "screens": 38.9516, "tables": 17.4611, "business_rules": 159.8358, "deliverables": 353.2506, "active_hours": 24.056, "tokens": 339140143.3448, "cost_usd": 151.8569}}], "daily_throughput": [{"date": "2026-12-02", "label": "02/12", "feature": 1, "bug": 0, "chore": 2, "docs": 2, "other": 0, "total": 5}, {"date": "2026-12-03", "label": "03/12", "feature": 4, "bug": 2, "chore": 5, "docs": 0, "other": 0, "total": 11}, {"date": "2026-12-04", "label": "04/12", "feature": 1, "bug": 0, "chore": 0, "docs": 0, "other": 0, "total": 1}, {"date": "2026-12-05", "label": "05/12", "feature": 1, "bug": 0, "chore": 0, "docs": 0, "other": 0, "total": 1}, {"date": "2026-12-06", "label": "06/12", "feature": 0, "bug": 0, "chore": 0, "docs": 0, "other": 0, "total": 0}, {"date": "2026-12-07", "label": "07/12", "feature": 0, "bug": 0, "chore": 0, "docs": 0, "other": 1, "total": 1}, {"date": "2026-12-08", "label": "08/12", "feature": 1, "bug": 0, "chore": 0, "docs": 0, "other": 0, "total": 1}, {"date": "2026-12-09", "label": "09/12", "feature": 6, "bug": 3, "chore": 3, "docs": 0, "other": 1, "total": 13}, {"date": "2026-12-10", "label": "10/12", "feature": 0, "bug": 0, "chore": 0, "docs": 0, "other": 0, "total": 0}, {"date": "2026-12-11", "label": "11/12", "feature": 0, "bug": 0, "chore": 0, "docs": 0, "other": 0, "total": 0}, {"date": "2026-12-12", "label": "12/12", "feature": 0, "bug": 0, "chore": 0, "docs": 0, "other": 0, "total": 0}, {"date": "2026-12-13", "label": "13/12", "feature": 0, "bug": 0, "chore": 0, "docs": 0, "other": 0, "total": 0}]}</script>
+    <script>
+      (function() {
+        const el = document.getElementById('v4-kpi-data');
+        if (!el) return;
+        const data = JSON.parse(el.textContent || '{}');
+        const sym = data.currency_symbol || '$';
+        let histRange = '30d';
+        let tpWindow = 30;
+
+        // Shared SVG geometry so every daily column aligns vertically across all charts
+        const CHART_W = 940;
+        const PAD_L = 64;
+        const PAD_R = 16;
+
+        const METRIC_META = {
+          lt_minutes: { label: 'Lead Time (Refin → Done)', color: '#38BDF8', agg: 'avg' },
+          issues_count: { label: 'US Entregues', color: '#0EA5E9', agg: 'sum' },
+          sp: { label: 'Story Points (SP)', color: '#10B981', agg: 'sum' },
+          deliverables: { label: 'BR + Telas + Tabelas + Testes', color: '#14B8A6', agg: 'sum' },
+          tokens: { label: 'Tokens', color: '#F59E0B', agg: 'sum' },
+          cost_prorated: { label: 'Custo Tokens (' + sym + ')', color: '#22C55E', agg: 'sum' },
+          active_hours: { label: 'Total Hours (Esforço)', color: '#2563EB', agg: 'sum' },
+          bugs: { label: 'Bugs Fechados', color: '#EF4444', agg: 'sum' },
+        };
+
+        function fmtMetric(key, val) {
+          const v = Number(val) || 0;
+          if (key === 'lt_minutes') return v >= 60 ? Math.round(v) + 'm' : v.toFixed(1) + 'm';
+          if (key === 'cost_prorated') return sym + ' ' + v.toFixed(2);
+          if (key === 'active_hours') return v.toFixed(2) + 'h';
+          if (key === 'tokens') {
+            if (v >= 1000000) return (v / 1000000).toFixed(2) + 'M';
+            if (v >= 1000) return (v / 1000).toFixed(1) + 'k';
+            return String(Math.round(v));
+          }
+          return Number.isInteger(v) ? String(v) : v.toFixed(1);
+        }
+
+        function getSelectedMetrics() {
+          return Array.from(document.querySelectorAll('#v4-metric-chips .metric-chip.active'))
+            .map((btn) => btn.getAttribute('data-metric'));
+        }
+
+        function renderHistorical() {
+          const host = document.getElementById('v4-historical-multiples');
+          if (!host) return;
+          const selected = getSelectedMetrics();
+          const series = histRange === 'week'
+            ? (data.by_week || [])
+            : (histRange === '10d' ? (data.by_day || []).slice(-10) : (data.by_day || []));
+
+          if (!selected.length) {
+            host.innerHTML = '<div class="muted" style="padding:20px;text-align:center;">Selecione ao menos um indicador acima.</div>';
+            return;
+          }
+          if (!series.length) {
+            host.innerHTML = '<div class="muted" style="padding:20px;text-align:center;">Sem dados históricos no período selecionado.</div>';
+            return;
+          }
+
+          const W = CHART_W, H = 114, pL = PAD_L, pR = PAD_R, pT = 18, pB = 24;
+          const plotW = W - pL - pR, plotH = H - pT - pB;
+          const slot = plotW / series.length;
+          const barW = Math.max(8, Math.min(36, slot * 0.58));
+          const labelStep = series.length > 18 ? Math.ceil(series.length / 12) : 1;
+
+          const strips = selected.map((key) => {
+            const meta = METRIC_META[key] || { label: key, color: '#38BDF8', agg: 'sum' };
+            const vals = series.map((pt) => Number(pt[key]) || 0);
+            const maxV = Math.max(...vals, 1);
+            const nonZero = vals.filter((v) => v > 0);
+            let avgActive = nonZero.length ? nonZero.reduce((a, b) => a + b, 0) / nonZero.length : 0;
+            if (key === 'lt_minutes') {
+              const sumLt = series.reduce((a, pt) => a + (Number(pt.lt_minutes_total) || 0), 0);
+              const sumIss = series.reduce((a, pt) => a + (Number(pt.issues_count) || 0), 0);
+              if (sumIss > 0) avgActive = sumLt / sumIss;
+            }
+            const totalSum = vals.reduce((a, b) => a + b, 0);
+            const headerSummary = meta.agg === 'avg'
+              ? `Média: <strong style="color:var(--text)">${fmtMetric(key, avgActive)}</strong> &middot; Pico: ${fmtMetric(key, Math.max(...vals, 0))}`
+              : `Total: <strong style="color:var(--text)">${fmtMetric(key, totalSum)}</strong> &middot; Média/dia ativo: ${fmtMetric(key, avgActive)} &middot; Pico: ${fmtMetric(key, Math.max(...vals, 0))}`;
+
+            let svg = `<svg viewBox="0 0 ${W} ${H}" class="chart-svg" role="img" aria-label="${meta.label}">`;
+            // Horizontal gridlines
+            [0, 0.5, 1].forEach((f) => {
+              const y = pT + plotH * (1 - f);
+              svg += `<line x1="${pL}" y1="${y.toFixed(1)}" x2="${W - pR}" y2="${y.toFixed(1)}" stroke="#1E293B" stroke-width="1"/>`;
+              if (f !== 0.5) {
+                svg += `<text x="${pL - 8}" y="${(y + 3).toFixed(1)}" text-anchor="end" fill="#94A3B8" font-size="9">${fmtMetric(key, maxV * f)}</text>`;
+              }
+            });
+
+            // Vertical column alignment guides + bars (same cx across every strip)
+            series.forEach((pt, idx) => {
+              const v = vals[idx];
+              const cx = pL + idx * slot + slot / 2;
+              svg += `<line x1="${cx.toFixed(1)}" y1="${pT}" x2="${cx.toFixed(1)}" y2="${(pT + plotH).toFixed(1)}" stroke="#1E293B" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="2 3"/>`;
+              const bh = v > 0 ? Math.max(3, (v / maxV) * plotH) : 0;
+              const by = pT + plotH - bh;
+              const titleTxt = `${pt.label || pt.date || pt.week}: ${fmtMetric(key, v)}`;
+              if (bh > 0) {
+                svg += `<rect x="${(cx - barW / 2).toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${meta.color}" fill-opacity="0.88"><title>${titleTxt}</title></rect>`;
+                if (series.length <= 20) {
+                  svg += `<text x="${cx.toFixed(1)}" y="${Math.max(11, by - 4).toFixed(1)}" text-anchor="middle" fill="#E2E8F0" font-size="9" font-weight="600">${fmtMetric(key, v)}</text>`;
+                }
+              } else {
+                svg += `<rect x="${(cx - barW / 2).toFixed(1)}" y="${(pT + plotH - 1).toFixed(1)}" width="${barW.toFixed(1)}" height="1" fill="#1E293B"><title>${titleTxt}</title></rect>`;
+              }
+              if (idx % labelStep === 0 || idx === series.length - 1) {
+                svg += `<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="#94A3B8" font-size="9">${pt.label || ''}</text>`;
+              }
+            });
+
+            if (avgActive > 0) {
+              const avgY = pT + plotH - (avgActive / maxV) * plotH;
+              svg += `<line x1="${pL}" y1="${avgY.toFixed(1)}" x2="${W - pR}" y2="${avgY.toFixed(1)}" stroke="#F59E0B" stroke-width="1.2" stroke-dasharray="4 3" stroke-opacity="0.8"/>`;
+            }
+
+            svg += '</svg>';
+            return `
+              <div class="multiple-strip">
+                <div class="multiple-head">
+                  <span><span class="dot" style="background:${meta.color}"></span><strong>${meta.label}</strong></span>
+                  <span class="muted">${headerSummary}</span>
+                </div>
+                ${svg}
+              </div>`;
+          });
+
+          host.innerHTML = strips.join('');
+        }
+
+        function renderDailyThroughput() {
+          const host = document.getElementById('v4-daily-throughput');
+          if (!host) return;
+          const allDays = data.daily_throughput || [];
+          const series = allDays.slice(-tpWindow);
+          if (!series.length) {
+            host.innerHTML = '<div class="muted" style="padding:20px;text-align:center;">Sem entregas registradas no período.</div>';
+            return;
+          }
+
+          const W = CHART_W, H = 200, pL = PAD_L, pR = PAD_R, pT = 20, pB = 30;
+          const plotW = W - pL - pR, plotH = H - pT - pB;
+          const maxTotal = Math.max(...series.map((d) => d.total || 0), 3);
+          const avg = series.reduce((acc, d) => acc + (d.total || 0), 0) / series.length;
+          const slot = plotW / series.length;
+          const barW = Math.max(8, Math.min(36, slot * 0.58));
+          const labelStep = series.length > 18 ? Math.ceil(series.length / 12) : 1;
+
+          const colors = [
+            ['feature', '#2563EB'],
+            ['bug', '#EF4444'],
+            ['chore', '#64748B'],
+            ['docs', '#10B981'],
+            ['other', '#94A3B8'],
+          ];
+
+          let svg = `<svg viewBox="0 0 ${W} ${H}" class="chart-svg" role="img" aria-label="Daily Throughput">`;
+          [0, 0.5, 1].forEach((f) => {
+            const y = pT + plotH * (1 - f);
+            svg += `<line x1="${pL}" y1="${y.toFixed(1)}" x2="${W - pR}" y2="${y.toFixed(1)}" stroke="#1E293B" stroke-width="1"/>`;
+            svg += `<text x="${pL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#94A3B8" font-size="10">${Math.round(maxTotal * f)}</text>`;
+          });
+
+          series.forEach((d, idx) => {
+            const cx = pL + idx * slot + slot / 2;
+            svg += `<line x1="${cx.toFixed(1)}" y1="${pT}" x2="${cx.toFixed(1)}" y2="${(pT + plotH).toFixed(1)}" stroke="#1E293B" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="2 3"/>`;
+            const x = cx - barW / 2;
+            let curY = pT + plotH;
+            colors.forEach(([key, col]) => {
+              const cnt = d[key] || 0;
+              if (cnt <= 0) return;
+              const h = (cnt / maxTotal) * plotH;
+              curY -= h;
+              svg += `<rect x="${x.toFixed(1)}" y="${curY.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" fill="${col}"><title>${d.date} (${key}): ${cnt}</title></rect>`;
+            });
+            if (d.total > 0 && series.length <= 20) {
+              svg += `<text x="${cx.toFixed(1)}" y="${Math.max(12, curY - 4).toFixed(1)}" text-anchor="middle" fill="#E2E8F0" font-size="10" font-weight="600">${d.total}</text>`;
+            }
+            if (idx % labelStep === 0 || idx === series.length - 1) {
+              svg += `<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#94A3B8" font-size="10">${d.label}</text>`;
+            }
+          });
+
+          const avgY = pT + plotH - (avg / maxTotal) * plotH;
+          svg += `<line x1="${pL}" y1="${avgY.toFixed(1)}" x2="${W - pR}" y2="${avgY.toFixed(1)}" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+          svg += `<text x="${W - pR - 4}" y="${Math.max(14, avgY - 5).toFixed(1)}" text-anchor="end" fill="#F59E0B" font-size="10" font-weight="600">Média: ${avg.toFixed(2)} / dia</text>`;
+          svg += '</svg>';
+          host.innerHTML = svg;
+        }
+
+        document.querySelectorAll('#v4-metric-chips .metric-chip').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            btn.classList.toggle('active');
+            renderHistorical();
+          });
+        });
+
+        const allBtn = document.getElementById('v4-select-all');
+        if (allBtn) {
+          allBtn.addEventListener('click', () => {
+            const chips = Array.from(document.querySelectorAll('#v4-metric-chips .metric-chip'));
+            const allActive = chips.every((c) => c.classList.contains('active'));
+            chips.forEach((c, i) => c.classList.toggle('active', allActive ? i < 3 : true));
+            renderHistorical();
+          });
+        }
+
+        document.querySelectorAll('[data-hist-range]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            histRange = btn.getAttribute('data-hist-range');
+            document.querySelectorAll('[data-hist-range]').forEach((b) => b.classList.toggle('active', b === btn));
+            renderHistorical();
+          });
+        });
+
+        document.querySelectorAll('[data-tp-window]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            tpWindow = Number(btn.getAttribute('data-tp-window')) || 10;
+            document.querySelectorAll('[data-tp-window]').forEach((b) => b.classList.toggle('active', b === btn));
+            renderDailyThroughput();
+          });
+        });
+
+        document.querySelectorAll('[data-rate-mode]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const mode = btn.getAttribute('data-rate-mode');
+            document.querySelectorAll('[data-rate-mode]').forEach((b) => b.classList.toggle('active', b === btn));
+            document.querySelectorAll('.kpi-daily-val').forEach((elVal) => {
+              elVal.textContent = mode === 'fte' ? elVal.getAttribute('data-fte') : elVal.getAttribute('data-real');
+            });
+            const subEl = document.getElementById('v4-rate-subtitle');
+            if (subEl) {
+              subEl.textContent = mode === 'fte'
+                ? (subEl.getAttribute('data-fte') || '').replace(/<[^>]+>/g, '')
+                : (subEl.getAttribute('data-real') || '').replace(/<[^>]+>/g, '');
+            }
+          });
+        });
+
+        renderHistorical();
+        renderDailyThroughput();
+      })();
+    </script>
+    </div>
+    <div id="tab-roadmap" class="tab-panel" role="tabpanel">
+    <section class="kpi-grid">
+      <div class="card"><div class="kpi-label">Overall Roadmap Progress</div><div class="kpi-value accent-emerald">65.7%</div><div class="kpi-sub">23 of 35 deliverables completed</div></div>
+      <div class="card"><div class="kpi-label">Planned Phases / Milestones</div><div class="kpi-value">8</div><div class="kpi-sub">Parsed from PLAN.md &amp; GitLab Milestones</div></div>
+    </section>
+    <section class="stack"><div class='card' style='margin-bottom:14px;'><div style='display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;'><div><h3 style='margin:0;font-size:15px;'>Phase 0 — Workstation Setup &amp; Bootstrap (Pre-Flight)</h3><span class='panel-sub'>PLAN.md &middot; 4/4 deliverables &middot; 5/5 SP</span></div><span class='pill pill-active'>Completed (100%)</span></div><div class='bar-track' style='margin:10px 0 12px;height:10px;'><div class='bar-fill' style='width:100.0%;background:#10B981;'></div></div><ul style='margin:0;padding-left:18px;font-size:12px;list-style:none;'><li style='margin:4px 0;color:#A7F3D0;'>&#10003; `dotnet --list-sdks` includes `8.x` (`8.0.428`) and `dotnet ef --version` (`8.0.34`) succeeds</li><li style='margin:4px 0;color:#A7F3D0;'>&#10003; Container runtime (`Docker 29.5.2`) is running and `postgres:16-alpine` (`PostgreSQL 16.16`) boots cleanly</li><li style='margin:4px 0;color:#A7F3D0;'>&#10003; `git` and `glab auth status` verified against the GitLab repository (`wladimir_l_com/partnership`)</li><li style='margin:4px 0;color:#A7F3D0;'>&#10003; Base `.env.example` and `docker-compose.yml` (`postgres` service) ready for Phase 1 *(delivered in `#5`)*</li></ul></div>
+<div class='card' style='margin-bottom:14px;'><div style='display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;'><div><h3 style='margin:0;font-size:15px;'>Phase 1 — Lean Core API (Week 1: Hands-On Kata)</h3><span class='panel-sub'>PLAN.md &middot; 6/6 deliverables &middot; 28/28 SP</span></div><span class='pill pill-active'>Completed (100%)</span></div><div class='bar-track' style='margin:10px 0 12px;height:10px;'><div class='bar-fill' style='width:100.0%;background:#10B981;'></div></div><ul style='margin:0;padding-left:18px;font-size:12px;list-style:none;'><li style='margin:4px 0;color:#A7F3D0;'>&#10003; Solution structure: `Partnership.Api` + `Partnership.UnitTests` *(delivered in `#5`)*</li><li style='margin:4px 0;color:#A7F3D0;'>&#10003; DI lifetimes properly configured (`Scoped` for `DbContext` and `IDbConnection`) *(delivered in `#6`)*</li><li style='margin:4px 0;color:#A7F3D0;'>&#10003; CRUD endpoints working end-to-end with OpenAPI / Scalar or Swagger UI *(delivered in `#6`)*</li><li style='margin:4px 0;color:#A7F3D0;'>&#10003; `dotnet test` passing all `xUnit` tests + Health Endpoints *(delivered in `#7` &amp; `#10`)*</li><li style='margin:4px 0;color:#A7F3D0;'>&#10003; Automated CI Pipeline (Build, Test, License &amp; Vulnerability Scan + 4-Environment Gates) *(delivered in `#8`)*</li><li style='margin:4px 0;color:#A7F3D0;'>&#10003; Phase 1.5 (Infra Bridge): Multi-stage API `Dockerfile`, GitLab Container Registry &amp; 4 Docker Environments wired to CI *(delivered in `#17`)*</li></ul></div>
+<div class='card' style='margin-bottom:14px;'><div style='display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;'><div><h3 style='margin:0;font-size:15px;'>Phase 2 — Clean Architecture, Tactical DDD &amp; CQRS (Week 2)</h3><span class='panel-sub'>PLAN.md &middot; 4/4 deliverables &middot; 16/16 SP</span></div><span class='pill pill-active'>Completed (100%)</span></div><div class='bar-track' style='margin:10px 0 12px;height:10px;'><div class='bar-fill' style='width:100.0%;background:#10B981;'></div></div><ul style='margin:0;padding-left:18px;font-size:12px;list-style:none;'><li style='margin:4px 0;color:#A7F3D0;'>&#10003; Zero infrastructure dependencies inside `Partnership.Domain` *(delivered in `#11`)*</li><li style='margin:4px 0;color:#A7F3D0;'>&#10003; Input validation returning standardized `400 Bad Request` (`ValidationProblemDetails`) *(delivered in `#12`)*</li><li style='margin:4px 0;color:#A7F3D0;'>&#10003; Unit tests covering Domain invariants and Application handlers *(delivered in `#11` &amp; `#12`)*</li><li style='margin:4px 0;color:#A7F3D0;'>&#10003; Clean Architecture 4-project separation (`Domain`, `Application`, `Infrastructure`, thin `Api`) *(delivered in `#13`)*</li></ul></div>
+<div class='card' style='margin-bottom:14px;'><div style='display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;'><div><h3 style='margin:0;font-size:15px;'>Phase 3 — Authentication, Frontend (Angular) &amp; E2E (Playwright) (Week 3)</h3><span class='panel-sub'>PLAN.md &middot; 5/5 deliverables &middot; 31/31 SP</span></div><span class='pill pill-active'>Completed (100%)</span></div><div class='bar-track' style='margin:10px 0 12px;height:10px;'><div class='bar-fill' style='width:100.0%;background:#10B981;'></div></div><ul style='margin:0;padding-left:18px;font-size:12px;list-style:none;'><li style='margin:4px 0;color:#A7F3D0;'>&#10003; JWT authentication protecting Partner API endpoints with unit/integration tests *(delivered in `#14`)*</li><li style='margin:4px 0;color:#A7F3D0;'>&#10003; Angular SPA workspace (`src/frontend/`) integrated with `Partnership.Api` *(delivered in `#15`)*</li><li style='margin:4px 0;color:#A7F3D0;'>&#10003; Full Partner CRUD + filtering/pagination + login flow working end-to-end in the browser *(delivered in `#16`)*</li><li style='margin:4px 0;color:#A7F3D0;'>&#10003; `Playwright` E2E smoke suite green locally and in GitLab CI *(delivered in `#16`)*</li><li style='margin:4px 0;color:#A7F3D0;'>&#10003; Design System expansion (`@angular/cdk` foundation, `[tooltip]` directive, 24 `ui-*` primitives) *(delivered in `#21`, bugfix in `#22`)*</li></ul></div>
+<div class='card' style='margin-bottom:14px;'><div style='display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;'><div><h3 style='margin:0;font-size:15px;'>Phase 3.5 — Legacy Visual &amp; Behavioral Parity (`PartnerShipOld` / Homer Alignment)</h3><span class='panel-sub'>PLAN.md &middot; 4/4 deliverables &middot; 18/18 SP</span></div><span class='pill pill-active'>Completed (100%)</span></div><div class='bar-track' style='margin:10px 0 12px;height:10px;'><div class='bar-fill' style='width:100.0%;background:#10B981;'></div></div><ul style='margin:0;padding-left:18px;font-size:12px;list-style:none;'><li style='margin:4px 0;color:#A7F3D0;'>&#10003; **Wave A:** `PartnerShipOld` visual/behavioral audit completed and `DESIGN.md` updated with Homer-aligned tokens *(delivered in `#23`)*</li><li style='margin:4px 0;color:#A7F3D0;'>&#10003; **Wave B:** App shell (sidebar, topbar, `.color-line`, footer, page header) and `ui-card` (`hpanel`) parity delivered *(delivered in `#24`)*</li><li style='margin:4px 0;color:#A7F3D0;'>&#10003; **Wave C:** Core `ui-*` primitives (`ui-table`, `ui-button`, `ui-input`, `ui-select`, `ui-combobox`, `ui-checkbox`, `ui-switch`, `ui-dialog`, `UiToastService`) aligned in `/design-system` *(delivered in `#25`)*</li><li style='margin:4px 0;color:#A7F3D0;'>&#10003; **Wave D:** Secondary `ui-*` primitives aligned and side-by-side screen parity verified with green `vitest` + `Playwright` E2E *(delivered in `#26`)*</li></ul></div>
+<div class='card' style='margin-bottom:14px;'><div style='display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;'><div><h3 style='margin:0;font-size:15px;'>Phase 3.6 — Partnership Core MVP (Portfolio)</h3><span class='panel-sub'>PLAN.md &middot; 0/4 deliverables</span></div><span class='pill pill-queue'>Planned (0%)</span></div><div class='bar-track' style='margin:10px 0 12px;height:10px;'><div class='bar-fill' style='width:0.0%;background:#10B981;'></div></div><ul style='margin:0;padding-left:18px;font-size:12px;list-style:none;'><li style='margin:4px 0;color:#CBD5E1;'>&#9711; **Slice 1:** `Dashboard / Cap Table` view + Cap Table API &amp; unit/integration tests</li><li style='margin:4px 0;color:#CBD5E1;'>&#9711; **Slice 2:** `Campanhas` view (list, create/edit, publish) working E2E</li><li style='margin:4px 0;color:#CBD5E1;'>&#9711; **Slice 3:** `Detalhe da Campanha &amp; Adesão` view with interactive simulator + subscription submission</li><li style='margin:4px 0;color:#CBD5E1;'>&#9711; **Slice 4:** `Fila de Aprovações` view updating Cap Table automatically + green `Playwright` E2E suite</li></ul></div>
+<div class='card' style='margin-bottom:14px;'><div style='display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;'><div><h3 style='margin:0;font-size:15px;'>Phase 4 — Docker, Async Messaging &amp; Resilience (Week 4)</h3><span class='panel-sub'>PLAN.md &middot; 0/3 deliverables</span></div><span class='pill pill-queue'>Planned (0%)</span></div><div class='bar-track' style='margin:10px 0 12px;height:10px;'><div class='bar-fill' style='width:0.0%;background:#10B981;'></div></div><ul style='margin:0;padding-left:18px;font-size:12px;list-style:none;'><li style='margin:4px 0;color:#CBD5E1;'>&#9711; Full stack boots with a single `docker compose up`</li><li style='margin:4px 0;color:#CBD5E1;'>&#9711; Producer &amp; Consumer exchanging `PartnerCreated` events reliably</li><li style='margin:4px 0;color:#CBD5E1;'>&#9711; `/health/ready` endpoint verifying PostgreSQL (and RabbitMQ in `full` profile) connectivity</li></ul></div>
+<div class='card' style='margin-bottom:14px;'><div style='display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;'><div><h3 style='margin:0;font-size:15px;'>Phase 5 — Observability, AI &amp; Free-Tier Deployment (Week 5+)</h3><span class='panel-sub'>PLAN.md &middot; 0/5 deliverables</span></div><span class='pill pill-queue'>Planned (0%)</span></div><div class='bar-track' style='margin:10px 0 12px;height:10px;'><div class='bar-fill' style='width:0.0%;background:#10B981;'></div></div><ul style='margin:0;padding-left:18px;font-size:12px;list-style:none;'><li style='margin:4px 0;color:#CBD5E1;'>&#9711; OpenTelemetry traces, metrics &amp; logs visible in `.NET Aspire Dashboard`</li><li style='margin:4px 0;color:#CBD5E1;'>&#9711; `IPartnerFitEvaluator` working end-to-end (API + Angular UI) with zero-cost default provider</li><li style='margin:4px 0;color:#CBD5E1;'>&#9711; Automated CI/CD pipeline green on `main` + free-tier deployment documented/verified</li><li style='margin:4px 0;color:#CBD5E1;'>&#9711; Complete architecture documentation rooted at [architecture.md](./architecture.md) + ADRs in [docs/adr/](./docs/adr/README.md)</li><li style='margin:4px 0;color:#CBD5E1;'>&#9711; Public repository with `MIT` license and 1-command local Docker setup</li></ul></div></section>
+    </div>
+    <div id="tab-database" class="tab-panel" role="tabpanel">
+    <section class="stack">
+      <div class="card">
+        <h2 class="panel-title">Parâmetros &amp; Fórmulas de Cálculo</h2>
+        <p class="panel-sub" style="margin-bottom:10px;">Critérios exatos utilizados para apuração dos indicadores da Aba KPIs</p>
+        <div class="formula-grid">
+          <div class="formula-box">
+            <div class="kpi-label">Lead Time Útil (Janelas de Workload)</div>
+            <div style="font-size:14px;font-weight:600;margin:6px 0;">37/38 issues em janelas reais</div>
+            <div class="kpi-sub">Interseção de [Refin &rarr; Done] com blocos ativos do worklog (corte 15m); fallback corrido sem worklog</div>
+          </div>
+          <div class="formula-box">
+            <div class="kpi-label">Dias com Workload &amp; Capacidade 8h</div>
+            <div style="font-size:16px;font-weight:700;margin:4px 0;">10 dias ativos &middot; 3.77 dias eq. (8h)</div>
+            <div class="kpi-sub">Ritmo Real = Total &divide; dias ativos (2026-12-02, 2026-12-03, 2026-12-04, 2026-12-05, 2026-12-06, 2026-12-07, 2026-12-08, 2026-12-09, 2026-12-10, 2026-12-11) &middot; Capacidade = Total &divide; (Active Hours &divide; 8)</div>
+          </div>
+          <div class="formula-box">
+            <div class="kpi-label">Modelo de Custo</div>
+            <div style="font-size:14px;font-weight:600;margin:6px 0;">Plano Rateado: <strong>R$ 200.00/mês</strong> (R$ 1.25/h)</div>
+            <div class="kpi-sub">Custo rateado = Active Hours &times; taxa horária do plano mensal</div>
+          </div>
+          <div class="formula-box">
+            <div class="kpi-label">Origem dos Entregáveis</div>
+            <div style="font-size:14px;font-weight:600;margin:6px 0;">17 confirmadas &middot; 19 estimadas via Git</div>
+            <div class="kpi-sub">Total bugs fechados: 5 &middot; Issues fechadas: 33</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="v3-chart-header" style="margin-bottom:14px;">
+          <div>
+            <h2 class="panel-title">Base de Dados por Issue</h2>
+            <p class="panel-sub" style="margin-bottom:0;">Registros individuais que alimentam os totais, médias diárias e séries históricas</p>
+          </div>
+          <div class="v3-controls">
+            <input id="v4-db-search" type="search" class="v3-select" placeholder="Filtrar issue ou título..." aria-label="Filtrar issues" />
+            <button type="button" class="v3-pill-btn active" data-db-type="all">Todos</button>
+            <button type="button" class="v3-pill-btn" data-db-type="feature">Feature</button>
+            <button type="button" class="v3-pill-btn" data-db-type="bug">Bug</button>
+            <button type="button" class="v3-pill-btn" data-db-type="chore">Chore</button>
+            <button type="button" class="v3-pill-btn" id="v4-export-csv">Exportar CSV</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table id="v4-db-table">
+            <thead>
+              <tr>
+                <th>Issue</th>
+                <th>Tipo</th>
+                <th>Done</th>
+                <th class="num">LT Útil (min)</th>
+                <th class="num">LT Corrido</th>
+                <th class="num">SP</th>
+                <th class="num">BR</th>
+                <th class="num">Telas</th>
+                <th class="num">Tabelas</th>
+                <th class="num">Testes</th>
+                <th class="num">Entreg.</th>
+                <th class="num">Active (h)</th>
+                <th class="num">Tokens</th>
+                <th class="num">Custo</th>
+                <th>Origem</th>
+              </tr>
+            </thead>
+            <tbody><tr data-type='feature' data-search='#44 [wave 1] campaign lot binding &amp; lot-backed adhesion settlement feature'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/44' target='_blank' rel='noopener'><strong>#44</strong> [Wave 1] Campaign Lot Binding &amp; Lot-Backed Adhesion Settlement</a></td><td><span class='badge badge-sky'>feature</span></td><td class='mono'>2026-12-11</td><td class='num mono'>104m</td><td class='num mono muted'>104m</td><td class='num'>13</td><td class='num'>6</td><td class='num'>4</td><td class='num'>1</td><td class='num'>10</td><td class='num'><strong>21</strong></td><td class='num'>0.95h</td><td class='num mono'>27.54M</td><td class='num mono'>R$ 1.19</td><td><span class='pill pill-active'>confirmed</span></td></tr>
+<tr data-type='feature' data-search='#39 [wave 1] lot transfer &amp; split feature'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/39' target='_blank' rel='noopener'><strong>#39</strong> [Wave 1] Lot Transfer &amp; Split</a></td><td><span class='badge badge-sky'>feature</span></td><td class='mono'>2026-12-11</td><td class='num mono'>60m</td><td class='num mono muted'>60m</td><td class='num'>8</td><td class='num'>3</td><td class='num'>3</td><td class='num'>1</td><td class='num'>11</td><td class='num'><strong>18</strong></td><td class='num'>0.91h</td><td class='num mono'>19.09M</td><td class='num mono'>R$ 1.14</td><td><span class='pill pill-active'>confirmed</span></td></tr>
+<tr data-type='feature' data-search='#38 [wave 1] cap table ledger &amp; historical evolution feature'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/38' target='_blank' rel='noopener'><strong>#38</strong> [Wave 1] Cap Table Ledger &amp; Historical Evolution</a></td><td><span class='badge badge-sky'>feature</span></td><td class='mono'>2026-12-11</td><td class='num mono'>86m</td><td class='num mono muted'>86m</td><td class='num'>8</td><td class='num'>10</td><td class='num'>2</td><td class='num'>1</td><td class='num'>15</td><td class='num'><strong>28</strong></td><td class='num'>1.55h</td><td class='num mono'>24.40M</td><td class='num mono'>R$ 1.94</td><td><span class='pill pill-active'>confirmed</span></td></tr>
+<tr data-type='feature' data-search='#37 [wave 1] quota lots &amp; treasury intake / write-off feature'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/37' target='_blank' rel='noopener'><strong>#37</strong> [Wave 1] Quota Lots &amp; Treasury Intake / Write-Off</a></td><td><span class='badge badge-sky'>feature</span></td><td class='mono'>2026-12-11</td><td class='num mono'>99m</td><td class='num mono muted'>105m</td><td class='num'>8</td><td class='num'>18</td><td class='num'>4</td><td class='num'>2</td><td class='num'>12</td><td class='num'><strong>36</strong></td><td class='num'>1.69h</td><td class='num mono'>30.78M</td><td class='num mono'>R$ 2.11</td><td><span class='pill pill-active'>confirmed</span></td></tr>
+<tr data-type='feature' data-search='#31 [mvp] slice 4: fila de aprovações &amp; suíte e2e completa feature'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/31' target='_blank' rel='noopener'><strong>#31</strong> [MVP] Slice 4: Fila de Aprovações &amp; Suíte E2E Completa</a></td><td><span class='badge badge-sky'>feature</span></td><td class='mono'>2026-12-09</td><td class='num mono'>65m</td><td class='num mono muted'>65m</td><td class='num'>8</td><td class='num'>13</td><td class='num'>2</td><td class='num'>0</td><td class='num'>15</td><td class='num'><strong>30</strong></td><td class='num'>1.77h</td><td class='num mono'>30.35M</td><td class='num mono'>R$ 2.21</td><td><span class='pill pill-active'>confirmed</span></td></tr>
+<tr data-type='bug' data-search='#35 fix(ui): tooltips render as empty white box due to white-on-white token contrast (bg-chrome + text-surface) bug'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/35' target='_blank' rel='noopener'><strong>#35</strong> fix(ui): tooltips render as empty white box due to white-on-white token contrast (bg-chrome + text-surface)</a></td><td><span class='badge badge-red'>bug</span></td><td class='mono'>2026-12-09</td><td class='num mono'>46m</td><td class='num mono muted'>1,453m</td><td class='num'>2</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'><strong>0</strong></td><td class='num'>0.45h</td><td class='num mono'>2.89M</td><td class='num mono'>R$ 0.56</td><td><span class='pill pill-warn'>estimated</span></td></tr>
+<tr data-type='chore' data-search='#36 chore(docs,ci): adopt living feature specs baseline v0.1.0 and feature-branch promotion (dev + main = staging) chore'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/36' target='_blank' rel='noopener'><strong>#36</strong> chore(docs,ci): adopt Living Feature Specs baseline v0.1.0 and Feature-Branch Promotion (dev + main = Staging)</a></td><td><span class='badge badge-slate'>chore</span></td><td class='mono'>2026-12-09</td><td class='num mono'>38m</td><td class='num mono muted'>415m</td><td class='num'>3</td><td class='num'>69</td><td class='num'>0</td><td class='num'>0</td><td class='num'>3</td><td class='num'><strong>72</strong></td><td class='num'>0.90h</td><td class='num mono'>4.81M</td><td class='num mono'>R$ 1.12</td><td><span class='pill pill-active'>confirmed</span></td></tr>
+<tr data-type='bug' data-search='#34 fix(auth,ui): backfill partner role for migrated legacy partners and fix people table totalcount bug'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/34' target='_blank' rel='noopener'><strong>#34</strong> fix(auth,ui): backfill Partner role for migrated legacy partners and fix People table totalCount</a></td><td><span class='badge badge-red'>bug</span></td><td class='mono'>2026-12-08</td><td class='num mono'>72m</td><td class='num mono muted'>1,531m</td><td class='num'>2</td><td class='num'>0</td><td class='num'>1</td><td class='num'>0</td><td class='num'>1</td><td class='num'><strong>2</strong></td><td class='num'>0.64h</td><td class='num mono'>14.12M</td><td class='num mono'>R$ 0.80</td><td><span class='pill pill-active'>confirmed</span></td></tr>
+<tr data-type='feature' data-search='#33 identity &amp; role model: identify users as admin or partner (people -&gt; partnershipusers -&gt; partners) feature'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/33' target='_blank' rel='noopener'><strong>#33</strong> Identity &amp; Role Model: Identify Users as Admin or Partner (People -&gt; PartnerShipUsers -&gt; Partners)</a></td><td><span class='badge badge-sky'>feature</span></td><td class='mono'>2026-12-08</td><td class='num mono'>245m</td><td class='num mono muted'>326m</td><td class='num'>8</td><td class='num'>0</td><td class='num'>7</td><td class='num'>4</td><td class='num'>7</td><td class='num'><strong>18</strong></td><td class='num'>1.90h</td><td class='num mono'>29.73M</td><td class='num mono'>R$ 2.38</td><td><span class='pill pill-active'>confirmed</span></td></tr>
+<tr data-type='feature' data-search='#30 [mvp] slice 3: campaign detail &amp; adhesion simulator feature'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/30' target='_blank' rel='noopener'><strong>#30</strong> [MVP] Slice 3: Campaign Detail &amp; Adhesion Simulator</a></td><td><span class='badge badge-sky'>feature</span></td><td class='mono'>2026-12-07</td><td class='num mono'>46m</td><td class='num mono muted'>46m</td><td class='num'>8</td><td class='num'>0</td><td class='num'>2</td><td class='num'>1</td><td class='num'>4</td><td class='num'><strong>7</strong></td><td class='num'>2.61h</td><td class='num mono'>28.31M</td><td class='num mono'>R$ 3.26</td><td><span class='pill pill-active'>confirmed</span></td></tr>
+<tr data-type='chore' data-search='#32 chore(ci): optimize gitlab ci pipeline and migrate to self-hosted docker runner chore'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/32' target='_blank' rel='noopener'><strong>#32</strong> chore(ci): optimize GitLab CI pipeline and migrate to self-hosted Docker runner</a></td><td><span class='badge badge-slate'>chore</span></td><td class='mono'>2026-12-07</td><td class='num mono'>27m</td><td class='num mono muted'>2,906m</td><td class='num'>5</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'><strong>0</strong></td><td class='num'>1.43h</td><td class='num mono'>4.38M</td><td class='num mono'>R$ 1.79</td><td><span class='pill pill-warn'>estimated</span></td></tr>
+<tr data-type='other' data-search='#29 [mvp] slice 2: campaigns (listing, creation &amp; publishing) other'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/29' target='_blank' rel='noopener'><strong>#29</strong> [MVP] Slice 2: Campaigns (Listing, Creation &amp; Publishing)</a></td><td><span class='badge badge-slate'>other</span></td><td class='mono'>2026-12-07</td><td class='num mono'>29m</td><td class='num mono muted'>76m</td><td class='num'>8</td><td class='num'>0</td><td class='num'>3</td><td class='num'>1</td><td class='num'>11</td><td class='num'><strong>15</strong></td><td class='num'>0.57h</td><td class='num mono'>10.83M</td><td class='num mono'>R$ 0.71</td><td><span class='pill pill-active'>confirmed</span></td></tr>
+<tr data-type='other' data-search='#28 [mvp] slice 1: dashboard / cap table (domain + api + view) other'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/28' target='_blank' rel='noopener'><strong>#28</strong> [MVP] Slice 1: Dashboard / Cap Table (Domain + API + View)</a></td><td><span class='badge badge-slate'>other</span></td><td class='mono'>2026-12-07</td><td class='num mono'>136m</td><td class='num mono muted'>152m</td><td class='num'>8</td><td class='num'>0</td><td class='num'>1</td><td class='num'>2</td><td class='num'>13</td><td class='num'><strong>16</strong></td><td class='num'>2.50h</td><td class='num mono'>22.89M</td><td class='num mono'>R$ 3.12</td><td><span class='pill pill-active'>confirmed</span></td></tr>
+<tr data-type='feature' data-search='#26 feat(ui): wave d - align secondary ui-* primitives and run side-by-side screen parity verification feature'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/26' target='_blank' rel='noopener'><strong>#26</strong> feat(ui): Wave D - align secondary ui-* primitives and run side-by-side screen parity verification</a></td><td><span class='badge badge-sky'>feature</span></td><td class='mono'>2026-12-07</td><td class='num mono'>20m</td><td class='num mono muted'>1,127m</td><td class='num'>5</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'><strong>0</strong></td><td class='num'>0.05h</td><td class='num mono'>2.38M</td><td class='num mono'>R$ 0.06</td><td><span class='pill pill-warn'>estimated</span></td></tr>
+<tr data-type='feature' data-search='#27 feat(design-system): interactive component catalog, warp/homer foundations, and live behavior playground feature'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/27' target='_blank' rel='noopener'><strong>#27</strong> feat(design-system): interactive component catalog, Warp/Homer foundations, and live behavior playground</a></td><td><span class='badge badge-sky'>feature</span></td><td class='mono'>2026-12-06</td><td class='num mono'>17m</td><td class='num mono muted'>4,405m</td><td class='num'>5</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'><strong>0</strong></td><td class='num'>0.28h</td><td class='num mono'>4.82M</td><td class='num mono'>R$ 0.35</td><td><span class='pill pill-warn'>estimated</span></td></tr>
+<tr data-type='feature' data-search='#25 feat(ui): wave c - align core ui-* primitives (table, forms, dialog, toast) with partnershipold feature'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/25' target='_blank' rel='noopener'><strong>#25</strong> feat(ui): Wave C - align core ui-* primitives (table, forms, dialog, toast) with PartnerShipOld</a></td><td><span class='badge badge-sky'>feature</span></td><td class='mono'>2026-12-06</td><td class='num mono'>1m</td><td class='num mono muted'>88m</td><td class='num'>5</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'><strong>0</strong></td><td class='num'>0.04h</td><td class='num mono'>1.71M</td><td class='num mono'>R$ 0.05</td><td><span class='pill pill-warn'>estimated</span></td></tr>
+<tr data-type='feature' data-search='#24 feat(ui): wave b - align app shell, css tokens, and ui-card (hpanel) with homer layout feature'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/24' target='_blank' rel='noopener'><strong>#24</strong> feat(ui): Wave B - align app shell, CSS tokens, and ui-card (hpanel) with Homer layout</a></td><td><span class='badge badge-sky'>feature</span></td><td class='mono'>2026-12-06</td><td class='num mono'>2m</td><td class='num mono muted'>2m</td><td class='num'>5</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'><strong>0</strong></td><td class='num'>0.03h</td><td class='num mono'>948.3k</td><td class='num mono'>R$ 0.04</td><td><span class='pill pill-warn'>estimated</span></td></tr>
+<tr data-type='chore' data-search='#23 chore(design-system): wave a - audit partnershipold homer styles and update design.md tokens chore'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/23' target='_blank' rel='noopener'><strong>#23</strong> chore(design-system): Wave A - audit PartnerShipOld Homer styles and update DESIGN.md tokens</a></td><td><span class='badge badge-slate'>chore</span></td><td class='mono'>2026-12-06</td><td class='num mono'>10m</td><td class='num mono muted'>14m</td><td class='num'>3</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'><strong>0</strong></td><td class='num'>0.33h</td><td class='num mono'>2.37M</td><td class='num mono'>R$ 0.41</td><td><span class='pill pill-warn'>estimated</span></td></tr>
+<tr data-type='feature' data-search='#21 design system expansion: @angular/cdk foundation, tooltip property, wave 1 &amp; wave 2 primitives feature'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/21' target='_blank' rel='noopener'><strong>#21</strong> Design System Expansion: @angular/cdk foundation, tooltip property, Wave 1 &amp; Wave 2 primitives</a></td><td><span class='badge badge-sky'>feature</span></td><td class='mono'>2026-12-06</td><td class='num mono'>84m</td><td class='num mono muted'>1,251m</td><td class='num'>8</td><td class='num'>0</td><td class='num'>2</td><td class='num'>0</td><td class='num'>15</td><td class='num'><strong>17</strong></td><td class='num'>1.77h</td><td class='num mono'>16.64M</td><td class='num mono'>R$ 2.21</td><td><span class='pill pill-active'>confirmed</span></td></tr>
+<tr data-type='bug' data-search='#22 fix(ui): remove duplicate host id on ui-input and ui-select bug'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/22' target='_blank' rel='noopener'><strong>#22</strong> fix(ui): remove duplicate host id on ui-input and ui-select</a></td><td><span class='badge badge-red'>bug</span></td><td class='mono'>2026-12-05</td><td class='num mono'>35m</td><td class='num mono muted'>5,693m</td><td class='num'>2</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'><strong>0</strong></td><td class='num'>0.14h</td><td class='num mono'>1.77M</td><td class='num mono'>R$ 0.18</td><td><span class='pill pill-warn'>estimated</span></td></tr>
+<tr data-type='feature' data-search='#20 define partnership ledger design system, shared ui kit &amp; living showcase feature'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/20' target='_blank' rel='noopener'><strong>#20</strong> Define Partnership Ledger Design System, Shared UI Kit &amp; Living Showcase</a></td><td><span class='badge badge-sky'>feature</span></td><td class='mono'>2026-12-05</td><td class='num mono'>78m</td><td class='num mono muted'>2,042m</td><td class='num'>8</td><td class='num'>0</td><td class='num'>4</td><td class='num'>0</td><td class='num'>2</td><td class='num'><strong>6</strong></td><td class='num'>0.48h</td><td class='num mono'>4.39M</td><td class='num mono'>R$ 0.60</td><td><span class='pill pill-active'>confirmed</span></td></tr>
+<tr data-type='feature' data-search='#16 phase 3: frontend auth integration &amp; playwright e2e suite feature'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/16' target='_blank' rel='noopener'><strong>#16</strong> Phase 3: Frontend Auth Integration &amp; Playwright E2E Suite</a></td><td><span class='badge badge-sky'>feature</span></td><td class='mono'>2026-12-04</td><td class='num mono'>38m</td><td class='num mono muted'>826m</td><td class='num'>5</td><td class='num'>0</td><td class='num'>3</td><td class='num'>0</td><td class='num'>3</td><td class='num'><strong>6</strong></td><td class='num'>0.64h</td><td class='num mono'>11.25M</td><td class='num mono'>R$ 0.80</td><td><span class='pill pill-active'>confirmed</span></td></tr>
+<tr data-type='chore' data-search='#19 phase 3 (infra): containerize angular spa (nginx) in docker compose &amp; 4 environments + root npm start chore'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/19' target='_blank' rel='noopener'><strong>#19</strong> Phase 3 (Infra): Containerize Angular SPA (Nginx) in Docker Compose &amp; 4 Environments + Root npm start</a></td><td><span class='badge badge-slate'>chore</span></td><td class='mono'>2026-12-03</td><td class='num mono'>27m</td><td class='num mono muted'>27m</td><td class='num'>5</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'><strong>0</strong></td><td class='num'>0.67h</td><td class='num mono'>6.69M</td><td class='num mono'>R$ 0.84</td><td><span class='pill pill-warn'>estimated</span></td></tr>
+<tr data-type='bug' data-search='#18 bug: angular dev proxy targets port 8080 instead of dev api port 8081 (http 500 on /api/v1/partners) bug'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/18' target='_blank' rel='noopener'><strong>#18</strong> Bug: Angular dev proxy targets port 8080 instead of Dev API port 8081 (HTTP 500 on /api/v1/partners)</a></td><td><span class='badge badge-red'>bug</span></td><td class='mono'>2026-12-03</td><td class='num mono'>10m</td><td class='num mono muted'>10m</td><td class='num'>2</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'><strong>0</strong></td><td class='num'>0.12h</td><td class='num mono'>2.92M</td><td class='num mono'>R$ 0.15</td><td><span class='pill pill-warn'>estimated</span></td></tr>
+<tr data-type='feature' data-search='#15 phase 3: frontend angular setup, layout &amp; partner crud ui feature'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/15' target='_blank' rel='noopener'><strong>#15</strong> Phase 3: Frontend Angular Setup, Layout &amp; Partner CRUD UI</a></td><td><span class='badge badge-sky'>feature</span></td><td class='mono'>2026-12-03</td><td class='num mono'>60m</td><td class='num mono muted'>60m</td><td class='num'>8</td><td class='num'>0</td><td class='num'>2</td><td class='num'>0</td><td class='num'>5</td><td class='num'><strong>7</strong></td><td class='num'>0.98h</td><td class='num mono'>7.33M</td><td class='num mono'>R$ 1.23</td><td><span class='pill pill-active'>confirmed</span></td></tr>
+<tr data-type='feature' data-search='#14 phase 3: authentication backend (asp.net core identity &amp; jwt bearer) feature'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/14' target='_blank' rel='noopener'><strong>#14</strong> Phase 3: Authentication Backend (ASP.NET Core Identity &amp; JWT Bearer)</a></td><td><span class='badge badge-sky'>feature</span></td><td class='mono'>2026-12-03</td><td class='num mono'>21m</td><td class='num mono muted'>21m</td><td class='num'>8</td><td class='num'>0</td><td class='num'>0</td><td class='num'>7</td><td class='num'>11</td><td class='num'><strong>18</strong></td><td class='num'>0.40h</td><td class='num mono'>5.35M</td><td class='num mono'>R$ 0.50</td><td><span class='pill pill-active'>confirmed</span></td></tr>
+<tr data-type='chore' data-search='#13 phase 2: infrastructure layer refactoring &amp; thin api chore'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/13' target='_blank' rel='noopener'><strong>#13</strong> Phase 2: Infrastructure Layer Refactoring &amp; Thin API</a></td><td><span class='badge badge-slate'>chore</span></td><td class='mono'>2026-12-03</td><td class='num mono'>18m</td><td class='num mono muted'>18m</td><td class='num'>3</td><td class='num'>0</td><td class='num'>0</td><td class='num'>2</td><td class='num'>1</td><td class='num'><strong>3</strong></td><td class='num'>0.29h</td><td class='num mono'>3.92M</td><td class='num mono'>R$ 0.36</td><td><span class='pill pill-warn'>estimated</span></td></tr>
+<tr data-type='feature' data-search='#12 phase 2: application layer, cqrs handlers &amp; fluentvalidation feature'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/12' target='_blank' rel='noopener'><strong>#12</strong> Phase 2: Application Layer, CQRS Handlers &amp; FluentValidation</a></td><td><span class='badge badge-sky'>feature</span></td><td class='mono'>2026-12-03</td><td class='num mono'>19m</td><td class='num mono muted'>19m</td><td class='num'>5</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>8</td><td class='num'><strong>8</strong></td><td class='num'>0.25h</td><td class='num mono'>3.82M</td><td class='num mono'>R$ 0.31</td><td><span class='pill pill-warn'>estimated</span></td></tr>
+<tr data-type='feature' data-search='#11 phase 2: clean architecture split &amp; tactical ddd (domain layer) feature'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/11' target='_blank' rel='noopener'><strong>#11</strong> Phase 2: Clean Architecture Split &amp; Tactical DDD (Domain Layer)</a></td><td><span class='badge badge-sky'>feature</span></td><td class='mono'>2026-12-03</td><td class='num mono'>18m</td><td class='num mono muted'>18m</td><td class='num'>8</td><td class='num'>0</td><td class='num'>0</td><td class='num'>1</td><td class='num'>15</td><td class='num'><strong>16</strong></td><td class='num'>0.37h</td><td class='num mono'>4.47M</td><td class='num mono'>R$ 0.46</td><td><span class='pill pill-warn'>estimated</span></td></tr>
+<tr data-type='chore' data-search='#17 phase 1.5 (infra bridge): containerize api, gitlab container registry &amp; 4 docker environments wired to ci chore'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/17' target='_blank' rel='noopener'><strong>#17</strong> Phase 1.5 (Infra Bridge): Containerize API, GitLab Container Registry &amp; 4 Docker Environments Wired to CI</a></td><td><span class='badge badge-slate'>chore</span></td><td class='mono'>2026-12-03</td><td class='num mono'>17m</td><td class='num mono muted'>17m</td><td class='num'>5</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'><strong>0</strong></td><td class='num'>0.39h</td><td class='num mono'>6.00M</td><td class='num mono'>R$ 0.49</td><td><span class='pill pill-warn'>estimated</span></td></tr>
+<tr data-type='chore' data-search='#8 phase 1: automated ci pipeline (build, test, license &amp; vulnerability scan) chore'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/8' target='_blank' rel='noopener'><strong>#8</strong> Phase 1: Automated CI Pipeline (Build, Test, License &amp; Vulnerability Scan)</a></td><td><span class='badge badge-slate'>chore</span></td><td class='mono'>2026-12-03</td><td class='num mono'>36m</td><td class='num mono muted'>36m</td><td class='num'>5</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>5</td><td class='num'><strong>5</strong></td><td class='num'>0.72h</td><td class='num mono'>3.25M</td><td class='num mono'>R$ 0.90</td><td><span class='pill pill-warn'>estimated</span></td></tr>
+<tr data-type='chore' data-search='#7 phase 1: unit test foundation (xunit, shouldly, nsubstitute) &amp; health endpoints chore'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/7' target='_blank' rel='noopener'><strong>#7</strong> Phase 1: Unit Test Foundation (xUnit, Shouldly, NSubstitute) &amp; Health Endpoints</a></td><td><span class='badge badge-slate'>chore</span></td><td class='mono'>2026-12-03</td><td class='num mono'>202m</td><td class='num mono muted'>1,394m</td><td class='num'>3</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>13</td><td class='num'><strong>13</strong></td><td class='num'>0.97h</td><td class='num mono'>3.35M</td><td class='num mono'>R$ 1.21</td><td><span class='pill pill-warn'>estimated</span></td></tr>
+<tr data-type='bug' data-search='#10 bug: local dotnet test blocked by windows app control (0x800711c7) &amp; webapplicationfactory config bootstrap bug'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/10' target='_blank' rel='noopener'><strong>#10</strong> Bug: Local dotnet test blocked by Windows App Control (0x800711C7) &amp; WebApplicationFactory config bootstrap</a></td><td><span class='badge badge-red'>bug</span></td><td class='mono'>2026-12-03</td><td class='num mono'>7m</td><td class='num mono muted'>7m</td><td class='num'>2</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'><strong>0</strong></td><td class='num'>0.00h</td><td class='num mono'>0.0</td><td class='num mono'>R$ 0.00</td><td><span class='pill pill-queue'>none</span></td></tr>
+<tr data-type='feature' data-search='#6 phase 1: partner crud api (ef core writes, dapper reads, openapi &amp; problemdetails) feature'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/6' target='_blank' rel='noopener'><strong>#6</strong> Phase 1: Partner CRUD API (EF Core Writes, Dapper Reads, OpenAPI &amp; ProblemDetails)</a></td><td><span class='badge badge-sky'>feature</span></td><td class='mono'>2026-12-02</td><td class='num mono'>18m</td><td class='num mono muted'>45m</td><td class='num'>8</td><td class='num'>0</td><td class='num'>0</td><td class='num'>1</td><td class='num'>9</td><td class='num'><strong>10</strong></td><td class='num'>0.35h</td><td class='num mono'>4.96M</td><td class='num mono'>R$ 0.44</td><td><span class='pill pill-active'>confirmed</span></td></tr>
+<tr data-type='chore' data-search='#5 phase 1: scaffold .net 8 solution, central package management &amp; local postgresql chore'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/5' target='_blank' rel='noopener'><strong>#5</strong> Phase 1: Scaffold .NET 8 Solution, Central Package Management &amp; Local PostgreSQL</a></td><td><span class='badge badge-slate'>chore</span></td><td class='mono'>2026-12-02</td><td class='num mono'>23m</td><td class='num mono muted'>23m</td><td class='num'>5</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>3</td><td class='num'><strong>3</strong></td><td class='num'>0.62h</td><td class='num mono'>4.28M</td><td class='num mono'>R$ 0.78</td><td><span class='pill pill-warn'>estimated</span></td></tr>
+<tr data-type='chore' data-search='#9 phase 0: workstation setup &amp; bootstrap (.net 8 sdk, dotnet-ef, docker/postgresql &amp; gitlab auth) chore'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/9' target='_blank' rel='noopener'><strong>#9</strong> Phase 0: Workstation Setup &amp; Bootstrap (.NET 8 SDK, dotnet-ef, Docker/PostgreSQL &amp; GitLab Auth)</a></td><td><span class='badge badge-slate'>chore</span></td><td class='mono'>2026-12-02</td><td class='num mono'>19m</td><td class='num mono muted'>64m</td><td class='num'>5</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'><strong>0</strong></td><td class='num'>0.51h</td><td class='num mono'>3.34M</td><td class='num mono'>R$ 0.64</td><td><span class='pill pill-warn'>estimated</span></td></tr>
+<tr data-type='docs' data-search='#4 align ci/cd architecture (gitlab ci vs github actions) &amp; finalize phase 1 contracts docs'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/4' target='_blank' rel='noopener'><strong>#4</strong> Align CI/CD Architecture (GitLab CI vs GitHub Actions) &amp; Finalize Phase 1 Contracts</a></td><td><span class='badge badge-slate'>docs</span></td><td class='mono'>2026-12-02</td><td class='num mono'>26m</td><td class='num mono muted'>26m</td><td class='num'>3</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'><strong>0</strong></td><td class='num'>1.93h</td><td class='num mono'>11.42M</td><td class='num mono'>R$ 2.41</td><td><span class='pill pill-warn'>estimated</span></td></tr>
+<tr data-type='docs' data-search='#3 architecture definition docs'><td><a href='https://gitlab.com/wladimir_l_com/partnership/-/work_items/3' target='_blank' rel='noopener'><strong>#3</strong> Architecture Definition</a></td><td><span class='badge badge-slate'>docs</span></td><td class='mono'>2026-12-02</td><td class='num mono'>87m</td><td class='num mono muted'>87m</td><td class='num'>3</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'><strong>0</strong></td><td class='num'>0.00h</td><td class='num mono'>0.0</td><td class='num mono'>R$ 0.00</td><td><span class='pill pill-queue'>none</span></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <script id="v4-db-json" type="application/json">[{"iid": 44, "title": "[Wave 1] Campaign Lot Binding & Lot-Backed Adhesion Settlement", "type": "feature", "done_date": "2026-12-11", "lt_useful_minutes": 103.9, "lt_wall_minutes": 103.9, "lt_source": "workload_window", "sp": 13, "business_rules": 6, "screens": 4, "tables": 1, "tests_created": 10, "deliverables": 21, "active_hours": 0.95, "tokens": 27540910, "cost_prorated": 1.19, "cost_usd_ref": 10.8898, "source": "confirmed"}, {"iid": 39, "title": "[Wave 1] Lot Transfer & Split", "type": "feature", "done_date": "2026-12-11", "lt_useful_minutes": 60.4, "lt_wall_minutes": 60.4, "lt_source": "workload_window", "sp": 8, "business_rules": 3, "screens": 3, "tables": 1, "tests_created": 11, "deliverables": 18, "active_hours": 0.91, "tokens": 19086344, "cost_prorated": 1.14, "cost_usd_ref": 16.4163, "source": "confirmed"}, {"iid": 38, "title": "[Wave 1] Cap Table Ledger & Historical Evolution", "type": "feature", "done_date": "2026-12-11", "lt_useful_minutes": 86.1, "lt_wall_minutes": 86.1, "lt_source": "workload_window", "sp": 8, "business_rules": 10, "screens": 2, "tables": 1, "tests_created": 15, "deliverables": 28, "active_hours": 1.55, "tokens": 24399325, "cost_prorated": 1.94, "cost_usd_ref": 9.0298, "source": "confirmed"}, {"iid": 37, "title": "[Wave 1] Quota Lots & Treasury Intake / Write-Off", "type": "feature", "done_date": "2026-12-11", "lt_useful_minutes": 98.8, "lt_wall_minutes": 105.0, "lt_source": "workload_window", "sp": 8, "business_rules": 18, "screens": 4, "tables": 2, "tests_created": 12, "deliverables": 36, "active_hours": 1.69, "tokens": 30779374, "cost_prorated": 2.11, "cost_usd_ref": 12.0771, "source": "confirmed"}, {"iid": 31, "title": "[MVP] Slice 4: Fila de Aprovações & Suíte E2E Completa", "type": "feature", "done_date": "2026-12-09", "lt_useful_minutes": 65.1, "lt_wall_minutes": 65.1, "lt_source": "workload_window", "sp": 8, "business_rules": 13, "screens": 2, "tables": 0, "tests_created": 15, "deliverables": 30, "active_hours": 1.77, "tokens": 30350438, "cost_prorated": 2.21, "cost_usd_ref": 12.3287, "source": "confirmed"}, {"iid": 35, "title": "fix(ui): tooltips render as empty white box due to white-on-white token contrast (bg-chrome + text-surface)", "type": "bug", "done_date": "2026-12-09", "lt_useful_minutes": 45.6, "lt_wall_minutes": 1452.7, "lt_source": "workload_window", "sp": 2, "business_rules": 0, "screens": 0, "tables": 0, "tests_created": 0, "deliverables": 0, "active_hours": 0.45, "tokens": 2892762, "cost_prorated": 0.56, "cost_usd_ref": 0.865, "source": "git_estimated"}, {"iid": 36, "title": "chore(docs,ci): adopt Living Feature Specs baseline v0.1.0 and Feature-Branch Promotion (dev + main = Staging)", "type": "chore", "done_date": "2026-12-09", "lt_useful_minutes": 38.3, "lt_wall_minutes": 415.3, "lt_source": "workload_window", "sp": 3, "business_rules": 69, "screens": 0, "tables": 0, "tests_created": 3, "deliverables": 72, "active_hours": 0.9, "tokens": 4806111, "cost_prorated": 1.12, "cost_usd_ref": 1.8703, "source": "confirmed"}, {"iid": 34, "title": "fix(auth,ui): backfill Partner role for migrated legacy partners and fix People table totalCount", "type": "bug", "done_date": "2026-12-08", "lt_useful_minutes": 71.6, "lt_wall_minutes": 1530.8, "lt_source": "workload_window", "sp": 2, "business_rules": 0, "screens": 1, "tables": 0, "tests_created": 1, "deliverables": 2, "active_hours": 0.64, "tokens": 14121405, "cost_prorated": 0.8, "cost_usd_ref": 3.3213, "source": "confirmed"}, {"iid": 33, "title": "Identity & Role Model: Identify Users as Admin or Partner (People -> PartnerShipUsers -> Partners)", "type": "feature", "done_date": "2026-12-08", "lt_useful_minutes": 245.4, "lt_wall_minutes": 325.5, "lt_source": "workload_window", "sp": 8, "business_rules": 0, "screens": 7, "tables": 4, "tests_created": 7, "deliverables": 18, "active_hours": 1.9, "tokens": 29727149, "cost_prorated": 2.38, "cost_usd_ref": 14.3345, "source": "confirmed"}, {"iid": 30, "title": "[MVP] Slice 3: Campaign Detail & Adhesion Simulator", "type": "feature", "done_date": "2026-12-07", "lt_useful_minutes": 45.6, "lt_wall_minutes": 45.6, "lt_source": "workload_window", "sp": 8, "business_rules": 0, "screens": 2, "tables": 1, "tests_created": 4, "deliverables": 7, "active_hours": 2.61, "tokens": 28307386, "cost_prorated": 3.26, "cost_usd_ref": 12.7475, "source": "confirmed"}, {"iid": 32, "title": "chore(ci): optimize GitLab CI pipeline and migrate to self-hosted Docker runner", "type": "chore", "done_date": "2026-12-07", "lt_useful_minutes": 27.0, "lt_wall_minutes": 2906.2, "lt_source": "workload_window", "sp": 5, "business_rules": 0, "screens": 0, "tables": 0, "tests_created": 0, "deliverables": 0, "active_hours": 1.43, "tokens": 4381017, "cost_prorated": 1.79, "cost_usd_ref": 2.6446, "source": "git_estimated"}, {"iid": 29, "title": "[MVP] Slice 2: Campaigns (Listing, Creation & Publishing)", "type": "other", "done_date": "2026-12-07", "lt_useful_minutes": 28.8, "lt_wall_minutes": 76.5, "lt_source": "workload_window", "sp": 8, "business_rules": 0, "screens": 3, "tables": 1, "tests_created": 11, "deliverables": 15, "active_hours": 0.57, "tokens": 10834988, "cost_prorated": 0.71, "cost_usd_ref": 4.6709, "source": "confirmed"}, {"iid": 28, "title": "[MVP] Slice 1: Dashboard / Cap Table (Domain + API + View)", "type": "other", "done_date": "2026-12-07", "lt_useful_minutes": 136.0, "lt_wall_minutes": 152.2, "lt_source": "workload_window", "sp": 8, "business_rules": 0, "screens": 1, "tables": 2, "tests_created": 13, "deliverables": 16, "active_hours": 2.5, "tokens": 22889082, "cost_prorated": 3.12, "cost_usd_ref": 10.9357, "source": "confirmed"}, {"iid": 26, "title": "feat(ui): Wave D - align secondary ui-* primitives and run side-by-side screen parity verification", "type": "feature", "done_date": "2026-12-07", "lt_useful_minutes": 19.5, "lt_wall_minutes": 1126.9, "lt_source": "workload_window", "sp": 5, "business_rules": 0, "screens": 0, "tables": 0, "tests_created": 0, "deliverables": 0, "active_hours": 0.05, "tokens": 2378256, "cost_prorated": 0.06, "cost_usd_ref": 0.9281, "source": "git_estimated"}, {"iid": 27, "title": "feat(design-system): interactive component catalog, Warp/Homer foundations, and live behavior playground", "type": "feature", "done_date": "2026-12-06", "lt_useful_minutes": 16.6, "lt_wall_minutes": 4404.9, "lt_source": "worklog_issue", "sp": 5, "business_rules": 0, "screens": 0, "tables": 0, "tests_created": 0, "deliverables": 0, "active_hours": 0.28, "tokens": 4821762, "cost_prorated": 0.35, "cost_usd_ref": 2.462, "source": "git_estimated"}, {"iid": 25, "title": "feat(ui): Wave C - align core ui-* primitives (table, forms, dialog, toast) with PartnerShipOld", "type": "feature", "done_date": "2026-12-06", "lt_useful_minutes": 1.4, "lt_wall_minutes": 87.9, "lt_source": "workload_window", "sp": 5, "business_rules": 0, "screens": 0, "tables": 0, "tests_created": 0, "deliverables": 0, "active_hours": 0.04, "tokens": 1714036, "cost_prorated": 0.05, "cost_usd_ref": 0.5344, "source": "git_estimated"}, {"iid": 24, "title": "feat(ui): Wave B - align app shell, CSS tokens, and ui-card (hpanel) with Homer layout", "type": "feature", "done_date": "2026-12-06", "lt_useful_minutes": 2.0, "lt_wall_minutes": 2.0, "lt_source": "workload_window", "sp": 5, "business_rules": 0, "screens": 0, "tables": 0, "tests_created": 0, "deliverables": 0, "active_hours": 0.03, "tokens": 948292, "cost_prorated": 0.04, "cost_usd_ref": 0.3518, "source": "git_estimated"}, {"iid": 23, "title": "chore(design-system): Wave A - audit PartnerShipOld Homer styles and update DESIGN.md tokens", "type": "chore", "done_date": "2026-12-06", "lt_useful_minutes": 9.9, "lt_wall_minutes": 14.3, "lt_source": "workload_window", "sp": 3, "business_rules": 0, "screens": 0, "tables": 0, "tests_created": 0, "deliverables": 0, "active_hours": 0.33, "tokens": 2370115, "cost_prorated": 0.41, "cost_usd_ref": 1.1694, "source": "git_estimated"}, {"iid": 21, "title": "Design System Expansion: @angular/cdk foundation, tooltip property, Wave 1 & Wave 2 primitives", "type": "feature", "done_date": "2026-12-06", "lt_useful_minutes": 83.7, "lt_wall_minutes": 1251.3, "lt_source": "workload_window", "sp": 8, "business_rules": 0, "screens": 2, "tables": 0, "tests_created": 15, "deliverables": 17, "active_hours": 1.77, "tokens": 16640213, "cost_prorated": 2.21, "cost_usd_ref": 20.3002, "source": "confirmed"}, {"iid": 22, "title": "fix(ui): remove duplicate host id on ui-input and ui-select", "type": "bug", "done_date": "2026-12-05", "lt_useful_minutes": 34.8, "lt_wall_minutes": 5692.7, "lt_source": "workload_window", "sp": 2, "business_rules": 0, "screens": 0, "tables": 0, "tests_created": 0, "deliverables": 0, "active_hours": 0.14, "tokens": 1766792, "cost_prorated": 0.18, "cost_usd_ref": 0.7097, "source": "git_estimated"}, {"iid": 20, "title": "Define Partnership Ledger Design System, Shared UI Kit & Living Showcase", "type": "feature", "done_date": "2026-12-05", "lt_useful_minutes": 78.5, "lt_wall_minutes": 2041.9, "lt_source": "workload_window", "sp": 8, "business_rules": 0, "screens": 4, "tables": 0, "tests_created": 2, "deliverables": 6, "active_hours": 0.48, "tokens": 4392164, "cost_prorated": 0.6, "cost_usd_ref": 2.1924, "source": "confirmed"}, {"iid": 16, "title": "Phase 3: Frontend Auth Integration & Playwright E2E Suite", "type": "feature", "done_date": "2026-12-04", "lt_useful_minutes": 38.4, "lt_wall_minutes": 826.5, "lt_source": "workload_window", "sp": 5, "business_rules": 0, "screens": 3, "tables": 0, "tests_created": 3, "deliverables": 6, "active_hours": 0.64, "tokens": 11246693, "cost_prorated": 0.8, "cost_usd_ref": 3.3465, "source": "confirmed"}, {"iid": 19, "title": "Phase 3 (Infra): Containerize Angular SPA (Nginx) in Docker Compose & 4 Environments + Root npm start", "type": "chore", "done_date": "2026-12-03", "lt_useful_minutes": 27.0, "lt_wall_minutes": 27.0, "lt_source": "workload_window", "sp": 5, "business_rules": 0, "screens": 0, "tables": 0, "tests_created": 0, "deliverables": 0, "active_hours": 0.67, "tokens": 6686128, "cost_prorated": 0.84, "cost_usd_ref": 2.3106, "source": "git_estimated"}, {"iid": 18, "title": "Bug: Angular dev proxy targets port 8080 instead of Dev API port 8081 (HTTP 500 on /api/v1/partners)", "type": "bug", "done_date": "2026-12-03", "lt_useful_minutes": 10.3, "lt_wall_minutes": 10.3, "lt_source": "workload_window", "sp": 2, "business_rules": 0, "screens": 0, "tables": 0, "tests_created": 0, "deliverables": 0, "active_hours": 0.12, "tokens": 2921542, "cost_prorated": 0.15, "cost_usd_ref": 0.6702, "source": "git_estimated"}, {"iid": 15, "title": "Phase 3: Frontend Angular Setup, Layout & Partner CRUD UI", "type": "feature", "done_date": "2026-12-03", "lt_useful_minutes": 60.0, "lt_wall_minutes": 60.0, "lt_source": "workload_window", "sp": 8, "business_rules": 0, "screens": 2, "tables": 0, "tests_created": 5, "deliverables": 7, "active_hours": 0.98, "tokens": 7326881, "cost_prorated": 1.23, "cost_usd_ref": 2.1068, "source": "confirmed"}, {"iid": 14, "title": "Phase 3: Authentication Backend (ASP.NET Core Identity & JWT Bearer)", "type": "feature", "done_date": "2026-12-03", "lt_useful_minutes": 21.0, "lt_wall_minutes": 21.0, "lt_source": "workload_window", "sp": 8, "business_rules": 0, "screens": 0, "tables": 7, "tests_created": 11, "deliverables": 18, "active_hours": 0.4, "tokens": 5349904, "cost_prorated": 0.5, "cost_usd_ref": 1.5086, "source": "confirmed"}, {"iid": 13, "title": "Phase 2: Infrastructure Layer Refactoring & Thin API", "type": "chore", "done_date": "2026-12-03", "lt_useful_minutes": 18.0, "lt_wall_minutes": 18.0, "lt_source": "workload_window", "sp": 3, "business_rules": 0, "screens": 0, "tables": 2, "tests_created": 1, "deliverables": 3, "active_hours": 0.29, "tokens": 3923616, "cost_prorated": 0.36, "cost_usd_ref": 1.1835, "source": "git_estimated"}, {"iid": 12, "title": "Phase 2: Application Layer, CQRS Handlers & FluentValidation", "type": "feature", "done_date": "2026-12-03", "lt_useful_minutes": 18.9, "lt_wall_minutes": 18.9, "lt_source": "workload_window", "sp": 5, "business_rules": 0, "screens": 0, "tables": 0, "tests_created": 8, "deliverables": 8, "active_hours": 0.25, "tokens": 3824359, "cost_prorated": 0.31, "cost_usd_ref": 1.1704, "source": "git_estimated"}, {"iid": 11, "title": "Phase 2: Clean Architecture Split & Tactical DDD (Domain Layer)", "type": "feature", "done_date": "2026-12-03", "lt_useful_minutes": 18.3, "lt_wall_minutes": 18.3, "lt_source": "workload_window", "sp": 8, "business_rules": 0, "screens": 0, "tables": 1, "tests_created": 15, "deliverables": 16, "active_hours": 0.37, "tokens": 4474797, "cost_prorated": 0.46, "cost_usd_ref": 2.1799, "source": "git_estimated"}, {"iid": 17, "title": "Phase 1.5 (Infra Bridge): Containerize API, GitLab Container Registry & 4 Docker Environments Wired to CI", "type": "chore", "done_date": "2026-12-03", "lt_useful_minutes": 16.6, "lt_wall_minutes": 16.6, "lt_source": "workload_window", "sp": 5, "business_rules": 0, "screens": 0, "tables": 0, "tests_created": 0, "deliverables": 0, "active_hours": 0.39, "tokens": 6004202, "cost_prorated": 0.49, "cost_usd_ref": 1.7204, "source": "git_estimated"}, {"iid": 8, "title": "Phase 1: Automated CI Pipeline (Build, Test, License & Vulnerability Scan)", "type": "chore", "done_date": "2026-12-03", "lt_useful_minutes": 36.5, "lt_wall_minutes": 36.5, "lt_source": "workload_window", "sp": 5, "business_rules": 0, "screens": 0, "tables": 0, "tests_created": 5, "deliverables": 5, "active_hours": 0.72, "tokens": 3253862, "cost_prorated": 0.9, "cost_usd_ref": 1.464, "source": "git_estimated"}, {"iid": 7, "title": "Phase 1: Unit Test Foundation (xUnit, Shouldly, NSubstitute) & Health Endpoints", "type": "chore", "done_date": "2026-12-03", "lt_useful_minutes": 202.2, "lt_wall_minutes": 1394.5, "lt_source": "workload_window", "sp": 3, "business_rules": 0, "screens": 0, "tables": 0, "tests_created": 13, "deliverables": 13, "active_hours": 0.97, "tokens": 3354421, "cost_prorated": 1.21, "cost_usd_ref": 1.8708, "source": "git_estimated"}, {"iid": 10, "title": "Bug: Local dotnet test blocked by Windows App Control (0x800711C7) & WebApplicationFactory config bootstrap", "type": "bug", "done_date": "2026-12-03", "lt_useful_minutes": 6.6, "lt_wall_minutes": 6.6, "lt_source": "workload_window", "sp": 2, "business_rules": 0, "screens": 0, "tables": 0, "tests_created": 0, "deliverables": 0, "active_hours": 0.0, "tokens": 0, "cost_prorated": 0.0, "cost_usd_ref": 0.0, "source": "none"}, {"iid": 6, "title": "Phase 1: Partner CRUD API (EF Core Writes, Dapper Reads, OpenAPI & ProblemDetails)", "type": "feature", "done_date": "2026-12-02", "lt_useful_minutes": 17.7, "lt_wall_minutes": 44.8, "lt_source": "workload_window", "sp": 8, "business_rules": 0, "screens": 0, "tables": 1, "tests_created": 9, "deliverables": 10, "active_hours": 0.35, "tokens": 4963928, "cost_prorated": 0.44, "cost_usd_ref": 1.933, "source": "confirmed"}, {"iid": 5, "title": "Phase 1: Scaffold .NET 8 Solution, Central Package Management & Local PostgreSQL", "type": "chore", "done_date": "2026-12-02", "lt_useful_minutes": 23.2, "lt_wall_minutes": 23.2, "lt_source": "workload_window", "sp": 5, "business_rules": 0, "screens": 0, "tables": 0, "tests_created": 3, "deliverables": 3, "active_hours": 0.62, "tokens": 4276496, "cost_prorated": 0.78, "cost_usd_ref": 1.57, "source": "git_estimated"}, {"iid": 9, "title": "Phase 0: Workstation Setup & Bootstrap (.NET 8 SDK, dotnet-ef, Docker/PostgreSQL & GitLab Auth)", "type": "chore", "done_date": "2026-12-02", "lt_useful_minutes": 19.0, "lt_wall_minutes": 63.6, "lt_source": "workload_window", "sp": 5, "business_rules": 0, "screens": 0, "tables": 0, "tests_created": 0, "deliverables": 0, "active_hours": 0.51, "tokens": 3344929, "cost_prorated": 0.64, "cost_usd_ref": 1.4922, "source": "git_estimated"}, {"iid": 4, "title": "Align CI/CD Architecture (GitLab CI vs GitHub Actions) & Finalize Phase 1 Contracts", "type": "docs", "done_date": "2026-12-02", "lt_useful_minutes": 26.0, "lt_wall_minutes": 26.0, "lt_source": "workload_window", "sp": 3, "business_rules": 0, "screens": 0, "tables": 0, "tests_created": 0, "deliverables": 0, "active_hours": 1.93, "tokens": 11418024, "cost_prorated": 2.41, "cost_usd_ref": 5.0284, "source": "git_estimated"}, {"iid": 3, "title": "Architecture Definition", "type": "docs", "done_date": "2026-12-02", "lt_useful_minutes": 86.8, "lt_wall_minutes": 86.8, "lt_source": "wall_clock", "sp": 3, "business_rules": 0, "screens": 0, "tables": 0, "tests_created": 0, "deliverables": 0, "active_hours": 0.0, "tokens": 0, "cost_prorated": 0.0, "cost_usd_ref": 0.0, "source": "none"}]</script>
+    <script>
+      (function() {
+        let typeFilter = 'all';
+        const searchEl = document.getElementById('v4-db-search');
+        const rows = Array.from(document.querySelectorAll('#v4-db-table tbody tr[data-type]'));
+
+        function applyFilter() {
+          const q = (searchEl ? searchEl.value : '').trim().toLowerCase();
+          rows.forEach((tr) => {
+            const t = tr.getAttribute('data-type') || '';
+            const s = tr.getAttribute('data-search') || '';
+            const matchType = typeFilter === 'all' || t === typeFilter;
+            const matchText = !q || s.includes(q);
+            tr.style.display = (matchType && matchText) ? '' : 'none';
+          });
+        }
+
+        document.querySelectorAll('[data-db-type]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            typeFilter = btn.getAttribute('data-db-type');
+            document.querySelectorAll('[data-db-type]').forEach((b) => b.classList.toggle('active', b === btn));
+            applyFilter();
+          });
+        });
+        if (searchEl) searchEl.addEventListener('input', applyFilter);
+
+        const exportBtn = document.getElementById('v4-export-csv');
+        if (exportBtn) {
+          exportBtn.addEventListener('click', () => {
+            const rawEl = document.getElementById('v4-db-json');
+            const items = JSON.parse((rawEl && rawEl.textContent) || '[]');
+            if (!items.length) return;
+            const cols = Object.keys(items[0]);
+            const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+            const lines = [cols.join(',')].concat(items.map((r) => cols.map((c) => esc(r[c])).join(',')));
+            const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'kpi-database.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+          });
+        }
+      })();
+    </script>
+    </div>
+  </div>
+  <script>
+    (function() {
+      const buttons = document.querySelectorAll('.tab-btn');
+      const panels = document.querySelectorAll('.tab-panel');
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+          buttons.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          panels.forEach((p) => {
+            p.classList.toggle('active', p.id === 'tab-' + target);
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

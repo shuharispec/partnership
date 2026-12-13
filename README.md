@@ -9,6 +9,7 @@
 | Artifact | Link | Description |
 | :--- | :--- | :--- |
 | **Live Portal (GitLab Pages)** | [partnership-997313.gitlab.io](https://partnership-997313.gitlab.io/) | Angular 19 SPA & Design System Showcase (`/design-system`) |
+| **Partnership KPIs (Live)** | [partnership-997313.gitlab.io/kpi.html](https://partnership-997313.gitlab.io/kpi.html) | Executive Delivery KPIs, Historical View, Daily Throughput, Roadmap & Audit Database |
 | **Kanban Board (17 Stages)** | [GitLab Issue Board](https://gitlab.com/wladimir_l_com/partnership/-/boards) | End-to-end delivery flow from `Open` → `Refin` → `Dev` → `QA` → `Prod` |
 | **System Architecture** | [architecture.md](./architecture.md) | Clean Architecture, Tactical DDD, CQRS-lite, and container topology |
 | **Engineering Roadmap** | [PLAN.md](./PLAN.md) | Incremental 5-phase delivery plan |
@@ -16,6 +17,27 @@
 | **UI Component Catalog** | [COMPONENTS.md](./src/frontend/COMPONENTS.md) | Reusable `ui-*` primitives and wave expansion roadmap |
 | **ADRs & Issue Specs** | [docs/adr/](./docs/adr/README.md) · [docs/specs/](./docs/specs/) | Architecture Decision Records and per-issue technical specifications |
 | **Delivery & Management** | [delivery-process.md](./docs/delivery-process.md) · [management.md](./docs/management.md) | Branching, automated Kanban sync, and KPI tracking |
+
+---
+
+<!-- KPI-DASHBOARD:START -->
+## 📊 Partnership KPIs — Capacidade de Entrega
+
+> **[📊 Abrir Dashboard Interativo Completo (KPIs · Roadmap · Base de Dados)](https://partnership-997313.gitlab.io/kpi.html)**
+
+Base: **10 dias com workload** (3.77 dias eq. 8h) · Início: **02/12/2026** · Atualizado em `2026-12-13 20:10 UTC`
+
+| # | Indicador | Total / Destaque | Ritmo Real (`/ dia ativo`) | Capacidade 8h (`/ dia útil`) |
+| :-: | :--- | :---: | :---: | :---: |
+| 1 | **Lead Time** *(Média / US)* | **51.2m** | P50: 31.8m | P85: 86m |
+| 2 | **US Entregues** | **38** | 3.8 / dia | 10.1 / dia 8h |
+| 3 | **Story Points (SP)** | **213 SP** | 21.3 SP / dia | 56.4 SP / dia 8h |
+| 4 | **BR + Telas + Tabelas + Testes** | **375** *(119 BR · 40 Telas · 24 Tab · 192 Testes)* | 37.5 itens / dia | 99.3 itens / dia 8h |
+| 5 | **Tokens** | **367.52M** | 36.75M / dia | 97.36M / dia 8h |
+| 6 | **Custo Tokens** | **R$ 37.75** | R$ 3.77 / dia | R$ 10.00 / dia 8h |
+| 7 | **Total Hours (Esforço)** | **30.20h** | 3.02h / dia | 8.00h / dia |
+| 8 | **Total Bugs (Fechados)** | **5** | 0.50 / dia | 1.32 / dia 8h |
+<!-- KPI-DASHBOARD:END -->
 
 ---
 
