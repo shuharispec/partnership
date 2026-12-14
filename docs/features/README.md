@@ -17,6 +17,7 @@ Canonical, current-state documentation of implemented functional capabilities in
 | **People & Partners** | [`people-partners.md`](./people-partners.md) | Unified People & Partners directory, partner CRUD, role assignment, validation |
 | **Cap Table & Dashboard** | [`cap-table.md`](./cap-table.md) | Equity ledger summary, ownership breakdown, executive KPIs |
 | **Campaigns** | [`campaigns/_index.md`](./campaigns/_index.md) | Campaign lifecycle, listing/creation/publishing, detail view & adhesion simulator |
+| **Public Environments Access** | [`public-environments-access.md`](./public-environments-access.md) | Opt-in `$0` HTTPS Cloudflare Tunnel exposure for `dev`/`staging`/`preprod`/`prod`, `env_up.py --public`/`urls`, edge security headers & auth rate limiting |
 
 > **UI / Design System Photo:** Visual tokens and reusable UI primitives live in [`DESIGN.md`](../../DESIGN.md) and [`src/frontend/COMPONENTS.md`](../../src/frontend/COMPONENTS.md) (not duplicated here).
 

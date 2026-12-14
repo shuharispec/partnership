@@ -59,21 +59,31 @@ flowchart LR
 
 > **Zero-Cost Parity Rule:** Every environment runs the **exact same immutable container image** (`registry.gitlab.com/wladimir_l_com/partnership/api:sha-<commit>`) built once in CI and promoted across tags via OCI manifest retagging — only environment variables (`ASPNETCORE_ENVIRONMENT`, `ConnectionStrings__Default`, `Database__ApplyMigrationsOnStartup`, `AI__Provider`) change across `Dev → Staging → PreProd → Prod`.
 
-### Running Isolated Environments Locally or on a Single VPS
+### Running Isolated Environments Locally (and Optional Public HTTPS Tunnels)
 Use the cross-platform helper (`scripts/deploy/env_up.py`) with the templates under `deploy/env/*.env.example` (copy to `deploy/env/<env>.env` to override secrets locally):
 
 ```bash
-# Build local image & boot isolated Dev stack (:8081 / Postgres :5433)
+# Build local image & boot isolated Dev stack locally (127.0.0.1:4201 / API :8081 / Postgres :5433)
 python scripts/deploy/env_up.py dev --build
 
-# Pull promoted immutable Staging image from GitLab Container Registry (:8082 / Postgres :5434)
-python scripts/deploy/env_up.py staging --pull
+# Expose any environment over public HTTPS via free Cloudflare Tunnel (Quick Tunnel by default)
+python scripts/deploy/env_up.py dev --public
+python scripts/deploy/env_up.py staging --pull --public
+python scripts/deploy/env_up.py preprod --pull --public
+python scripts/deploy/env_up.py prod --pull --public   # requires rotated secrets in deploy/env/prod.env
 
-# Boot PreProd (:8083) or check status / tear down
-python scripts/deploy/env_up.py preprod --pull
+# List active local & public HTTPS URLs across all 4 environments
+python scripts/deploy/env_up.py all urls
+
+# Check status or tear down (stops containers + any active tunnels)
 python scripts/deploy/env_up.py dev status
-python scripts/deploy/env_up.py dev down
+python scripts/deploy/env_up.py all down
 ```
+
+> **Hybrid Cloudflare Tunnel (`$0` Quick Tunnel + Optional Named Tunnel):**
+> - By default (`CLOUDFLARE_TUNNEL_TOKEN` blank), `--public` starts a zero-account **Quick Tunnel** (`https://<random>.trycloudflare.com`) and automatically verifies `/healthz` (with security headers) and `/health/ready` over HTTPS.
+> - To switch any environment to a **fixed custom domain**, set `CLOUDFLARE_TUNNEL_TOKEN` and `PUBLIC_URL` in its gitignored `deploy/env/<env>.env` — `env_up.py --public` automatically switches to the `tunnel-named` profile.
+> - All host ports (`postgres`, `api`, `web`) bind strictly to `127.0.0.1:` so internal services are never exposed on LAN interfaces.
 
 ---
 

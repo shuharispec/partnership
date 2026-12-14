@@ -15,6 +15,8 @@ public sealed record CurrentUserResponse(
 
 public static class AuthEndpoints
 {
+    public const string AuthRateLimitPolicy = "auth-public";
+
     public static RouteGroupBuilder MapAuthEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapGroup("/api/v1/auth")
@@ -22,19 +24,23 @@ public static class AuthEndpoints
 
         group.MapPost("/register", RegisterAsync)
             .AllowAnonymous()
+            .RequireRateLimiting(AuthRateLimitPolicy)
             .WithName("RegisterUser")
             .WithSummary("Register a new user account and issue a JWT")
             .Produces<AuthResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status409Conflict);
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         group.MapPost("/login", LoginAsync)
             .AllowAnonymous()
+            .RequireRateLimiting(AuthRateLimitPolicy)
             .WithName("LoginUser")
             .WithSummary("Authenticate with email and password to receive a JWT")
             .Produces<AuthResponse>(StatusCodes.Status200OK)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         group.MapGet("/me", GetCurrentUser)
             .RequireAuthorization(AuthPolicies.Authenticated)
