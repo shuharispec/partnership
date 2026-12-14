@@ -43,8 +43,8 @@ test.describe('PartnerShip i18n (pt-BR default + runtime PT | EN switcher)', () 
       });
     });
 
-    await page.locator('#login-email input').fill('wrong@partnership.local');
-    await page.locator('#login-password input').fill('WrongPass123!');
+    await page.locator('#login-email').fill('wrong@partnership.local');
+    await page.locator('#login-password').fill('WrongPass123!');
     await page.getByRole('button', { name: 'Entrar' }).click();
     await expect(page.getByText('E-mail ou senha inválidos.')).toBeVisible();
     expect(consoleWarnings).toEqual([]);
