@@ -4,6 +4,11 @@ const ADMIN_EMAIL = process.env['E2E_ADMIN_EMAIL'] || 'admin@partnership.local';
 const ADMIN_PASSWORD = process.env['E2E_ADMIN_PASSWORD'] || 'Admin123!ChangeMe';
 
 test.describe('Campaign Lot Binding & Reservations E2E (#44)', () => {
+  test.skip(
+    !process.env['PLAYWRIGHT_BASE_URL'],
+    'Requires live full-stack environment with backend API (set PLAYWRIGHT_BASE_URL)'
+  );
+
   test('binds synthetic Treasury lot to Draft campaign, verifies Bound Lots panel and Treasury Campaign Reservations', async ({
     page,
     request
