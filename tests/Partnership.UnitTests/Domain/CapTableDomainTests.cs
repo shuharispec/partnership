@@ -19,14 +19,37 @@ public sealed class CapTableDomainTests
         equity.Id.ShouldNotBe(Guid.Empty);
     }
 
+    [Fact]
+    public void CompanyEquity_Create_WithZeroTotal_ShouldSucceed()
+    {
+        var now = DateTimeOffset.UtcNow;
+
+        var equity = CompanyEquity.Create(0, now);
+
+        equity.TotalAuthorized.ShouldBe(0);
+    }
+
     [Theory]
-    [InlineData(0)]
+    [InlineData(-1)]
     [InlineData(-500)]
-    public void CompanyEquity_Create_WithNonPositiveTotal_ShouldThrowDomainException(long invalidTotal)
+    public void CompanyEquity_Create_WithNegativeTotal_ShouldThrowDomainException(long invalidTotal)
     {
         var ex = Should.Throw<DomainException>(() =>
             CompanyEquity.Create(invalidTotal, DateTimeOffset.UtcNow));
 
+        ex.Code.ShouldBe("equity.invalid_total");
+    }
+
+    [Fact]
+    public void CompanyEquity_ApplyDelta_ShouldUpdateTotalOrThrowIfNegative()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var equity = CompanyEquity.Create(100, now);
+
+        equity.ApplyDelta(-100, now.AddMinutes(1));
+        equity.TotalAuthorized.ShouldBe(0);
+
+        var ex = Should.Throw<DomainException>(() => equity.ApplyDelta(-1, now.AddMinutes(2)));
         ex.Code.ShouldBe("equity.invalid_total");
     }
 
