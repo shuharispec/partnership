@@ -51,10 +51,20 @@ public sealed class EfTreasuryRepository(PartnershipDbContext dbContext) : ITrea
         var reserved = activeAndExhausted.Sum(l => l.LockedQuotas + l.InNegotiationQuotas) + reservedByCampaigns;
         var unreservedTreasury = Math.Max(0L, treasuryAvailable - reservedByCampaigns);
 
+        var campaignReservationsByLot = await GetCampaignReservationsByLotAsync(cancellationToken);
+
         var filteredDtos = allLots
             .Where(x => !ownerType.HasValue || x.Lot.OwnerType == ownerType.Value)
             .Where(x => !status.HasValue || x.Lot.Status == status.Value)
-            .Select(x => MapToDto(x.Lot, x.PartnerName))
+            .Select(x =>
+            {
+                var reservations = campaignReservationsByLot.GetValueOrDefault(x.Lot.Id, []);
+                var lotReserved = reservations.Sum(r => r.RemainingQuotas);
+                var freeQuotas = x.Lot.OwnerType == QuotaLotOwnerType.Treasury
+                    ? Math.Max(0L, x.Lot.AvailableQuotas - lotReserved)
+                    : x.Lot.AvailableQuotas;
+                return MapToDto(x.Lot, x.PartnerName, null, lotReserved, freeQuotas, reservations);
+            })
             .ToList();
 
         return new TreasuryLotsResponseDto(
@@ -96,7 +106,14 @@ public sealed class EfTreasuryRepository(PartnershipDbContext dbContext) : ITrea
             .Select(l => l.Id)
             .ToListAsync(cancellationToken);
 
-        return MapToDto(row.Lot, row.PartnerName, childLotIds);
+        var reservationsByLot = await GetCampaignReservationsByLotAsync(cancellationToken);
+        var reservations = reservationsByLot.GetValueOrDefault(row.Lot.Id, []);
+        var lotReserved = reservations.Sum(r => r.RemainingQuotas);
+        var freeQuotas = row.Lot.OwnerType == QuotaLotOwnerType.Treasury
+            ? Math.Max(0L, row.Lot.AvailableQuotas - lotReserved)
+            : row.Lot.AvailableQuotas;
+
+        return MapToDto(row.Lot, row.PartnerName, childLotIds, lotReserved, freeQuotas, reservations);
     }
 
     public async Task<CompanyEquity> GetOrCreateCompanyEquityAsync(
@@ -121,6 +138,43 @@ public sealed class EfTreasuryRepository(PartnershipDbContext dbContext) : ITrea
             .AsNoTracking()
             .Where(l => l.OwnerType == QuotaLotOwnerType.Treasury && l.Status == QuotaLotStatus.Active)
             .SumAsync(l => l.AvailableQuotas, cancellationToken);
+
+    public Task<long> GetLotReservedByCampaignsAsync(Guid lotId, CancellationToken cancellationToken = default)
+        => (from cl in dbContext.CampaignLots.AsNoTracking()
+            join c in dbContext.Campaigns.AsNoTracking() on cl.CampaignId equals c.Id
+            where cl.QuotaLotId == lotId
+                  && (c.Status == CampaignStatus.Draft || c.Status == CampaignStatus.Active)
+            select cl.AllocatedQuotas - cl.ConsumedQuotas)
+            .SumAsync(cancellationToken);
+
+    private async Task<Dictionary<Guid, IReadOnlyList<CampaignLotReservationDto>>> GetCampaignReservationsByLotAsync(
+        CancellationToken cancellationToken)
+    {
+        var rows = await (
+            from cl in dbContext.CampaignLots.AsNoTracking()
+            join c in dbContext.Campaigns.AsNoTracking() on cl.CampaignId equals c.Id
+            where (c.Status == CampaignStatus.Draft || c.Status == CampaignStatus.Active)
+                  && cl.AllocatedQuotas > cl.ConsumedQuotas
+            orderby c.CreatedAt descending
+            select new
+            {
+                cl.QuotaLotId,
+                Reservation = new CampaignLotReservationDto(
+                    c.Id,
+                    c.Name,
+                    c.Status.ToString(),
+                    cl.AllocatedQuotas,
+                    cl.ConsumedQuotas,
+                    cl.AllocatedQuotas - cl.ConsumedQuotas)
+            })
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .GroupBy(x => x.QuotaLotId)
+            .ToDictionary(
+                g => g.Key,
+                g => (IReadOnlyList<CampaignLotReservationDto>)g.Select(x => x.Reservation).ToList());
+    }
 
     public Task<long> GetReservedByActiveCampaignsAsync(CancellationToken cancellationToken = default)
         => dbContext.Campaigns
@@ -211,7 +265,10 @@ public sealed class EfTreasuryRepository(PartnershipDbContext dbContext) : ITrea
     private static QuotaLotDto MapToDto(
         QuotaLot lot,
         string? partnerName,
-        IReadOnlyList<Guid>? childLotIds = null) => new(
+        IReadOnlyList<Guid>? childLotIds = null,
+        long reservedByCampaigns = 0,
+        long? freeQuotas = null,
+        IReadOnlyList<CampaignLotReservationDto>? campaignReservations = null) => new(
         lot.Id,
         lot.OwnerType.ToString(),
         lot.PartnerId,
@@ -228,5 +285,8 @@ public sealed class EfTreasuryRepository(PartnershipDbContext dbContext) : ITrea
         lot.CreatedAt,
         lot.UpdatedAt,
         lot.ParentLotId,
-        childLotIds);
+        childLotIds,
+        reservedByCampaigns,
+        freeQuotas ?? Math.Max(0L, lot.AvailableQuotas - reservedByCampaigns),
+        campaignReservations);
 }

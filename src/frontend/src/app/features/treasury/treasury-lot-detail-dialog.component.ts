@@ -32,7 +32,7 @@ export type TreasuryLotDetailResult =
             <ui-badge [tone]="lot.ownerType === 'Treasury' ? 'brand' : 'neutral'">
               {{ lot.ownerType === 'Treasury' ? 'Treasury' : lot.partnerName || 'Partner' }}
             </ui-badge>
-            <ui-badge [tone]="statusTone()">{{ lot.status }}</ui-badge>
+            <ui-badge [tone]="statusTone()">{{ statusLabel() }}</ui-badge>
             @if (lot.parentLotId) {
               <ui-badge tone="silver">Split Child</ui-badge>
             }
@@ -75,6 +75,43 @@ export type TreasuryLotDetailResult =
             {{ formattedUnitValue() }}
           </span>
         </div>
+
+        @if (lot.ownerType === 'Treasury') {
+          <div class="rounded-control bg-canvas-subtle border border-edge p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                Campaign Reservations
+              </h3>
+              <span class="text-xs font-mono tabular-nums text-ink-secondary">
+                Reserved: <strong class="text-status-pending">{{ reservedByCampaigns().toLocaleString('en-US') }}</strong>
+                · Free: <strong class="text-status-active">{{ freeQuotas().toLocaleString('en-US') }}</strong>
+              </span>
+            </div>
+
+            @if (campaignReservations().length > 0) {
+              <ul class="space-y-1.5 pt-1 border-t border-edge">
+                @for (res of campaignReservations(); track res.campaignId) {
+                  <li class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="font-medium text-ink truncate">{{ res.campaignName }}</span>
+                      <ui-badge [tone]="res.campaignStatus === 'Active' ? 'active' : 'pending'">
+                        {{ res.campaignStatus }}
+                      </ui-badge>
+                    </div>
+                    <span class="font-mono tabular-nums text-ink-secondary shrink-0">
+                      {{ res.remainingQuotas.toLocaleString('en-US') }} rem
+                      ({{ res.consumedQuotas.toLocaleString('en-US') }} / {{ res.allocatedQuotas.toLocaleString('en-US') }})
+                    </span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="text-xs text-ink-muted italic">
+                No Draft or Active campaigns currently reserving this Treasury lot.
+              </p>
+            }
+          </div>
+        }
 
         <div class="rounded-control bg-canvas-subtle border border-edge p-3 space-y-2">
           <h3 class="text-xs font-semibold uppercase tracking-wide text-ink-muted">
@@ -150,6 +187,8 @@ export type TreasuryLotDetailResult =
           <ui-button
             variant="primary"
             size="sm"
+            [disabled]="isFullyReserved()"
+            [tooltip]="isFullyReserved() ? 'All available quotas are reserved by bound campaigns' : null"
             (clicked)="dialogRef.close({ action: 'transfer' })"
           >
             Transfer / Split
@@ -159,6 +198,8 @@ export type TreasuryLotDetailResult =
           <ui-button
             variant="danger"
             size="sm"
+            [disabled]="isFullyReserved()"
+            [tooltip]="isFullyReserved() ? 'All available quotas are reserved by bound campaigns' : null"
             (clicked)="dialogRef.close({ action: 'write-off' })"
           >
             Write-Off Quotas
@@ -185,6 +226,24 @@ export class TreasuryLotDetailDialogComponent {
       this.lot.ownerType === 'Treasury' &&
       this.lot.status === 'Active' &&
       this.lot.availableQuotas > 0
+  );
+
+  readonly campaignReservations = computed(() => this.lot.campaignReservations ?? []);
+
+  readonly reservedByCampaigns = computed(() => this.lot.reservedByCampaigns ?? 0);
+
+  readonly freeQuotas = computed(() =>
+    this.lot.freeQuotas !== undefined
+      ? this.lot.freeQuotas
+      : Math.max(0, this.lot.availableQuotas - this.reservedByCampaigns())
+  );
+
+  readonly isFullyReserved = computed(
+    () => this.lot.ownerType === 'Treasury' && this.lot.availableQuotas > 0 && this.freeQuotas() === 0
+  );
+
+  readonly statusLabel = computed(() =>
+    this.lot.status === 'Exhausted' ? 'Depleted' : this.lot.status
   );
 
   readonly statusTone = computed<UiBadgeTone>(() => {

@@ -75,21 +75,56 @@ public sealed class ApproveAdhesionCommandHandler(
             now,
             cancellationToken);
 
+        var settledSlices = await campaignRepository.SettleAdhesionLotsAsync(
+            campaign.Id,
+            adhesion.PartnerId,
+            adhesion.RequestedQuotas,
+            campaign.UnitPrice,
+            campaign.Name,
+            now,
+            cancellationToken);
+
         if (totalAuthorizedBefore >= distributedBefore + adhesion.RequestedQuotas)
         {
-            var ledgerEntry = CapTableLedgerEntry.CreateAdhesionAllocation(
-                partnerId: adhesion.PartnerId,
-                adhesionId: adhesion.Id,
-                quantity: adhesion.RequestedQuotas,
-                unitValue: campaign.UnitPrice,
-                actorUserId: command.ActorUserId,
-                actorDisplayName: actorName,
-                totalAuthorizedBefore: totalAuthorizedBefore,
-                distributedBefore: distributedBefore,
-                notes: $"Approved adhesion for campaign '{campaign.Name}'.",
-                occurredAt: now);
+            if (settledSlices.Count == 0)
+            {
+                var ledgerEntry = CapTableLedgerEntry.CreateAdhesionAllocation(
+                    partnerId: adhesion.PartnerId,
+                    adhesionId: adhesion.Id,
+                    quantity: adhesion.RequestedQuotas,
+                    unitValue: campaign.UnitPrice,
+                    actorUserId: command.ActorUserId,
+                    actorDisplayName: actorName,
+                    totalAuthorizedBefore: totalAuthorizedBefore,
+                    distributedBefore: distributedBefore,
+                    notes: $"Approved adhesion for campaign '{campaign.Name}'.",
+                    occurredAt: now);
 
-            await ledgerRepository.AddAsync(ledgerEntry, cancellationToken);
+                await ledgerRepository.AddAsync(ledgerEntry, cancellationToken);
+            }
+            else
+            {
+                var runningDistributed = distributedBefore;
+                foreach (var slice in settledSlices)
+                {
+                    var ledgerEntry = CapTableLedgerEntry.CreateAdhesionAllocation(
+                        partnerId: adhesion.PartnerId,
+                        adhesionId: adhesion.Id,
+                        quantity: slice.Quantity,
+                        unitValue: campaign.UnitPrice,
+                        actorUserId: command.ActorUserId,
+                        actorDisplayName: actorName,
+                        totalAuthorizedBefore: totalAuthorizedBefore,
+                        distributedBefore: runningDistributed,
+                        notes: $"Approved adhesion for campaign '{campaign.Name}' (lot {slice.SourceLotId}).",
+                        occurredAt: now,
+                        sourceLotId: slice.SourceLotId,
+                        targetLotId: slice.TargetLotId);
+
+                    await ledgerRepository.AddAsync(ledgerEntry, cancellationToken);
+                    runningDistributed += slice.Quantity;
+                }
+            }
         }
 
         await adhesionRepository.SaveChangesAsync(cancellationToken);

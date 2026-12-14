@@ -9,6 +9,15 @@ export type QuotaLotOrigin =
 
 export type QuotaLotStatus = 'Active' | 'Exhausted' | 'Cancelled';
 
+export interface CampaignLotReservationDto {
+  campaignId: string;
+  campaignName: string;
+  campaignStatus: 'Draft' | 'Active' | 'Closed';
+  allocatedQuotas: number;
+  consumedQuotas: number;
+  remainingQuotas: number;
+}
+
 export interface QuotaLotDto {
   id: string;
   ownerType: QuotaLotOwnerType;
@@ -25,6 +34,9 @@ export interface QuotaLotDto {
   notes: string | null;
   parentLotId?: string | null;
   childLotIds?: readonly string[];
+  reservedByCampaigns?: number;
+  freeQuotas?: number;
+  campaignReservations?: readonly CampaignLotReservationDto[];
   createdAt: string;
   updatedAt: string;
 }

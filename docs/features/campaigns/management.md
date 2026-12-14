@@ -3,7 +3,7 @@
 - **Domain:** `campaigns`
 - **Capability:** `management`
 - **Status:** `Active`
-- **Last Synced Story:** `#31`
+- **Last Synced Story:** `#44`
 
 ---
 
@@ -25,18 +25,18 @@ Allows Partnership Managers (`Admin`) to list, filter, create, edit (`Draft`), p
 - **When** `GET /api/v1/campaigns` is called with optional `search` and `status` filters
 - **Then** the UI displays the matching campaigns, KPI summary cards (total campaigns, active campaigns, quotas offered), and available treasury quota context.
 
-### Behavior 2: Creating or editing a Draft campaign within treasury limits
-- **Given** an `Admin` submits a new or `Draft` campaign (`POST /api/v1/campaigns` or `PUT /api/v1/campaigns/{id}`)
-- **When** `endDate >= startDate`, `totalQuotas > 0`, `unitPrice > 0`, and `totalQuotas <= availableInTreasury`
-- **Then** the campaign is persisted with status `Draft` (`remainingQuotas = totalQuotas`) and returns `201 Created` or `200 OK`; invalid bounds return `400 Bad Request` or `422 Unprocessable Entity`.
+### Behavior 2: Creating or editing a Draft campaign within treasury limits (bound or unbound)
+- **Given** an `Admin` submits a new or `Draft` campaign (`POST /api/v1/campaigns` or `PUT /api/v1/campaigns/{id}`) with optional `lotAllocations`
+- **When** `endDate >= startDate`, `totalQuotas > 0`, `unitPrice > 0`, and either unbound `totalQuotas <= availableInTreasury` (excluding `Draft` + `Active` bound reservations) OR bound `Σ allocatedQuotas == totalQuotas` against `Active` `Treasury` lots with sufficient `lotFree`
+- **Then** the campaign is persisted with status `Draft` (`remainingQuotas = totalQuotas`) and `CampaignLot` bindings (empty `lotAllocations: []` unbinds all lots), returning `201 Created` or `200 OK`; invalid bounds return `400 Bad Request` or `422 Unprocessable Entity` (`campaign.lot_allocation_mismatch`, `campaign.lot_not_treasury`, `campaign.lot_not_active`, `campaign.lot_insufficient_free`).
 
 ### Behavior 3: Publishing and closing a campaign
 - **Given** an `Admin` confirms **Publish** on a `Draft` campaign (`POST /api/v1/campaigns/{id}/publish`) or **Close** on an `Active` campaign (`POST /api/v1/campaigns/{id}/close`)
-- **When** the transition preconditions hold (including treasury availability on publish)
-- **Then** the campaign transitions `Draft -> Active` (locking further edits) or `Active -> Closed`, and the UI shows `UiToastService` feedback.
+- **When** the transition preconditions hold (including aggregate `availableInTreasury` and per-lot `lotFree` revalidation on publish)
+- **Then** the campaign transitions `Draft -> Active` (locking further edits) or `Active -> Closed` (releasing any unconsumed lot reservations), and the UI shows `UiToastService` feedback.
 
 ## 4. Business Rules & Invariants
-- **BR-01 (Treasury Quota Validation):** `totalQuotas <= availableInTreasury` is enforced on both creation and publication.
+- **BR-01 (Treasury & Lot Reservation Validation):** `totalQuotas <= availableInTreasury` (where `Draft` + `Active` bound reservations reduce the unbound pool) is enforced on create, update, and publish. Bound campaigns additionally enforce `Σ (AllocatedQuotas - ConsumedQuotas) == RemainingQuotas`.
 - **BR-02 (Immutability After Publish):** Only `Draft` campaigns may be edited; `Active` campaigns only allow `Close` and viewing details; `Closed` campaigns are read-only.
 - **BR-03 (Valid Period & Financials):** `endDate >= startDate`, `totalQuotas > 0`, `unitPrice > 0`, `vestingMonths >= 0`, `lockUpMonths >= 0`.
 - **BR-04 (Destructive/State-Change Confirmation):** `Publish` and `Close` actions require explicit confirmation via `UiConfirmService`.
@@ -48,5 +48,5 @@ Allows Partnership Managers (`Admin`) to list, filter, create, edit (`Draft`), p
   - `PUT /api/v1/campaigns/{id:guid}` *(`AdminOnly`)* -> `200 OK` (`CampaignDto`)
   - `POST /api/v1/campaigns/{id:guid}/publish` *(`AdminOnly`)* -> `200 OK` (`CampaignDto`)
   - `POST /api/v1/campaigns/{id:guid}/close` *(`AdminOnly`)* -> `200 OK` (`CampaignDto`)
-- **Core Entity:** `Campaign` (`id`, `name`, `startDate`, `endDate`, `totalQuotas`, `remainingQuotas`, `unitPrice`, `vestingMonths`, `lockUpMonths`, `status`).
-- **UI Route:** `/campaigns` (`CampaignsComponent`), using `ui-stat-card`, `ui-table`, `ui-drawer`, `ui-datepicker`, `ui-confirm`, and `ui-toast` (`DESIGN.md` / `src/frontend/COMPONENTS.md`).
+- **Core Entities:** `Campaign` (`id`, `name`, `startDate`, `endDate`, `totalQuotas`, `remainingQuotas`, `unitPrice`, `vestingMonths`, `lockUpMonths`, `status`, `isLotBound`, `boundLotCount`), `CampaignLot` (`campaign_id`, `quota_lot_id`, `allocated_quotas`, `consumed_quotas`).
+- **UI Route:** `/campaigns` (`CampaignsComponent`) & `/campaigns/:id` (`CampaignDetailComponent` Bound Treasury Lots panel).

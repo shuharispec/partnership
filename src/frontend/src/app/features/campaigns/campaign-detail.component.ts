@@ -217,6 +217,88 @@ import {
             </ui-card>
 
             <ui-card>
+              <div class="space-y-4">
+                <div class="flex items-center justify-between gap-3 border-b border-edge pb-3">
+                  <div>
+                    <h2 class="text-base font-semibold text-ink">Bound Treasury Lots</h2>
+                    <p class="text-xs text-ink-muted mt-0.5">
+                      Designated equity pools and settlement consumption for this campaign.
+                    </p>
+                  </div>
+                  @if (boundLots().length > 0) {
+                    <ui-badge tone="brand">
+                      {{ boundLots().length }} lot{{ boundLots().length === 1 ? '' : 's' }} bound
+                    </ui-badge>
+                  } @else {
+                    <ui-badge tone="neutral">Unbound (FIFO)</ui-badge>
+                  }
+                </div>
+
+                @if (boundLots().length > 0) {
+                  <div class="space-y-2.5">
+                    @for (lot of boundLots(); track lot.lotId) {
+                      <div class="rounded-control border border-edge bg-canvas-subtle p-3 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <p class="font-mono text-xs font-semibold text-ink">{{ lot.lotId }}</p>
+                            <p class="text-[11px] text-ink-muted">
+                              {{ lot.origin === 'CapitalIncrease' ? 'Capital Increase' : lot.origin }} ·
+                              Acquired {{ lot.acquisitionDate }}
+                            </p>
+                          </div>
+                          @if (auth.isAdmin()) {
+                            <ui-button
+                              variant="ghost"
+                              size="sm"
+                              tooltip="Open Treasury workspace to inspect lot reservations"
+                              (clicked)="goToTreasury()"
+                            >
+                              Inspect in Treasury
+                            </ui-button>
+                          }
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 text-xs">
+                          <div>
+                            <span class="block text-ink-muted">Allocated</span>
+                            <strong class="font-mono tabular-nums text-ink">
+                              {{ lot.allocatedQuotas.toLocaleString('en-US') }}
+                            </strong>
+                          </div>
+                          <div>
+                            <span class="block text-ink-muted">Consumed</span>
+                            <strong class="font-mono tabular-nums text-ink">
+                              {{ lot.consumedQuotas.toLocaleString('en-US') }}
+                            </strong>
+                          </div>
+                          <div>
+                            <span class="block text-ink-muted">Remaining</span>
+                            <strong class="font-mono tabular-nums text-status-active">
+                              {{ lot.remainingQuotas.toLocaleString('en-US') }}
+                            </strong>
+                          </div>
+                        </div>
+
+                        <ui-progress
+                          [label]="'Lot consumption for ' + lot.lotId"
+                          [value]="lot.consumedQuotas"
+                          [max]="lot.allocatedQuotas || 1"
+                          tone="brand"
+                          size="sm"
+                        />
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <ui-alert
+                    tone="info"
+                    message="This campaign is unbound. Approved adhesions settle FIFO against unreserved Treasury lots."
+                  />
+                }
+              </div>
+            </ui-card>
+
+            <ui-card>
               <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
                   <h3 class="text-sm font-semibold text-ink">Your Current Equity Position</h3>
@@ -345,6 +427,7 @@ export class CampaignDetailComponent {
   }
 
   readonly campaign = computed<Campaign | null>(() => this.detail()?.campaign ?? null);
+  readonly boundLots = computed(() => this.campaign()?.boundLots ?? []);
   readonly companyTotalAuthorized = computed(() => this.detail()?.companyTotalAuthorized ?? 0);
   readonly partnerCurrentQuotas = computed(() => this.detail()?.partnerCurrentQuotas ?? 0);
   readonly existingPendingRequest = computed<AdhesionRequest | null>(
@@ -470,6 +553,10 @@ export class CampaignDetailComponent {
         this.errorMessage.set(parseApiError(err).message);
       }
     });
+  }
+
+  goToTreasury(): void {
+    void this.router.navigate(['/treasury']);
   }
 
   onQuotasChange(value: string | number): void {

@@ -1,5 +1,13 @@
 namespace Partnership.Application.Treasury;
 
+public sealed record CampaignLotReservationDto(
+    Guid CampaignId,
+    string CampaignName,
+    string CampaignStatus,
+    long AllocatedQuotas,
+    long ConsumedQuotas,
+    long RemainingQuotas);
+
 public sealed record QuotaLotDto(
     Guid Id,
     string OwnerType,
@@ -17,7 +25,10 @@ public sealed record QuotaLotDto(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     Guid? ParentLotId = null,
-    IReadOnlyList<Guid>? ChildLotIds = null);
+    IReadOnlyList<Guid>? ChildLotIds = null,
+    long ReservedByCampaigns = 0,
+    long FreeQuotas = 0,
+    IReadOnlyList<CampaignLotReservationDto>? CampaignReservations = null);
 
 public sealed record LotTransferResultDto(
     QuotaLotDto SourceLot,

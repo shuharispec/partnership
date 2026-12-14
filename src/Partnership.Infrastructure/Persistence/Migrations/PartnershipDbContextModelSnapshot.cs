@@ -288,6 +288,48 @@ namespace Partnership.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Partnership.Domain.Campaigns.CampaignLot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("AllocatedQuotas")
+                        .HasColumnType("bigint")
+                        .HasColumnName("allocated_quotas");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("campaign_id");
+
+                    b.Property<long>("ConsumedQuotas")
+                        .HasColumnType("bigint")
+                        .HasColumnName("consumed_quotas");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("QuotaLotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("quota_lot_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuotaLotId");
+
+                    b.HasIndex("CampaignId", "QuotaLotId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_campaign_lots_campaign_id_quota_lot_id");
+
+                    b.ToTable("campaign_lots", (string)null);
+                });
+
             modelBuilder.Entity("Partnership.Domain.CapTable.CapTableEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -836,6 +878,21 @@ namespace Partnership.Infrastructure.Persistence.Migrations
                     b.HasOne("Partnership.Domain.Partners.Partner", null)
                         .WithMany()
                         .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Partnership.Domain.Campaigns.CampaignLot", b =>
+                {
+                    b.HasOne("Partnership.Domain.Campaigns.Campaign", null)
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Partnership.Domain.Treasury.QuotaLot", null)
+                        .WithMany()
+                        .HasForeignKey("QuotaLotId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

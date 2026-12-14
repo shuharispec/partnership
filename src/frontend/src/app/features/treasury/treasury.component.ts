@@ -232,11 +232,11 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
                   </span>
                   <span class="block text-[11px] text-ink-muted font-mono tabular-nums">
                     {{ lot.availableQuotas.toLocaleString('en-US') }} avail
+                    @if ((lot.reservedByCampaigns ?? 0) > 0) {
+                      · {{ (lot.reservedByCampaigns ?? 0).toLocaleString('en-US') }} cmp res
+                    }
                     @if (lot.lockedQuotas > 0) {
                       · {{ lot.lockedQuotas.toLocaleString('en-US') }} lock
-                    }
-                    @if (lot.inNegotiationQuotas > 0) {
-                      · {{ lot.inNegotiationQuotas.toLocaleString('en-US') }} res
                     }
                   </span>
                 </div>
@@ -253,7 +253,9 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
 
             <ui-column key="status" header="Status" [sortable]="true">
               <ng-template uiCell let-lot>
-                <ui-badge [tone]="statusTone(lot.status)">{{ lot.status }}</ui-badge>
+                <ui-badge [tone]="statusTone(lot.status)">
+                  {{ lot.status === 'Exhausted' ? 'Depleted' : lot.status }}
+                </ui-badge>
               </ng-template>
             </ui-column>
 
@@ -323,7 +325,7 @@ export class TreasuryComponent implements OnInit {
   readonly statusFilterOptions: readonly UiSelectOption[] = [
     { value: 'All', label: 'All Statuses' },
     { value: 'Active', label: 'Active' },
-    { value: 'Exhausted', label: 'Exhausted' },
+    { value: 'Exhausted', label: 'Depleted' },
     { value: 'Cancelled', label: 'Cancelled' }
   ];
 
