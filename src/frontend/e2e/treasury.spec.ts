@@ -4,6 +4,11 @@ const ADMIN_EMAIL = process.env['E2E_ADMIN_EMAIL'] || 'admin@partnership.local';
 const ADMIN_PASSWORD = process.env['E2E_ADMIN_PASSWORD'] || 'Admin123!ChangeMe';
 
 test.describe('Treasury Lot Transfer, Split & Lineage E2E (#39)', () => {
+  test.skip(
+    !process.env['PLAYWRIGHT_BASE_URL'],
+    'Requires live full-stack environment with backend API (set PLAYWRIGHT_BASE_URL)'
+  );
+
   test('splits a synthetic Treasury lot via UI, navigates Parent/Child lineage, and verifies Movement Ledger', async ({
     page,
     request
