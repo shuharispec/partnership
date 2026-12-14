@@ -23,6 +23,6 @@ export const routes: Routes = [
   { path: 'approvals', component: ApprovalsComponent, canActivate: [adminGuard], providers: [provideTranslocoScope('approvals')] },
   { path: 'treasury', component: TreasuryComponent, canActivate: [adminGuard], providers: [provideTranslocoScope('treasury')] },
   { path: 'partners', component: PartnerListComponent, canActivate: [adminGuard], providers: [provideTranslocoScope('partners')] },
-  { path: 'design-system', component: DesignSystemShowcaseComponent, providers: [provideTranslocoScope('design-system')] },
+  { path: 'design-system', component: DesignSystemShowcaseComponent, providers: [provideTranslocoScope({ scope: 'design-system', alias: 'designSystem' })] },
   { path: '**', redirectTo: 'dashboard' }
 ];

@@ -100,9 +100,9 @@ import {
               <ui-badge tone="gold">Warp / Homer Parity</ui-badge>
               <ui-badge tone="neutral">{{ catalog.length }} Primitives</ui-badge>
             </div>
-            <h1 class="mt-2 text-2xl font-light tracking-tight text-ink">{{ 'design-system.title' | transloco }}</h1>
+            <h1 class="mt-2 text-2xl font-light tracking-tight text-ink">{{ 'designSystem.title' | transloco }}</h1>
             <p class="mt-1 text-[13px] text-ink-muted">
-              {{ 'design-system.subtitle' | transloco }}
+              {{ 'designSystem.subtitle' | transloco }}
             </p>
           </div>
 
