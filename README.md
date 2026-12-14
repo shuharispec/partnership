@@ -40,6 +40,21 @@ Base: **10 dias com workload** (3.77 dias eq. 8h) · Início: **02/12/2026** · 
 
 ---
 
+<!-- PUBLIC-URLS:START -->
+## 🌐 Ambientes Públicos (HTTPS)
+
+> Atualizado automaticamente por `scripts/deploy/env_up.py` (`--public` / `down`).
+
+| Ambiente | Status | URL Pública (HTTPS) | Modo | Atualizado em (UTC) |
+| :--- | :---: | :--- | :---: | :---: |
+| `dev` | Online | [https://ireland-hats-cycle-pdt.trycloudflare.com](https://ireland-hats-cycle-pdt.trycloudflare.com) | Quick Tunnel | `2026-12-14 19:43 UTC` |
+| `staging` | Online | [https://sig-bell-msgstr-surfing.trycloudflare.com](https://sig-bell-msgstr-surfing.trycloudflare.com) | Quick Tunnel | `2026-12-14 19:43 UTC` |
+| `preprod` | Offline | `-` | - | `-` |
+| `prod` | Offline | `-` | - | `-` |
+<!-- PUBLIC-URLS:END -->
+
+---
+
 ## Tech Stack (100% FOSS)
 
 - **Backend:** `.NET 8` (`ASP.NET Core Web API`), Clean Architecture (`Domain`, `Application`, `Infrastructure`, `Api`), `EF Core + Npgsql` (writes), `Dapper` (reads), `FluentValidation`, `ASP.NET Core Identity + JWT Bearer`, `xUnit` + `Shouldly` + `NSubstitute`.
