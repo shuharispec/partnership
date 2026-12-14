@@ -44,6 +44,7 @@
     "previous": "Previous",
     "of": "of",
     "page": "Page",
+    "paginationSummary": "Page {{page}} of {{totalPages}} ({{total}} total)",
     "showing": "Showing",
     "rowsPerPage": "Rows per page",
     "selectOption": "Select an option",

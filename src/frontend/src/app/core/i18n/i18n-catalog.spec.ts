@@ -81,6 +81,53 @@ describe('i18n catalog parity and formatting guardrails', () => {
     expect(violations).toEqual([]);
   });
 
+  it('verifies every static transloco key referenced in src/app exists in both pt-BR and en catalogs', () => {
+    const scopeAliases: Record<string, string> = {
+      'design-system': 'designSystem'
+    };
+
+    const loadAllKeys = (lang: 'pt-BR' | 'en'): Set<string> => {
+      const all = new Set<string>();
+      for (const dir of collectScopeDirs(I18N_DIR)) {
+        const rel = relative(I18N_DIR, dir).replace(/\\/g, '/');
+        const prefix = rel ? (scopeAliases[rel] ?? rel) : '';
+        const json = JSON.parse(readFileSync(join(dir, `${lang}.json`), 'utf-8')) as Record<string, unknown>;
+        for (const k of flattenKeys(json, prefix)) {
+          all.add(k);
+        }
+      }
+      return all;
+    };
+
+    const ptAll = loadAllKeys('pt-BR');
+    const enAll = loadAllKeys('en');
+
+    const keyPatterns = [
+      /'([a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)+)'\s*\|\s*transloco/g,
+      /transloco\.translate\(\s*'([a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)+)'/g
+    ];
+
+    const missingPt: string[] = [];
+    const missingEn: string[] = [];
+
+    for (const file of collectTsFiles(APP_DIR)) {
+      const rel = relative(APP_DIR, file).replace(/\\/g, '/');
+      const content = readFileSync(file, 'utf-8');
+      for (const pat of keyPatterns) {
+        pat.lastIndex = 0;
+        let m: RegExpExecArray | null;
+        while ((m = pat.exec(content)) !== null) {
+          const key = m[1];
+          if (!ptAll.has(key)) missingPt.push(`${rel}: ${key}`);
+          if (!enAll.has(key)) missingEn.push(`${rel}: ${key}`);
+        }
+      }
+    }
+
+    expect(missingPt, 'Keys missing in pt-BR catalogs').toEqual([]);
+    expect(missingEn, 'Keys missing in en catalogs').toEqual([]);
+  });
+
   it('translates backend domain code and additive errorCodes without leaking English detail', () => {
     const dict: Record<string, string> = {
       'errors.campaign.insufficient_quotas': 'Saldo de cotas insuficiente na campanha.',

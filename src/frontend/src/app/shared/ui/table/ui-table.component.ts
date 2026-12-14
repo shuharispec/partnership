@@ -191,7 +191,7 @@ export class UiColumnDirective {
           class="px-4 py-2.5 border-t border-edge bg-canvas-subtle rounded-b-hpanel flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-ink-secondary"
         >
           <span class="tabular-nums">
-            Page {{ page() }} of {{ totalPages() }} ({{ totalCount() }} total)
+            {{ 'common.paginationSummary' | transloco: { page: page(), totalPages: totalPages(), total: totalCount() } }}
           </span>
           <div class="flex items-center gap-2">
             <ui-button
