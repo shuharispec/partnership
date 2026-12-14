@@ -18,9 +18,9 @@ public sealed class SubmitAdhesionCommandValidator : AbstractValidator<SubmitAdh
 {
     public SubmitAdhesionCommandValidator()
     {
-        RuleFor(x => x.CampaignId).NotEmpty();
-        RuleFor(x => x.PartnerId).NotEmpty();
-        RuleFor(x => x.RequestedQuotas).GreaterThan(0);
+        RuleFor(x => x.CampaignId).NotEmpty().WithErrorCode("adhesion.campaign_id_required");
+        RuleFor(x => x.PartnerId).NotEmpty().WithErrorCode("adhesion.partner_id_required");
+        RuleFor(x => x.RequestedQuotas).GreaterThan(0).WithErrorCode("adhesion.requested_quotas_invalid");
     }
 }
 

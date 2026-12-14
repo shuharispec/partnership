@@ -2,6 +2,9 @@ import { Dialog } from '@angular/cdk/dialog';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { ApiErrorTranslatorService } from '../../core/i18n/api-error-translator.service';
+import { LocaleFormatService } from '../../core/i18n/locale-format.service';
 import { firstValueFrom } from 'rxjs';
 import {
   LotTransferRequest,
@@ -64,6 +67,7 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
   standalone: true,
   imports: [
     FormsModule,
+    TranslocoPipe,
     UiAlertComponent,
     UiBadgeComponent,
     UiBreadcrumbComponent,
@@ -82,13 +86,13 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
       <header class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
         <div>
           <ui-breadcrumb
-            [items]="[{ label: 'Partnership', link: '/dashboard' }, { label: 'Treasury' }]"
+            [items]="[{ label: 'Partnership', link: '/dashboard' }, { label: ('treasury.breadcrumb' | transloco) }]"
           />
           <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">
-            Treasury &amp; Quota Lots
+            {{ 'treasury.title' | transloco }}
           </h1>
           <p class="text-sm text-ink-muted mt-1">
-            Control authorized equity lots, register treasury intakes, transfer or split lots, and perform audited write-offs.
+            {{ 'treasury.subtitle' | transloco }}
           </p>
         </div>
 
@@ -118,27 +122,27 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
       <section aria-label="Treasury Equity Summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <ui-stat-card
           label="Total Authorized"
-          [value]="summary().totalAuthorized.toLocaleString('en-US')"
+          [value]="fmt.formatNumber(summary().totalAuthorized)"
           tone="brand"
           [loading]="isLoading()"
           tooltip="Sum of totalQuotas across all active/exhausted lots"
         />
         <ui-stat-card
           label="In Treasury"
-          [value]="summary().inTreasury.toLocaleString('en-US')"
+          [value]="fmt.formatNumber(summary().inTreasury)"
           tone="active"
           [loading]="isLoading()"
           tooltip="Total quotas currently held in Treasury lots"
         />
         <ui-stat-card
           label="Distributed"
-          [value]="summary().distributed.toLocaleString('en-US')"
+          [value]="fmt.formatNumber(summary().distributed)"
           [loading]="isLoading()"
           tooltip="Total quotas allocated across Partner lots"
         />
         <ui-stat-card
           label="Reserved"
-          [value]="summary().reserved.toLocaleString('en-US')"
+          [value]="fmt.formatNumber(summary().reserved)"
           tone="pending"
           [loading]="isLoading()"
           tooltip="Quotas reserved by active campaigns or locked"
@@ -228,15 +232,15 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
               <ng-template uiCell let-lot>
                 <div class="text-right">
                   <span class="font-mono tabular-nums font-semibold text-ink">
-                    {{ lot.totalQuotas.toLocaleString('en-US') }}
+                    {{ fmt.formatNumber(lot.totalQuotas) }}
                   </span>
                   <span class="block text-[11px] text-ink-muted font-mono tabular-nums">
-                    {{ lot.availableQuotas.toLocaleString('en-US') }} avail
+                    {{ fmt.formatNumber(lot.availableQuotas) }} avail
                     @if ((lot.reservedByCampaigns ?? 0) > 0) {
-                      · {{ (lot.reservedByCampaigns ?? 0).toLocaleString('en-US') }} cmp res
+                      · {{ fmt.formatNumber((lot.reservedByCampaigns ?? 0)) }} cmp res
                     }
                     @if (lot.lockedQuotas > 0) {
-                      · {{ lot.lockedQuotas.toLocaleString('en-US') }} lock
+                      · {{ fmt.formatNumber(lot.lockedQuotas) }} lock
                     }
                   </span>
                 </div>
@@ -300,6 +304,7 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
   `
 })
 export class TreasuryComponent implements OnInit {
+  readonly fmt = inject(LocaleFormatService);
   private readonly treasuryService = inject(TreasuryService);
   private readonly partnerApi = inject(PartnerApiService);
   private readonly dialog = inject(Dialog);
@@ -409,7 +414,7 @@ export class TreasuryComponent implements OnInit {
   }
 
   formatCurrency(value: number): string {
-    return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    return this.fmt.formatCurrency(value);
   }
 
   async openIntakeDialog(): Promise<void> {
@@ -424,7 +429,7 @@ export class TreasuryComponent implements OnInit {
     try {
       const created = await firstValueFrom(this.treasuryService.registerIntake(result));
       this.toast.success(
-        `Registered intake of ${created.totalQuotas.toLocaleString('en-US')} quotas.`
+        `Registered intake of ${this.fmt.formatNumber(created.totalQuotas)} quotas.`
       );
       await this.loadLots();
     } catch (err) {
@@ -511,8 +516,8 @@ export class TreasuryComponent implements OnInit {
     const confirmed = await this.confirm.confirm({
       title: isFull ? 'Confirm Full Lot Transfer?' : 'Confirm Partial Lot Split?',
       message: isFull
-        ? `Reassign all ${result.quantity.toLocaleString('en-US')} quotas of ${lot.id} to ${targetLabel}?`
-        : `Split ${result.quantity.toLocaleString('en-US')} quotas from ${lot.id} into a new child lot for ${targetLabel}?`,
+        ? `Reassign all ${this.fmt.formatNumber(result.quantity)} quotas of ${lot.id} to ${targetLabel}?`
+        : `Split ${this.fmt.formatNumber(result.quantity)} quotas from ${lot.id} into a new child lot for ${targetLabel}?`,
       confirmLabel: isFull ? 'Transfer Lot' : 'Split & Transfer'
     });
 
@@ -524,8 +529,8 @@ export class TreasuryComponent implements OnInit {
       const outcome = await firstValueFrom(this.treasuryService.transfer(lot.id, result));
       this.toast.success(
         outcome.eventType === 'Transfer'
-          ? `Transferred ${result.quantity.toLocaleString('en-US')} quotas to ${targetLabel}.`
-          : `Split ${result.quantity.toLocaleString('en-US')} quotas into child lot ${outcome.targetLot.id} for ${targetLabel}.`
+          ? `Transferred ${this.fmt.formatNumber(result.quantity)} quotas to ${targetLabel}.`
+          : `Split ${this.fmt.formatNumber(result.quantity)} quotas into child lot ${outcome.targetLot.id} for ${targetLabel}.`
       );
       await this.loadLots();
     } catch (err) {
@@ -554,7 +559,7 @@ export class TreasuryComponent implements OnInit {
     try {
       await firstValueFrom(this.treasuryService.writeOff(lot.id, result));
       this.toast.success(
-        `Written off ${result.quantity.toLocaleString('en-US')} quotas.`
+        `Written off ${this.fmt.formatNumber(result.quantity)} quotas.`
       );
       await this.loadLots();
     } catch (err) {

@@ -23,11 +23,13 @@ public sealed class GetCapTableEvolutionQueryValidator : AbstractValidator<GetCa
     {
         RuleFor(x => x.Range)
             .Must(r => string.IsNullOrWhiteSpace(r) || AllowedRanges.Contains(r.Trim()))
+            .WithErrorCode("captable.range_invalid")
             .WithMessage("Invalid range. Allowed values: 30d, 90d, 12m, all.");
 
         RuleFor(x => x)
             .Must(x => !x.From.HasValue || !x.To.HasValue || x.From.Value <= x.To.Value)
             .WithName("From")
+            .WithErrorCode("captable.date_range_invalid")
             .WithMessage("'from' date cannot be later than 'to' date.");
     }
 }

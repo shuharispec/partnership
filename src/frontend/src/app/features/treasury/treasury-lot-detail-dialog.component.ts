@@ -1,5 +1,6 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { Component, computed, inject } from '@angular/core';
+import { LocaleFormatService } from '../../core/i18n/locale-format.service';
 import { QuotaLotDto } from '../../core/models/treasury.models';
 import { UiBadgeComponent, UiBadgeTone, UiButtonComponent, UiDialogComponent } from '../../shared/ui';
 
@@ -46,25 +47,25 @@ export type TreasuryLotDetailResult =
           <div class="rounded-control bg-canvas-subtle border border-edge p-3">
             <span class="block text-[11px] text-ink-muted">Total</span>
             <strong class="font-mono tabular-nums text-base text-ink">
-              {{ lot.totalQuotas.toLocaleString('en-US') }}
+              {{ fmt.formatNumber(lot.totalQuotas) }}
             </strong>
           </div>
           <div class="rounded-control bg-canvas-subtle border border-edge p-3">
             <span class="block text-[11px] text-ink-muted">Available</span>
             <strong class="font-mono tabular-nums text-base text-status-active">
-              {{ lot.availableQuotas.toLocaleString('en-US') }}
+              {{ fmt.formatNumber(lot.availableQuotas) }}
             </strong>
           </div>
           <div class="rounded-control bg-canvas-subtle border border-edge p-3">
             <span class="block text-[11px] text-ink-muted">Locked</span>
             <strong class="font-mono tabular-nums text-base text-ink">
-              {{ lot.lockedQuotas.toLocaleString('en-US') }}
+              {{ fmt.formatNumber(lot.lockedQuotas) }}
             </strong>
           </div>
           <div class="rounded-control bg-canvas-subtle border border-edge p-3">
             <span class="block text-[11px] text-ink-muted">In Negotiation</span>
             <strong class="font-mono tabular-nums text-base text-status-pending">
-              {{ lot.inNegotiationQuotas.toLocaleString('en-US') }}
+              {{ fmt.formatNumber(lot.inNegotiationQuotas) }}
             </strong>
           </div>
         </div>
@@ -83,8 +84,8 @@ export type TreasuryLotDetailResult =
                 Campaign Reservations
               </h3>
               <span class="text-xs font-mono tabular-nums text-ink-secondary">
-                Reserved: <strong class="text-status-pending">{{ reservedByCampaigns().toLocaleString('en-US') }}</strong>
-                · Free: <strong class="text-status-active">{{ freeQuotas().toLocaleString('en-US') }}</strong>
+                Reserved: <strong class="text-status-pending">{{ fmt.formatNumber(reservedByCampaigns()) }}</strong>
+                · Free: <strong class="text-status-active">{{ fmt.formatNumber(freeQuotas()) }}</strong>
               </span>
             </div>
 
@@ -99,8 +100,8 @@ export type TreasuryLotDetailResult =
                       </ui-badge>
                     </div>
                     <span class="font-mono tabular-nums text-ink-secondary shrink-0">
-                      {{ res.remainingQuotas.toLocaleString('en-US') }} rem
-                      ({{ res.consumedQuotas.toLocaleString('en-US') }} / {{ res.allocatedQuotas.toLocaleString('en-US') }})
+                      {{ fmt.formatNumber(res.remainingQuotas) }} rem
+                      ({{ fmt.formatNumber(res.consumedQuotas) }} / {{ fmt.formatNumber(res.allocatedQuotas) }})
                     </span>
                   </li>
                 }
@@ -144,7 +145,7 @@ export type TreasuryLotDetailResult =
                   <li class="flex items-center justify-between gap-2 text-xs">
                     <span class="font-mono text-ink">
                       {{ child.id }} · {{ child.ownerType === 'Treasury' ? 'Treasury' : child.partnerName }}
-                      ({{ child.totalQuotas.toLocaleString('en-US') }} quotas)
+                      ({{ fmt.formatNumber(child.totalQuotas) }} quotas)
                     </span>
                     <ui-button
                       variant="ghost"
@@ -210,6 +211,7 @@ export type TreasuryLotDetailResult =
   `
 })
 export class TreasuryLotDetailDialogComponent {
+  readonly fmt = inject(LocaleFormatService);
   readonly data = inject<TreasuryLotDetailDialogData>(DIALOG_DATA);
   readonly dialogRef = inject<DialogRef<TreasuryLotDetailResult | null>>(DialogRef);
 
@@ -258,7 +260,7 @@ export class TreasuryLotDetailDialogComponent {
   });
 
   readonly formattedUnitValue = computed(() =>
-    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
+    this.fmt.formatCurrency(
       this.lot.unitAccountingValue
     )
   );

@@ -1,5 +1,8 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { ApiErrorTranslatorService } from '../../core/i18n/api-error-translator.service';
+import { LocaleFormatService } from '../../core/i18n/locale-format.service';
 import {
   CapTableEvolutionRange,
   CapTableLedgerEntry,
@@ -8,7 +11,6 @@ import {
   CapTableSummary
 } from '../../core/models/cap-table.models';
 import { CapTableApiService } from '../../core/services/cap-table-api.service';
-import { parseApiError } from '../../core/utils/api-error.util';
 import {
   UiAlertComponent,
   UiBadgeComponent,
@@ -86,6 +88,7 @@ function buildDatePresets(): readonly UiDatePreset[] {
   standalone: true,
   imports: [
     FormsModule,
+    TranslocoPipe,
     LedgerDetailDrawerComponent,
     UiAlertComponent,
     UiBadgeComponent,
@@ -112,9 +115,9 @@ function buildDatePresets(): readonly UiDatePreset[] {
           <ui-breadcrumb
             [items]="[{ label: 'Partnership', link: '/dashboard' }, { label: 'Dashboard / Cap Table' }]"
           />
-          <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Dashboard / Cap Table</h1>
+          <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">{{ 'dashboard.title' | transloco }}</h1>
           <p class="text-sm text-ink-muted mt-1">
-            Consolidated equity composition, historical ownership evolution, and immutable movement ledger.
+            {{ 'dashboard.subtitle' | transloco }}
           </p>
         </div>
 
@@ -124,7 +127,7 @@ function buildDatePresets(): readonly UiDatePreset[] {
           [loading]="summaryLoading() || evolutionLoading() || ledgerLoading()"
           (clicked)="refreshAll()"
         >
-          Refresh
+          {{ 'common.refresh' | transloco }}
         </ui-button>
       </header>
 
@@ -142,20 +145,20 @@ function buildDatePresets(): readonly UiDatePreset[] {
       <!-- Persistent Executive KPI Strip -->
       <section aria-label="Executive Equity KPIs" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <ui-stat-card
-          label="Total Authorized"
+          [label]="'dashboard.kpi.totalAuthorized' | transloco"
           [value]="kpiTotalAuthorized()"
           [loading]="summaryLoading()"
           tooltip="Total quotas authorized by the company"
         />
         <ui-stat-card
-          label="In Treasury"
+          [label]="'dashboard.kpi.inTreasury' | transloco"
           [value]="kpiInTreasury()"
           tone="brand"
           [loading]="summaryLoading()"
           tooltip="Quotas currently held in company Treasury"
         />
         <ui-stat-card
-          label="Distributed"
+          [label]="'dashboard.kpi.distributed' | transloco"
           [value]="kpiDistributed()"
           tone="active"
           [loading]="summaryLoading()"
@@ -224,7 +227,7 @@ function buildDatePresets(): readonly UiDatePreset[] {
 
                     <ui-column key="quotas" header="Quotas" [sortable]="true" [numeric]="true" align="end">
                       <ng-template uiCell let-row>
-                        <span class="font-mono tabular-nums">{{ row.quotas.toLocaleString('en-US') }}</span>
+                        <span class="font-mono tabular-nums">{{ fmt.formatNumber(row.quotas) }}</span>
                       </ng-template>
                     </ui-column>
 
@@ -395,7 +398,7 @@ function buildDatePresets(): readonly UiDatePreset[] {
               <ui-column key="inTreasuryAfter" header="Treasury After" [numeric]="true" align="end">
                 <ng-template uiCell let-row>
                   <span class="font-mono tabular-nums text-ink-secondary">
-                    {{ row.inTreasuryAfter.toLocaleString('en-US') }}
+                    {{ fmt.formatNumber(row.inTreasuryAfter) }}
                   </span>
                 </ng-template>
               </ui-column>
@@ -403,7 +406,7 @@ function buildDatePresets(): readonly UiDatePreset[] {
               <ui-column key="distributedAfter" header="Distributed After" [numeric]="true" align="end">
                 <ng-template uiCell let-row>
                   <span class="font-mono tabular-nums text-ink-secondary">
-                    {{ row.distributedAfter.toLocaleString('en-US') }}
+                    {{ fmt.formatNumber(row.distributedAfter) }}
                   </span>
                 </ng-template>
               </ui-column>
@@ -439,6 +442,8 @@ function buildDatePresets(): readonly UiDatePreset[] {
   `
 })
 export class DashboardComponent implements OnInit {
+  private readonly apiErrors = inject(ApiErrorTranslatorService);
+  readonly fmt = inject(LocaleFormatService);
   private readonly capTableApi = inject(CapTableApiService);
   private readonly toast = inject(UiToastService);
 
@@ -480,13 +485,13 @@ export class DashboardComponent implements OnInit {
   readonly summary = computed(() => this.apiSummary() ?? EMPTY_SUMMARY);
 
   readonly kpiTotalAuthorized = computed(() =>
-    this.summary().totalAuthorized.toLocaleString('en-US')
+    this.fmt.formatNumber(this.summary().totalAuthorized)
   );
   readonly kpiInTreasury = computed(() =>
-    this.summary().inTreasury.toLocaleString('en-US')
+    this.fmt.formatNumber(this.summary().inTreasury)
   );
   readonly kpiDistributed = computed(() =>
-    this.summary().distributed.toLocaleString('en-US')
+    this.fmt.formatNumber(this.summary().distributed)
   );
 
   readonly donutSegments = computed<readonly UiDonutSegment[]>(() => {
@@ -532,7 +537,7 @@ export class DashboardComponent implements OnInit {
     this.summary().entries.map((e) => ({
       label: e.partnerName,
       value: e.partnerId,
-      description: `${e.partnerType} · ${e.quotas.toLocaleString('en-US')} quotas`
+      description: `${e.partnerType} · ${this.fmt.formatNumber(e.quotas)} quotas`
     }))
   );
 
@@ -569,7 +574,7 @@ export class DashboardComponent implements OnInit {
         this.summaryLoading.set(false);
       },
       error: (err) => {
-        const parsed = parseApiError(err);
+        const parsed = this.apiErrors.parse(err);
         this.summaryError.set(parsed.message || 'Failed to load Cap Table summary.');
         this.summaryLoading.set(false);
       }
@@ -586,7 +591,7 @@ export class DashboardComponent implements OnInit {
         this.evolutionLoading.set(false);
       },
       error: (err) => {
-        const parsed = parseApiError(err);
+        const parsed = this.apiErrors.parse(err);
         this.evolutionError.set(parsed.message || 'Failed to load historical equity evolution.');
         this.evolutionLoading.set(false);
       }
@@ -607,7 +612,7 @@ export class DashboardComponent implements OnInit {
           this.ledgerLoading.set(false);
         },
         error: (err) => {
-          const parsed = parseApiError(err);
+          const parsed = this.apiErrors.parse(err);
           this.ledgerError.set(parsed.message || 'Failed to load Cap Table movement ledger.');
           this.ledgerLoading.set(false);
         }
@@ -704,7 +709,7 @@ export class DashboardComponent implements OnInit {
       },
       error: (err) => {
         this.isExporting.set(false);
-        const parsed = parseApiError(err);
+        const parsed = this.apiErrors.parse(err);
         this.toast.error(parsed.message || 'Failed to export Movement Ledger CSV.');
       }
     });
@@ -737,7 +742,7 @@ export class DashboardComponent implements OnInit {
   }
 
   signedQuantity(row: CapTableLedgerEntry): string {
-    const qty = row.quantity.toLocaleString('en-US');
+    const qty = this.fmt.formatNumber(row.quantity);
     if (row.eventType === 'Intake') return `+${qty}`;
     if (row.eventType === 'WriteOff') return `-${qty}`;
     return qty;

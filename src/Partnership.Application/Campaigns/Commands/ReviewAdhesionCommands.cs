@@ -19,12 +19,15 @@ public sealed class RejectAdhesionCommandValidator : AbstractValidator<RejectAdh
 {
     public RejectAdhesionCommandValidator()
     {
-        RuleFor(x => x.AdhesionId).NotEmpty();
+        RuleFor(x => x.AdhesionId).NotEmpty().WithErrorCode("adhesion.id_required");
         RuleFor(x => x.Reason)
             .NotEmpty()
+            .WithErrorCode("adhesion.rejection_reason_required")
             .Must(reason => !string.IsNullOrWhiteSpace(reason) && reason.Trim().Length >= AdhesionRequest.MinRejectionReasonLength)
+            .WithErrorCode("adhesion.rejection_reason_too_short")
             .WithMessage($"Rejection reason must be at least {AdhesionRequest.MinRejectionReasonLength} characters.")
             .Must(reason => string.IsNullOrWhiteSpace(reason) || reason.Trim().Length <= AdhesionRequest.MaxRejectionReasonLength)
+            .WithErrorCode("adhesion.rejection_reason_too_long")
             .WithMessage($"Rejection reason must not exceed {AdhesionRequest.MaxRejectionReasonLength} characters.");
     }
 }

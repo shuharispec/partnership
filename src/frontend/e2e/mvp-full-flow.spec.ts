@@ -1,4 +1,4 @@
-import { expect, Page, test } from '@playwright/test';
+﻿import { expect, Page, test } from './fixtures';
 
 interface E2eCampaign {
   id: string;

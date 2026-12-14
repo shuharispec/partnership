@@ -1,0 +1,21 @@
+{
+  "breadcrumb": "Quadro Societário",
+  "title": "Quadro Societário",
+  "subtitle": "Composição societária em tempo real, evolução histórica de cotas e livro-razão imutável de movimentações.",
+  "kpi": {
+    "totalAuthorized": "Total Autorizado",
+    "inTreasury": "Em Tesouraria",
+    "distributed": "Distribuídas"
+  },
+  "tabs": {
+    "overview": "Visão Geral",
+    "evolution": "Evolução Histórica",
+    "ledger": "Livro-Razão de Movimentações"
+  },
+  "table": {
+    "shareholder": "Sócio / Titular",
+    "type": "Tipo",
+    "quotas": "Cotas",
+    "ownership": "Participação (%)"
+  }
+}

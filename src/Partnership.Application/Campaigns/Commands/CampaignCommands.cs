@@ -34,20 +34,22 @@ public sealed class CreateCampaignCommandValidator : AbstractValidator<CreateCam
 {
     public CreateCampaignCommandValidator()
     {
-        RuleFor(x => x.Name).NotEmpty().MaximumLength(Campaign.MaxNameLength);
+        RuleFor(x => x.Name).NotEmpty().WithErrorCode("campaign.name_required").MaximumLength(Campaign.MaxNameLength).WithErrorCode("campaign.name_too_long");
         RuleFor(x => x.EndDate).GreaterThanOrEqualTo(x => x.StartDate)
+            .WithErrorCode("campaign.invalid_period")
             .WithMessage("End date must be on or after start date.");
-        RuleFor(x => x.TotalQuotas).GreaterThan(0);
-        RuleFor(x => x.UnitPrice).GreaterThan(0);
-        RuleFor(x => x.VestingMonths).GreaterThanOrEqualTo(0);
-        RuleFor(x => x.LockUpMonths).GreaterThanOrEqualTo(0);
+        RuleFor(x => x.TotalQuotas).GreaterThan(0).WithErrorCode("campaign.total_quotas_invalid");
+        RuleFor(x => x.UnitPrice).GreaterThan(0).WithErrorCode("campaign.unit_price_invalid");
+        RuleFor(x => x.VestingMonths).GreaterThanOrEqualTo(0).WithErrorCode("campaign.vesting_months_invalid");
+        RuleFor(x => x.LockUpMonths).GreaterThanOrEqualTo(0).WithErrorCode("campaign.lock_up_months_invalid");
         RuleFor(x => x.LotAllocations)
             .Must(list => list is null || list.Select(i => i.LotId).Distinct().Count() == list.Count)
+            .WithErrorCode("campaign.duplicate_lot_allocation")
             .WithMessage("Duplicate lotId in lotAllocations is not allowed.");
         RuleForEach(x => x.LotAllocations).ChildRules(item =>
         {
-            item.RuleFor(i => i.LotId).NotEmpty();
-            item.RuleFor(i => i.AllocatedQuotas).GreaterThan(0);
+            item.RuleFor(i => i.LotId).NotEmpty().WithErrorCode("campaign.lot_id_required");
+            item.RuleFor(i => i.AllocatedQuotas).GreaterThan(0).WithErrorCode("campaign.allocated_quotas_invalid");
         });
     }
 }
@@ -56,21 +58,23 @@ public sealed class UpdateCampaignCommandValidator : AbstractValidator<UpdateCam
 {
     public UpdateCampaignCommandValidator()
     {
-        RuleFor(x => x.Id).NotEmpty();
-        RuleFor(x => x.Name).NotEmpty().MaximumLength(Campaign.MaxNameLength);
+        RuleFor(x => x.Id).NotEmpty().WithErrorCode("campaign.id_required");
+        RuleFor(x => x.Name).NotEmpty().WithErrorCode("campaign.name_required").MaximumLength(Campaign.MaxNameLength).WithErrorCode("campaign.name_too_long");
         RuleFor(x => x.EndDate).GreaterThanOrEqualTo(x => x.StartDate)
+            .WithErrorCode("campaign.invalid_period")
             .WithMessage("End date must be on or after start date.");
-        RuleFor(x => x.TotalQuotas).GreaterThan(0);
-        RuleFor(x => x.UnitPrice).GreaterThan(0);
-        RuleFor(x => x.VestingMonths).GreaterThanOrEqualTo(0);
-        RuleFor(x => x.LockUpMonths).GreaterThanOrEqualTo(0);
+        RuleFor(x => x.TotalQuotas).GreaterThan(0).WithErrorCode("campaign.total_quotas_invalid");
+        RuleFor(x => x.UnitPrice).GreaterThan(0).WithErrorCode("campaign.unit_price_invalid");
+        RuleFor(x => x.VestingMonths).GreaterThanOrEqualTo(0).WithErrorCode("campaign.vesting_months_invalid");
+        RuleFor(x => x.LockUpMonths).GreaterThanOrEqualTo(0).WithErrorCode("campaign.lock_up_months_invalid");
         RuleFor(x => x.LotAllocations)
             .Must(list => list is null || list.Select(i => i.LotId).Distinct().Count() == list.Count)
+            .WithErrorCode("campaign.duplicate_lot_allocation")
             .WithMessage("Duplicate lotId in lotAllocations is not allowed.");
         RuleForEach(x => x.LotAllocations).ChildRules(item =>
         {
-            item.RuleFor(i => i.LotId).NotEmpty();
-            item.RuleFor(i => i.AllocatedQuotas).GreaterThan(0);
+            item.RuleFor(i => i.LotId).NotEmpty().WithErrorCode("campaign.lot_id_required");
+            item.RuleFor(i => i.AllocatedQuotas).GreaterThan(0).WithErrorCode("campaign.allocated_quotas_invalid");
         });
     }
 }

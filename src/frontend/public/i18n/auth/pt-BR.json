@@ -1,0 +1,47 @@
+{
+  "login": {
+    "title": "Entrar no PartnerShip",
+    "subtitle": "Gestão Societária B2B e Onboarding",
+    "email": "E-mail",
+    "emailPlaceholder": "admin@partnership.local",
+    "emailInvalid": "Informe um endereço de e-mail válido.",
+    "password": "Senha",
+    "passwordRequired": "A senha é obrigatória.",
+    "submit": "Entrar",
+    "submitting": "Entrando…",
+    "demoTitle": "Contas Demo Locais (clique para preencher):",
+    "useAdmin": "Usar Admin",
+    "usePartner": "Usar Sócio",
+    "needAccount": "Precisa de uma conta?",
+    "createAccount": "Criar conta"
+  },
+  "register": {
+    "title": "Criar Conta",
+    "subtitle": "Cadastre-se como pessoa para solicitar acesso societário",
+    "fullName": "Nome Completo",
+    "fullNamePlaceholder": "Alex Rivera",
+    "taxId": "CPF/CNPJ",
+    "taxIdPlaceholder": "123.456.789-00",
+    "email": "E-mail",
+    "emailPlaceholder": "alex@empresa.com.br",
+    "password": "Senha",
+    "passwordPlaceholder": "Mín. 8 caracteres, maiúscula, minúscula e número",
+    "submit": "Criar conta",
+    "submitting": "Criando conta…",
+    "alreadyHaveAccount": "Já possui uma conta?",
+    "signIn": "Entrar",
+    "validation": {
+      "required": "{{field}} é obrigatório.",
+      "email": "Informe um endereço de e-mail válido.",
+      "minLength": "A senha deve ter pelo menos {{min}} caracteres.",
+      "maxLength": "O tamanho máximo é de {{max}} caracteres."
+    }
+  },
+  "pendingActivation": {
+    "title": "Conta Cadastrada — Aguardando Promoção",
+    "signedInAs": "Conectado como",
+    "alertTitle": "Aguardando Aprovação do Administrador",
+    "alertMessage": "Sua conta pessoal está ativa no sistema, mas um Administrador precisa promovê-lo a Sócio ou Administrador antes de acessar o Quadro Societário, Campanhas ou Simulador de Adesão.",
+    "hint": "Assim que um Administrador promover sua conta, saia e entre novamente para atualizar suas permissões de sessão."
+  }
+}

@@ -1,17 +1,19 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { LocaleFormatService } from '../../core/i18n/locale-format.service';
 import { AdhesionQueueItem } from '../../core/models/approval.models';
 import { UiButtonComponent, UiDialogComponent, UiTextareaComponent } from '../../shared/ui';
 
 @Component({
   selector: 'app-reject-adhesion-dialog',
   standalone: true,
-  imports: [FormsModule, UiButtonComponent, UiDialogComponent, UiTextareaComponent],
+  imports: [FormsModule, TranslocoPipe, UiButtonComponent, UiDialogComponent, UiTextareaComponent],
   template: `
     <ui-dialog
-      title="Reject Adhesion Request"
-      [description]="subtitle()"
+      [title]="'approvals.rejectDialog.title' | transloco"
+      [description]="'approvals.rejectDialog.subtitle' | transloco"
       size="md"
       [dismissible]="true"
       (closed)="dialogRef.close(null)"
@@ -22,18 +24,18 @@ import { UiButtonComponent, UiDialogComponent, UiTextareaComponent } from '../..
             <strong class="text-ink">{{ data.partnerName }}</strong> · {{ data.campaignName }}
           </span>
           <span class="font-mono tabular-nums text-ink">
-            {{ data.requestedQuotas.toLocaleString('en-US') }} quotas
+            {{ fmt.formatNumber(data.requestedQuotas) }} {{ 'common.quotas' | transloco }}
           </span>
         </div>
 
         <ui-textarea
           id="rejection-reason"
-          label="Rejection justification"
-          placeholder="Explain why this adhesion request is being rejected..."
+          [label]="'approvals.rejectDialog.label' | transloco"
+          [placeholder]="'approvals.rejectDialog.placeholder' | transloco"
           [rows]="4"
           [autoResize]="true"
           [maxLength]="500"
-          hint="Required (3 to 500 characters). Cap Table and campaign balance will remain unchanged."
+          [hint]="'approvals.rejectDialog.hint' | transloco"
           [errors]="reasonErrors()"
           [ngModel]="reason()"
           (ngModelChange)="onReasonChange($event)"
@@ -42,10 +44,10 @@ import { UiButtonComponent, UiDialogComponent, UiTextareaComponent } from '../..
 
       <div uiDialogFooter class="flex items-center gap-2">
         <ui-button variant="secondary" size="sm" (clicked)="dialogRef.close(null)">
-          Cancel
+          {{ 'common.cancel' | transloco }}
         </ui-button>
         <ui-button variant="danger" size="sm" (clicked)="submit()">
-          Confirm Rejection
+          {{ 'approvals.rejectDialog.confirm' | transloco }}
         </ui-button>
       </div>
     </ui-dialog>
@@ -54,13 +56,11 @@ import { UiButtonComponent, UiDialogComponent, UiTextareaComponent } from '../..
 export class RejectAdhesionDialogComponent {
   readonly data = inject<AdhesionQueueItem>(DIALOG_DATA);
   readonly dialogRef = inject<DialogRef<string | null>>(DialogRef);
+  readonly fmt = inject(LocaleFormatService);
+  private readonly transloco = inject(TranslocoService);
 
   readonly reason = signal('');
   readonly attemptedSubmit = signal(false);
-
-  readonly subtitle = computed(
-    () => 'Provide a clear justification for rejecting this adhesion request.'
-  );
 
   readonly reasonErrors = computed<readonly string[]>(() => {
     if (!this.attemptedSubmit()) {
@@ -68,10 +68,10 @@ export class RejectAdhesionDialogComponent {
     }
     const trimmed = this.reason().trim();
     if (trimmed.length < 3) {
-      return ['Justification must be at least 3 characters.'];
+      return [this.transloco.translate('approvals.rejectDialog.minLength')];
     }
     if (trimmed.length > 500) {
-      return ['Justification must not exceed 500 characters.'];
+      return [this.transloco.translate('approvals.rejectDialog.maxLength')];
     }
     return [];
   });

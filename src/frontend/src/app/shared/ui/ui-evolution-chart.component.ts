@@ -1,4 +1,5 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { LocaleFormatService } from '../../core/i18n/locale-format.service';
 import { UiAlertComponent } from './ui-alert.component';
 import { UiEmptyStateComponent } from './ui-empty-state.component';
 import {
@@ -82,14 +83,14 @@ export {
             >
               <span class="font-semibold text-ink">{{ active.point.date }}</span>
               <span class="font-mono tabular-nums text-ink-secondary">
-                Auth: <strong class="text-ink">{{ active.point.totalAuthorized.toLocaleString('en-US') }}</strong>
+                Auth: <strong class="text-ink">{{ fmt.formatNumber(active.point.totalAuthorized) }}</strong>
               </span>
               <span class="font-mono tabular-nums text-ink-secondary">
-                Treasury: <strong class="text-ink">{{ active.point.inTreasury.toLocaleString('en-US') }}</strong>
+                Treasury: <strong class="text-ink">{{ fmt.formatNumber(active.point.inTreasury) }}</strong>
                 ({{ active.inTreasuryPct }}%)
               </span>
               <span class="font-mono tabular-nums text-ink-secondary">
-                Dist: <strong class="text-ink">{{ active.point.distributed.toLocaleString('en-US') }}</strong>
+                Dist: <strong class="text-ink">{{ fmt.formatNumber(active.point.distributed) }}</strong>
                 ({{ active.distributedPct }}%)
               </span>
               <span class="text-ink-muted">
@@ -250,6 +251,7 @@ export {
   `
 })
 export class UiEvolutionChartComponent {
+  readonly fmt = inject(LocaleFormatService);
   readonly points = input.required<readonly UiEvolutionPoint[]>();
   readonly loading = input(false);
   readonly error = input<string | null>(null);
@@ -313,7 +315,7 @@ export class UiEvolutionChartComponent {
 
   pointAriaLabel(cp: ComputedEvolutionPoint): string {
     const p = cp.point;
-    const base = `${p.date}: Authorized ${p.totalAuthorized.toLocaleString('en-US')}, Treasury ${p.inTreasury.toLocaleString('en-US')} (${cp.inTreasuryPct}%), Distributed ${p.distributed.toLocaleString('en-US')} (${cp.distributedPct}%)`;
+    const base = `${p.date}: ${this.fmt.formatNumber(p.totalAuthorized)} / ${this.fmt.formatNumber(p.inTreasury)} (${cp.inTreasuryPct}%) / ${this.fmt.formatNumber(p.distributed)} (${cp.distributedPct}%)`;
     return p.eventCount > 0 ? `${base}. ${p.eventCount} movement(s). Activate to filter Movement Ledger.` : base;
   }
 

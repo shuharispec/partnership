@@ -1,0 +1,300 @@
+{
+  "shell": {
+    "brandName": "MiroX Solutions",
+    "toggleNavigation": "Alternar navegação",
+    "primaryNavigation": "Navegação Principal",
+    "languageSwitcher": "Seletor de idioma",
+    "signOut": "Sair",
+    "nav": {
+      "dashboard": "Painel",
+      "campaigns": "Campanhas",
+      "approvals": "Aprovações",
+      "treasury": "Tesouraria",
+      "partners": "Pessoas e Sócios",
+      "designSystem": "Design System"
+    }
+  },
+  "common": {
+    "save": "Salvar",
+    "saving": "Salvando...",
+    "cancel": "Cancelar",
+    "confirm": "Confirmar",
+    "close": "Fechar",
+    "edit": "Editar",
+    "delete": "Excluir",
+    "create": "Criar",
+    "add": "Adicionar",
+    "search": "Buscar",
+    "filter": "Filtrar",
+    "clear": "Limpar",
+    "reset": "Redefinir",
+    "retry": "Tentar novamente",
+    "refresh": "Atualizar",
+    "loading": "Carregando...",
+    "noResults": "Nenhum resultado encontrado.",
+    "yes": "Sim",
+    "no": "Não",
+    "actions": "Ações",
+    "status": "Status",
+    "details": "Detalhes",
+    "quotas": "cotas",
+    "all": "Todos",
+    "back": "Voltar",
+    "next": "Próxima",
+    "previous": "Anterior",
+    "of": "de",
+    "page": "Página",
+    "showing": "Exibindo",
+    "rowsPerPage": "Linhas por página",
+    "selectOption": "Selecione uma opção",
+    "optional": "Opcional",
+    "required": "Obrigatório",
+    "dismiss": "Dispensar",
+    "exportCsv": "Exportar CSV",
+    "viewDetails": "Ver detalhes",
+    "none": "Nenhum"
+  },
+  "enums": {
+    "role": {
+      "Admin": "Administrador",
+      "Partner": "Sócio",
+      "NewUser": "Novo Usuário"
+    },
+    "partnerStatus": {
+      "Pending": "Pendente",
+      "Active": "Ativo",
+      "Suspended": "Suspenso"
+    },
+    "partnerTier": {
+      "Bronze": "Bronze",
+      "Silver": "Prata",
+      "Gold": "Ouro"
+    },
+    "campaignStatus": {
+      "Draft": "Rascunho",
+      "Active": "Ativa",
+      "Closed": "Encerrada"
+    },
+    "adhesionStatus": {
+      "Pending": "Pendente",
+      "Approved": "Aprovada",
+      "Rejected": "Rejeitada"
+    },
+    "lotOrigin": {
+      "InitialCapital": "Capital Inicial",
+      "Buyback": "Recompra",
+      "CapitalIncrease": "Aumento de Capital",
+      "Transfer": "Transferência",
+      "Split": "Desdobramento",
+      "Other": "Outro"
+    },
+    "lotOwnerType": {
+      "Treasury": "Tesouraria",
+      "Partner": "Sócio"
+    },
+    "lotStatus": {
+      "Active": "Ativo",
+      "Depleted": "Esgotado",
+      "WrittenOff": "Baixado"
+    },
+    "ledgerEventType": {
+      "Intake": "Entrada",
+      "WriteOff": "Baixa",
+      "AdhesionAllocation": "Alocação de Adesão",
+      "Transfer": "Transferência",
+      "Split": "Desdobramento"
+    }
+  },
+  "errors": {
+    "http": {
+      "400": "A solicitação contém dados inválidos.",
+      "401": "Autenticação necessária para realizar esta ação.",
+      "403": "Você não tem permissão para realizar esta ação.",
+      "404": "O recurso solicitado não foi encontrado.",
+      "409": "Já existe um registro conflitante.",
+      "422": "A operação solicitada viola uma regra de negócio.",
+      "429": "Muitas solicitações. Aguarde um momento e tente novamente.",
+      "500": "Ocorreu um erro interno no servidor.",
+      "validation": "Revise os erros de validação destacados.",
+      "network": "Ocorreu um erro inesperado de rede.",
+      "default": "Não foi possível comunicar com a API do PartnerShip. Verifique se o servidor está ativo."
+    },
+    "auth": {
+      "invalid_credentials": "E-mail ou senha inválidos.",
+      "duplicate_email_or_tax_id": "Já existe um usuário cadastrado com este e-mail ou CPF/CNPJ.",
+      "missing_user_claim": "Identificador do usuário autenticado ausente na sessão."
+    },
+    "adhesion": {
+      "campaign_not_active": "A campanha não está ativa para receber solicitações de adesão.",
+      "duplicate_pending": "Já existe uma solicitação de adesão pendente para este sócio nesta campanha.",
+      "exceeds_remaining_quotas": "A quantidade solicitada excede o saldo disponível de cotas da campanha.",
+      "invalid_quotas": "A quantidade de cotas solicitada é inválida.",
+      "not_pending": "Apenas solicitações de adesão pendentes podem ser aprovadas ou rejeitadas.",
+      "partner_not_active": "Apenas sócios ativos podem enviar solicitações de adesão.",
+      "partner_required": "O sócio é obrigatório para a solicitação de adesão.",
+      "rejection_reason_required": "O motivo da rejeição é obrigatório.",
+      "rejection_reason_too_long": "O motivo da rejeição excede o limite permitido de caracteres."
+    },
+    "campaign": {
+      "cannot_close": "A campanha não pode ser encerrada no status atual.",
+      "cannot_publish": "A campanha não pode ser publicada no status atual.",
+      "exceeds_treasury": "A quantidade de cotas solicitada excede o saldo disponível na Tesouraria.",
+      "insufficient_quotas": "Saldo de cotas insuficiente na campanha para esta operação.",
+      "invalid_period": "A data de término deve ser igual ou posterior à data de início.",
+      "invalid_price": "O preço unitário da cota deve ser maior que zero.",
+      "invalid_quotas": "A quantidade total de cotas deve ser maior que zero.",
+      "invalid_terms": "Os prazos de vesting e lock-up não podem ser negativos.",
+      "name_required": "O nome da campanha é obrigatório.",
+      "name_too_long": "O nome da campanha excede o limite de caracteres.",
+      "not_active": "A campanha não está ativa.",
+      "not_draft": "Apenas campanhas em rascunho podem ser editadas."
+    },
+    "campaignlot": {
+      "campaign_empty": "A campanha vinculada é obrigatória.",
+      "insufficient_remaining": "Saldo restante insuficiente no lote vinculado à campanha.",
+      "invalid_allocation": "A alocação de cotas do lote é inválida.",
+      "invalid_consume_quantity": "A quantidade a consumir do lote é inválida.",
+      "lot_empty": "O lote vinculado é obrigatório."
+    },
+    "captable": {
+      "insufficient_quotas": "Saldo de cotas insuficiente no Quadro Societário.",
+      "invalid_delta": "A variação de cotas informada é inválida.",
+      "invalid_partner_type": "Tipo de sócio inválido para o Quadro Societário.",
+      "negative_quotas": "O saldo de cotas não pode ficar negativo.",
+      "partner_empty": "O sócio é obrigatório no Quadro Societário."
+    },
+    "domain": {
+      "error": "A operação viola uma regra de negócio."
+    },
+    "email": {
+      "invalid": "Informe um endereço de e-mail válido.",
+      "required": "O e-mail é obrigatório."
+    },
+    "equity": {
+      "invalid_total": "O total de cotas autorizadas é inválido."
+    },
+    "ledger": {
+      "actor_required": "O responsável pela movimentação é obrigatório.",
+      "inconsistent_after_balance": "Saldo posterior inconsistente no livro-razão.",
+      "inconsistent_before_balance": "Saldo anterior inconsistente no livro-razão.",
+      "invalid_event_type": "Tipo de evento de movimentação inválido.",
+      "invalid_quantity": "Quantidade de movimentação inválida.",
+      "invalid_reference_type": "Tipo de referência inválido no livro-razão.",
+      "invalid_unit_value": "Valor unitário inválido no livro-razão.",
+      "negative_balance": "O saldo da movimentação não pode ser negativo."
+    },
+    "partner": {
+      "already_deleted": "Este sócio já foi excluído.",
+      "conflict": "Já existe um sócio ativo com este CPF/CNPJ ou e-mail.",
+      "id_empty": "O identificador do sócio é obrigatório.",
+      "invalid_status_transition": "Transição de status inválida para este sócio.",
+      "not_active": "O sócio não está ativo.",
+      "not_found": "Sócio não encontrado.",
+      "person_not_found": "Pessoa não encontrada.",
+      "status_invalid": "Status do sócio inválido.",
+      "tier_invalid": "Categoria (Tier) do sócio inválida.",
+      "user_required": "O usuário vinculado é obrigatório."
+    },
+    "person": {
+      "already_deleted": "Esta pessoa já foi excluída.",
+      "id_empty": "O identificador da pessoa é obrigatório.",
+      "name_required": "O nome é obrigatório.",
+      "name_too_long": "O nome excede o limite de caracteres."
+    },
+    "quotalot": {
+      "future_acquisition_date": "A data de aquisição não pode estar no futuro.",
+      "insufficient_available": "Quantidade disponível insuficiente neste lote.",
+      "invalid_locked_quotas": "Quantidade de cotas bloqueadas inválida.",
+      "invalid_origin": "Origem do lote de cotas inválida.",
+      "invalid_owner_type": "Tipo de titular do lote inválido.",
+      "invalid_settlement_quantity": "Quantidade de liquidação inválida.",
+      "invalid_split_quantity": "Quantidade de desdobramento inválida.",
+      "invalid_total": "O total de cotas do lote deve ser maior que zero.",
+      "invalid_transfer_quantity": "A quantidade de transferência é inválida.",
+      "invalid_transfer_reason": "A justificativa da transferência é inválida.",
+      "invalid_unit_value": "O valor contábil unitário não pode ser negativo.",
+      "invalid_write_off_quantity": "A quantidade de baixa é inválida.",
+      "invalid_write_off_reason": "A justificativa da baixa é inválida.",
+      "not_active": "Este lote de cotas não está ativo.",
+      "not_found": "Lote de cotas não encontrado.",
+      "not_treasury_lot": "Esta operação é permitida apenas para lotes da Tesouraria.",
+      "partner_empty": "O sócio titular é obrigatório para este lote.",
+      "reserved_by_campaign": "Não é possível movimentar cotas reservadas por campanhas vinculadas.",
+      "same_holder": "O titular de destino não pode ser igual ao titular atual do lote."
+    },
+    "tax_id": {
+      "required": "O CPF/CNPJ é obrigatório.",
+      "too_long": "O CPF/CNPJ excede o limite de caracteres."
+    },
+    "treasury": {
+      "concurrency_conflict": "Conflito de concorrência na Tesouraria. Atualize a página e tente novamente.",
+      "reserved_by_active_campaigns": "Existem cotas reservadas por campanhas ativas na Tesouraria."
+    },
+    "validation": {
+      "auth.email_required": "O e-mail é obrigatório.",
+      "auth.email_invalid": "Informe um endereço de e-mail válido.",
+      "auth.tax_id_required": "O CPF/CNPJ é obrigatório.",
+      "auth.tax_id_too_long": "O CPF/CNPJ excede o limite permitido de caracteres.",
+      "auth.password_required": "A senha é obrigatória.",
+      "auth.password_too_short": "A senha deve ter pelo menos 8 caracteres.",
+      "auth.password_uppercase_required": "A senha deve conter pelo menos uma letra maiúscula.",
+      "auth.password_lowercase_required": "A senha deve conter pelo menos uma letra minúscula.",
+      "auth.password_digit_required": "A senha deve conter pelo menos um número.",
+      "auth.full_name_too_long": "O nome completo deve ter no máximo 150 caracteres.",
+      "partner.person_id_required": "Selecione uma pessoa.",
+      "partner.id_required": "O identificador do sócio é obrigatório.",
+      "partner.name_required": "O nome é obrigatório.",
+      "partner.name_too_long": "O nome excede o limite permitido de caracteres.",
+      "partner.tax_id_required": "O CPF/CNPJ é obrigatório.",
+      "partner.tax_id_too_long": "O CPF/CNPJ excede o limite permitido de caracteres.",
+      "partner.email_required": "O e-mail é obrigatório.",
+      "partner.email_invalid": "Informe um endereço de e-mail válido.",
+      "partner.tier_invalid": "A categoria deve ser Bronze, Prata ou Ouro.",
+      "partner.status_invalid": "O status deve ser Pendente, Ativo ou Suspenso.",
+      "partner.page_invalid": "A página deve ser maior ou igual a 1.",
+      "partner.page_size_invalid": "O tamanho da página está fora do intervalo permitido.",
+      "campaign.id_required": "O identificador da campanha é obrigatório.",
+      "campaign.name_required": "O nome da campanha é obrigatório.",
+      "campaign.name_too_long": "O nome da campanha excede o limite permitido de caracteres.",
+      "campaign.invalid_period": "A data de término deve ser igual ou posterior à data de início.",
+      "campaign.total_quotas_invalid": "O total de cotas deve ser maior que zero.",
+      "campaign.unit_price_invalid": "O preço unitário deve ser maior que zero.",
+      "campaign.vesting_months_invalid": "O prazo de vesting não pode ser negativo.",
+      "campaign.lock_up_months_invalid": "O prazo de lock-up não pode ser negativo.",
+      "campaign.duplicate_lot_allocation": "Não é permitido selecionar o mesmo lote mais de uma vez.",
+      "campaign.lot_id_required": "Selecione um lote válido.",
+      "campaign.allocated_quotas_invalid": "A quantidade alocada do lote deve ser maior que zero.",
+      "adhesion.id_required": "O identificador da adesão é obrigatório.",
+      "adhesion.campaign_id_required": "O identificador da campanha é obrigatório.",
+      "adhesion.partner_id_required": "O identificador do sócio é obrigatório.",
+      "adhesion.requested_quotas_invalid": "A quantidade de cotas solicitada deve ser maior que zero.",
+      "adhesion.rejection_reason_required": "O motivo da rejeição é obrigatório.",
+      "adhesion.rejection_reason_too_short": "O motivo da rejeição é muito curto.",
+      "adhesion.rejection_reason_too_long": "O motivo da rejeição excede o limite permitido.",
+      "treasury.total_quotas_invalid": "O total de cotas deve ser maior que zero.",
+      "treasury.unit_value_invalid": "O valor contábil unitário não pode ser negativo.",
+      "treasury.origin_invalid": "Origem do lote inválida.",
+      "treasury.acquisition_date_future": "A data de aquisição não pode estar no futuro.",
+      "treasury.notes_too_long": "As observações devem ter no máximo 1.000 caracteres.",
+      "treasury.lot_id_required": "O identificador do lote é obrigatório.",
+      "treasury.transfer_quantity_invalid": "A quantidade de transferência deve ser maior que zero.",
+      "treasury.target_owner_type_required": "O tipo de titular de destino é obrigatório.",
+      "treasury.target_owner_type_invalid": "O tipo de titular deve ser Tesouraria ou Sócio.",
+      "treasury.target_partner_required": "Selecione o sócio de destino.",
+      "treasury.target_partner_must_be_empty": "Não informe um sócio ao transferir para a Tesouraria.",
+      "treasury.transfer_reason_required": "A justificativa da transferência é obrigatória.",
+      "treasury.transfer_reason_too_short": "A justificativa da transferência é muito curta.",
+      "treasury.transfer_reason_too_long": "A justificativa da transferência excede o limite permitido.",
+      "treasury.write_off_quantity_invalid": "A quantidade de baixa deve ser maior que zero.",
+      "treasury.write_off_reason_required": "A justificativa da baixa é obrigatória.",
+      "treasury.write_off_reason_too_short": "A justificativa da baixa é muito curta.",
+      "treasury.write_off_reason_too_long": "A justificativa da baixa excede o limite permitido.",
+      "ledger.page_invalid": "A página deve ser maior ou igual a 1.",
+      "ledger.page_size_invalid": "O tamanho da página deve estar entre 1 e 100.",
+      "ledger.event_type_invalid": "Tipo de evento inválido.",
+      "ledger.date_range_invalid": "A data inicial não pode ser posterior à data final.",
+      "captable.range_invalid": "Período selecionado inválido.",
+      "captable.date_range_invalid": "A data inicial não pode ser posterior à data final."
+    }
+  }
+}

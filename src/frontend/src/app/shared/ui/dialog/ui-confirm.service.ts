@@ -1,6 +1,7 @@
 import { Dialog, DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { Component, Injectable, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { UiButtonComponent } from '../ui-button.component';
 import { UiInputComponent } from '../ui-input.component';
@@ -18,7 +19,7 @@ export interface UiConfirmOptions {
 @Component({
   selector: 'ui-confirm-dialog',
   standalone: true,
-  imports: [FormsModule, UiButtonComponent, UiDialogComponent, UiInputComponent],
+  imports: [FormsModule, TranslocoPipe, UiButtonComponent, UiDialogComponent, UiInputComponent],
   template: `
     <ui-dialog
       [title]="data.title"
@@ -41,7 +42,7 @@ export interface UiConfirmOptions {
 
       <div uiDialogFooter class="flex items-center gap-2">
         <ui-button variant="secondary" size="sm" (clicked)="dialogRef.close(false)">
-          {{ data.cancelLabel || 'Cancel' }}
+          {{ data.cancelLabel || ('common.cancel' | transloco) }}
         </ui-button>
         <ui-button
           [variant]="data.tone === 'danger' ? 'danger' : 'primary'"
@@ -49,7 +50,7 @@ export interface UiConfirmOptions {
           [disabled]="!canConfirm()"
           (clicked)="dialogRef.close(true)"
         >
-          {{ data.confirmLabel || 'Confirm' }}
+          {{ data.confirmLabel || ('common.confirm' | transloco) }}
         </ui-button>
       </div>
     </ui-dialog>

@@ -1,6 +1,9 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { ApiErrorTranslatorService } from '../../core/i18n/api-error-translator.service';
+import { LocaleFormatService } from '../../core/i18n/locale-format.service';
 import {
   Campaign,
   CampaignLotAllocationInput,
@@ -10,7 +13,6 @@ import { QuotaLotDto } from '../../core/models/treasury.models';
 import { AuthService } from '../../core/services/auth.service';
 import { CampaignApiService } from '../../core/services/campaign-api.service';
 import { TreasuryService } from '../../core/services/treasury.service';
-import { parseApiError } from '../../core/utils/api-error.util';
 import {
   UiAlertComponent,
   UiBadgeComponent,
@@ -39,6 +41,7 @@ import {
   imports: [
     FormsModule,
     ReactiveFormsModule,
+    TranslocoPipe,
     UiAlertComponent,
     UiBadgeComponent,
     UiBreadcrumbComponent,
@@ -59,16 +62,16 @@ import {
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <ui-breadcrumb [items]="[{ label: 'Partnership', link: '/dashboard' }, { label: 'Campaigns' }]" />
-          <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Campaigns</h1>
+          <ui-breadcrumb [items]="[{ label: 'Partnership', link: '/dashboard' }, { label: ('campaigns.breadcrumb' | transloco) }]" />
+          <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">{{ 'campaigns.title' | transloco }}</h1>
           <p class="text-sm text-ink-muted mt-1">
-            Create, manage, and publish quota subscription campaigns within treasury limits.
+            {{ 'campaigns.subtitle' | transloco }}
           </p>
         </div>
 
         @if (auth.isAdmin()) {
           <ui-button variant="primary" (clicked)="openCreateDrawer()">
-            + New Campaign
+            + {{ 'campaigns.newCampaign' | transloco }}
           </ui-button>
         }
       </header>
@@ -178,7 +181,7 @@ import {
           <ui-column key="remainingQuotas" header="Quotas (Rem / Total)" [numeric]="true" align="end">
             <ng-template uiCell let-row>
               <span class="font-mono tabular-nums">
-                {{ row.remainingQuotas.toLocaleString('en-US') }} / {{ row.totalQuotas.toLocaleString('en-US') }}
+                {{ fmt.formatNumber(row.remainingQuotas) }} / {{ fmt.formatNumber(row.totalQuotas) }}
               </span>
             </ng-template>
           </ui-column>
@@ -314,8 +317,8 @@ import {
                   <div class="flex items-center justify-between text-xs">
                     <span class="text-ink-secondary font-medium">Allocation Progress</span>
                     <span class="font-mono tabular-nums font-semibold text-ink">
-                      {{ totalBoundAllocated().toLocaleString('en-US') }} /
-                      {{ currentTotalQuotas().toLocaleString('en-US') }} quotas
+                      {{ fmt.formatNumber(totalBoundAllocated()) }} /
+                      {{ fmt.formatNumber(currentTotalQuotas()) }} quotas
                     </span>
                   </div>
                   <ui-progress
@@ -343,7 +346,7 @@ import {
                           {{ lot.origin === 'CapitalIncrease' ? 'Capital Increase' : lot.origin }} ·
                           Acquired {{ lot.acquisitionDate }} ·
                           <span class="font-mono tabular-nums font-semibold text-status-active">
-                            {{ free.toLocaleString('en-US') }} free
+                            {{ fmt.formatNumber(free) }} free
                           </span>
                         </p>
                       </div>
@@ -392,6 +395,8 @@ import {
   `
 })
 export class CampaignsComponent implements OnInit {
+  private readonly apiErrors = inject(ApiErrorTranslatorService);
+  readonly fmt = inject(LocaleFormatService);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
@@ -435,7 +440,7 @@ export class CampaignsComponent implements OnInit {
   );
 
   readonly treasuryAvailableFormatted = computed(() =>
-    this.availableInTreasury().toLocaleString('en-US')
+    this.fmt.formatNumber(this.availableInTreasury())
   );
 
   readonly filteredCampaigns = computed(() => {
@@ -475,7 +480,7 @@ export class CampaignsComponent implements OnInit {
     const total = this.currentTotalQuotas();
     const sum = this.totalBoundAllocated();
     if (sum !== total) {
-      return `Bound lot allocations (${sum.toLocaleString('en-US')}) must equal Total Quotas (${total.toLocaleString('en-US')}).`;
+      return `Bound lot allocations (${this.fmt.formatNumber(sum)}) must equal Total Quotas (${this.fmt.formatNumber(total)}).`;
     }
     return null;
   });
@@ -507,7 +512,7 @@ export class CampaignsComponent implements OnInit {
         this.isLoading.set(false);
       },
       error: (err) => {
-        const parsed = parseApiError(err);
+        const parsed = this.apiErrors.parse(err);
         this.errorMessage.set(parsed.message || 'Could not retrieve subscription campaigns.');
         this.isLoading.set(false);
       }
@@ -624,7 +629,7 @@ export class CampaignsComponent implements OnInit {
       const sum = allocations.reduce((s, a) => s + a.allocatedQuotas, 0);
       if (sum !== totalQuotas) {
         this.formError.set(
-          `Bound lot allocations (${sum.toLocaleString('en-US')}) must equal Total Quotas (${totalQuotas.toLocaleString('en-US')}).`
+          `Bound lot allocations (${this.fmt.formatNumber(sum)}) must equal Total Quotas (${this.fmt.formatNumber(totalQuotas)}).`
         );
         return;
       }
@@ -656,7 +661,7 @@ export class CampaignsComponent implements OnInit {
       },
       error: (err) => {
         this.saving.set(false);
-        const parsed = parseApiError(err);
+        const parsed = this.apiErrors.parse(err);
         this.formError.set(parsed.message || 'Failed to save campaign.');
       }
     });
@@ -678,7 +683,7 @@ export class CampaignsComponent implements OnInit {
         this.loadCampaigns();
       },
       error: (err) => {
-        const parsed = parseApiError(err);
+        const parsed = this.apiErrors.parse(err);
         this.toast.error(parsed.message || 'Failed to publish campaign.');
       }
     });
@@ -700,7 +705,7 @@ export class CampaignsComponent implements OnInit {
         this.loadCampaigns();
       },
       error: (err) => {
-        const parsed = parseApiError(err);
+        const parsed = this.apiErrors.parse(err);
         this.toast.error(parsed.message || 'Failed to close campaign.');
       }
     });
