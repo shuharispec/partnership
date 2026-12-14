@@ -21,6 +21,15 @@ export class LanguageService {
   private readonly localeService = inject(TranslocoLocaleService);
 
   readonly activeLang = signal<SupportedLang>(this.readStoredLang());
+  readonly translationTick = signal(0);
+
+  constructor() {
+    this.transloco.events$.subscribe((ev) => {
+      if (ev.type === 'translationLoadSuccess' || ev.type === 'langChanged') {
+        this.translationTick.update((n) => n + 1);
+      }
+    });
+  }
 
   async init(): Promise<void> {
     const lang = this.activeLang();

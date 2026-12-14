@@ -451,7 +451,7 @@ export class DashboardComponent implements OnInit {
   private readonly lang = inject(LanguageService);
 
   readonly evolutionRanges = computed<readonly { label: string; value: CapTableEvolutionRange }[]>(() => {
-    this.lang.activeLang();
+    this.lang.translationTick();
     return [
       { label: '30D', value: '30d' },
       { label: '90D', value: '90d' },
@@ -461,7 +461,7 @@ export class DashboardComponent implements OnInit {
   });
 
   readonly eventTypeOptions = computed<readonly UiSelectOption[]>(() => {
-    this.lang.activeLang();
+    this.lang.translationTick();
     return [
       { label: this.transloco.translate('dashboard.ledger.allEvents'), value: 'All' },
       { label: this.transloco.translate('enums.ledgerEventType.Intake'), value: 'Intake' },
@@ -473,7 +473,7 @@ export class DashboardComponent implements OnInit {
   });
 
   readonly ledgerDatePresets = computed<readonly UiDatePreset[]>(() => {
-    this.lang.activeLang();
+    this.lang.translationTick();
     const base = buildDatePresets();
     return [
       { label: this.transloco.translate('dashboard.ledger.preset30d'), range: base[0].range },
