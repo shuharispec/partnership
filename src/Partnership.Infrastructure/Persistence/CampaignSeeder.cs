@@ -19,7 +19,7 @@ public static class CampaignSeeder
         var now = DateTimeOffset.UtcNow;
 
         var active = Campaign.Create(
-            name: "2026 H2 Partnership Expansion",
+            name: "Expansão Societária 2026 — 2º Semestre",
             startDate: new DateOnly(2026, 12, 1),
             endDate: new DateOnly(2027, 2, 28),
             totalQuotas: 15_000,
@@ -30,7 +30,7 @@ public static class CampaignSeeder
             status: CampaignStatus.Active);
 
         var draft = Campaign.Create(
-            name: "Senior Leadership Retention 2027",
+            name: "Retenção de Liderança Sênior 2027",
             startDate: new DateOnly(2027, 1, 15),
             endDate: new DateOnly(2027, 3, 31),
             totalQuotas: 10_000,
