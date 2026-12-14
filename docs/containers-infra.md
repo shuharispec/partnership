@@ -67,18 +67,33 @@ Use the cross-platform helper (`scripts/deploy/env_up.py`) with the templates un
 python scripts/deploy/env_up.py dev --build
 
 # Expose any environment over public HTTPS via free Cloudflare Tunnel (Quick Tunnel by default)
+# Promoted envs (staging/preprod/prod) auto-pull fresh registry images unless --build or --no-pull is passed
+# Public URLs are automatically synced to README.md, docs/containers-infra.md, and GitLab `main` ([skip ci])
 python scripts/deploy/env_up.py dev --public
-python scripts/deploy/env_up.py staging --pull --public
-python scripts/deploy/env_up.py preprod --pull --public
-python scripts/deploy/env_up.py prod --pull --public   # requires rotated secrets in deploy/env/prod.env
+python scripts/deploy/env_up.py staging --public
+python scripts/deploy/env_up.py preprod --public
+python scripts/deploy/env_up.py prod --public   # requires rotated secrets in deploy/env/prod.env
 
-# List active local & public HTTPS URLs across all 4 environments
+# List active local & public HTTPS URLs across all 4 environments (add --sync-docs to push current state)
 python scripts/deploy/env_up.py all urls
 
-# Check status or tear down (stops containers + any active tunnels)
+# Check status or tear down (stops containers + any active tunnels and marks Offline in docs)
 python scripts/deploy/env_up.py dev status
 python scripts/deploy/env_up.py all down
 ```
+
+<!-- PUBLIC-URLS:START -->
+## 🌐 Ambientes Públicos (HTTPS)
+
+> Atualizado automaticamente por `scripts/deploy/env_up.py` (`--public` / `down`).
+
+| Ambiente | Status | URL Pública (HTTPS) | Modo | Atualizado em (UTC) |
+| :--- | :---: | :--- | :---: | :---: |
+| `dev` | Online | [https://ireland-hats-cycle-pdt.trycloudflare.com](https://ireland-hats-cycle-pdt.trycloudflare.com) | Quick Tunnel | `2026-12-14 19:43 UTC` |
+| `staging` | Online | [https://sig-bell-msgstr-surfing.trycloudflare.com](https://sig-bell-msgstr-surfing.trycloudflare.com) | Quick Tunnel | `2026-12-14 19:43 UTC` |
+| `preprod` | Offline | `-` | - | `-` |
+| `prod` | Offline | `-` | - | `-` |
+<!-- PUBLIC-URLS:END -->
 
 > **Hybrid Cloudflare Tunnel (`$0` Quick Tunnel + Optional Named Tunnel):**
 > - By default (`CLOUDFLARE_TUNNEL_TOKEN` blank), `--public` starts a zero-account **Quick Tunnel** (`https://<random>.trycloudflare.com`) and automatically verifies `/healthz` (with security headers) and `/health/ready` over HTTPS.

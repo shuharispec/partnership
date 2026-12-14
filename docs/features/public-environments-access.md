@@ -3,14 +3,14 @@
 - **Domain:** `public-environments-access`
 - **Capability:** `overview`
 - **Status:** `Active`
-- **Last Synced Story:** `#45`
+- **Last Synced Story:** `#48`
 
 ---
 
 ## 1. Purpose & Scope
 Provides opt-in, `$0` public HTTPS access to all four isolated PartnerShip Docker environments (`dev`, `staging`, `preprod`, `prod`) using a hybrid **Cloudflare Tunnel** (`cloudflare/cloudflared`) topology, alongside edge security hardening across Docker Compose, Nginx, and the `.NET 8` API.
 
-- **In Scope:** Opt-in `--public` exposure via `scripts/deploy/env_up.py`, zero-account Quick Tunnels (`*.trycloudflare.com`), optional Named Tunnels (`CLOUDFLARE_TUNNEL_TOKEN` + `PUBLIC_URL`), active URL discovery (`env_up.py all urls`), fail-fast production secret checks, `127.0.0.1`-only host port bindings, Nginx edge security headers + `/health/ready` proxy, API `UseForwardedHeaders()`, and native fixed-window rate limiting on public authentication endpoints.
+- **In Scope:** Opt-in `--public` exposure via `scripts/deploy/env_up.py`, zero-account Quick Tunnels (`*.trycloudflare.com`), optional Named Tunnels (`CLOUDFLARE_TUNNEL_TOKEN` + `PUBLIC_URL`), active URL discovery (`env_up.py all urls`), automatic registry image pulls for promoted environments (`staging`, `preprod`, `prod`) with `--no-pull` opt-out, automatic incremental documentation sync of active public URLs to `README.md`, `docs/containers-infra.md`, and remote GitLab `main` (`[skip ci]`), fail-fast production secret checks, `127.0.0.1`-only host port bindings, Nginx edge security headers + `/health/ready` proxy, API `UseForwardedHeaders()`, and native fixed-window rate limiting on public authentication endpoints.
 - **Out of Scope / Boundaries:** 24/7 cloud VPS hosting (Oracle Cloud Always Free + Caddy, tracked separately in `#47`), custom domain DNS registration, Cloudflare Access policy provisioning, and multi-region CDN caching.
 
 ## 2. Actors & Permissions
@@ -45,6 +45,16 @@ Provides opt-in, `$0` public HTTPS access to all four isolated PartnerShip Docke
 - **Given** traffic arrives through the HTTPS tunnel and Nginx reverse proxy
 - **When** clients request `/`, `/healthz`, `/health/ready`, or send bursts of requests to `POST /api/v1/auth/login` or `POST /api/v1/auth/register`
 - **Then** Nginx injects `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and `Strict-Transport-Security`, forwards `X-Forwarded-For` and `X-Forwarded-Proto` to the API, and the API enforces per-IP fixed-window rate limiting returning `429 Too Many Requests` (`application/problem+json`) when exceeded.
+
+### Behavior 6: Automatic public URL documentation sync (local + GitLab `main`)
+- **Given** `README.md` and `docs/containers-infra.md` contain `<!-- PUBLIC-URLS:START -->` … `<!-- PUBLIC-URLS:END -->` blocks
+- **When** the operator runs `env_up.py <env> --public` (passing HTTPS smoke checks), `env_up.py <env> down`, or `env_up.py <env|all> urls --sync-docs` without `--no-sync-docs`
+- **Then** `env_up.py` incrementally merges only the affected environment row(s) (`Online` with URL/mode/UTC timestamp or `Offline`), updates local docs, and publishes a single atomic `[skip ci]` commit to GitLab `main` via `glab api` whenever status/URL/mode changed (falling back to a non-blocking warning if offline).
+
+### Behavior 7: Automatic registry pull for promoted environments
+- **Given** an operator starts `staging`, `preprod`, or `prod` via `env_up.py` without `--build` or `--no-pull`
+- **When** Docker Compose launches the environment
+- **Then** `env_up.py` runs `docker compose pull` automatically before `up -d` so stale locally cached images are never reused.
 
 ## 4. Business Rules & Invariants
 - **BR-01 (Opt-in Public Exposure):** Running `env_up.py <env>` without `--public` keeps the stack strictly local (`127.0.0.1` only) with no external tunnel container.
