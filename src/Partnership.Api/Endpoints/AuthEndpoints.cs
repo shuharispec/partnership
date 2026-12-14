@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Partnership.Api.Common;
 using Partnership.Application.Auth;
 using Partnership.Application.Common.Validation;
 
@@ -61,16 +62,17 @@ public static class AuthEndpoints
         var validationResult = await validator.ValidateAsync(request, cancellationToken);
         if (!validationResult.IsValid)
         {
-            return TypedResults.ValidationProblem(validationResult.ToErrorDictionary());
+            return validationResult.ToValidationProblem();
         }
 
         var result = await authService.RegisterAsync(request, cancellationToken);
         if (result.IsConflict)
         {
-            return TypedResults.Problem(
-                title: "Conflict",
-                detail: result.ConflictDetail ?? "A user with this email address or taxId already exists.",
-                statusCode: StatusCodes.Status409Conflict);
+            return ApiProblemHelpers.ProblemWithCode(
+                StatusCodes.Status409Conflict,
+                "Conflict",
+                result.ConflictDetail ?? "A user with this email address or taxId already exists.",
+                "auth.duplicate_email_or_tax_id");
         }
 
         if (result.ValidationErrors is not null)
@@ -91,16 +93,17 @@ public static class AuthEndpoints
         var validationResult = await validator.ValidateAsync(request, cancellationToken);
         if (!validationResult.IsValid)
         {
-            return TypedResults.ValidationProblem(validationResult.ToErrorDictionary());
+            return validationResult.ToValidationProblem();
         }
 
         var response = await authService.LoginAsync(request, cancellationToken);
         if (response is null)
         {
-            return TypedResults.Problem(
-                title: "Unauthorized",
-                detail: "Invalid email or password.",
-                statusCode: StatusCodes.Status401Unauthorized);
+            return ApiProblemHelpers.ProblemWithCode(
+                StatusCodes.Status401Unauthorized,
+                "Unauthorized",
+                "Invalid email or password.",
+                "auth.invalid_credentials");
         }
 
         return TypedResults.Ok(response);
@@ -114,10 +117,11 @@ public static class AuthEndpoints
 
         if (!Guid.TryParse(rawId, out var userId))
         {
-            return TypedResults.Problem(
-                title: "Unauthorized",
-                detail: "Authenticated user identifier claim is missing.",
-                statusCode: StatusCodes.Status401Unauthorized);
+            return ApiProblemHelpers.ProblemWithCode(
+                StatusCodes.Status401Unauthorized,
+                "Unauthorized",
+                "Authenticated user identifier claim is missing.",
+                "auth.missing_user_claim");
         }
 
         var personId = Guid.TryParse(user.FindFirstValue("person_id"), out var parsedPersonId)

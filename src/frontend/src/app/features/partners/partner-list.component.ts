@@ -1,5 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { ApiErrorTranslatorService } from '../../core/i18n/api-error-translator.service';
 import {
   CreatePartnerRequest,
   PARTNER_STATUSES,
@@ -40,6 +42,7 @@ type QuickFilter = 'all' | 'partners' | 'admins' | 'pending';
   standalone: true,
   imports: [
     FormsModule,
+    TranslocoPipe,
     PartnerFormComponent,
     UiBadgeComponent,
     UiBreadcrumbComponent,
@@ -56,50 +59,50 @@ type QuickFilter = 'all' | 'partners' | 'admins' | 'pending';
   template: `
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       <header>
-        <ui-breadcrumb [items]="[{ label: 'Directory', link: '/partners' }, { label: 'People & Partners' }]" />
-        <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">People &amp; Partners</h1>
+        <ui-breadcrumb [items]="[{ label: ('partners.breadcrumbRoot' | transloco), link: '/partners' }, { label: ('partners.title' | transloco) }]" />
+        <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">{{ 'partners.title' | transloco }}</h1>
         <p class="text-sm text-ink-muted mt-1">
-          Unified directory of registered people, partnership users, and promoted partners. Use row actions to promote, grant Admin, edit, or delete.
+          {{ 'partners.subtitle' | transloco }}
         </p>
       </header>
 
-      <section aria-label="Directory Summary" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <ui-stat-card label="Total Users" [value]="allPeople().length" [loading]="loading()" />
-        <ui-stat-card label="Partners" [value]="partnersCount()" tone="active" [loading]="loading()" />
-        <ui-stat-card label="Admins" [value]="adminsCount()" tone="brand" [loading]="loading()" />
-        <ui-stat-card label="Pending Promotion" [value]="pendingCount()" tone="pending" [loading]="loading()" />
+      <section [attr.aria-label]="'partners.summaryAria' | transloco" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <ui-stat-card [label]="'partners.kpi.totalUsers' | transloco" [value]="allPeople().length" [loading]="loading()" />
+        <ui-stat-card [label]="'partners.kpi.partners' | transloco" [value]="partnersCount()" tone="active" [loading]="loading()" />
+        <ui-stat-card [label]="'partners.kpi.admins' | transloco" [value]="adminsCount()" tone="brand" [loading]="loading()" />
+        <ui-stat-card [label]="'partners.kpi.pendingPromotion' | transloco" [value]="pendingCount()" tone="pending" [loading]="loading()" />
       </section>
 
       <ui-card padding="none">
         <div class="p-4 border-b border-edge space-y-3 bg-canvas/50 rounded-t-xl">
-          <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Quick filters">
+          <div class="flex flex-wrap items-center gap-2" role="group" [attr.aria-label]="'partners.filters.quickFiltersAria' | transloco">
             <ui-button
               [variant]="quickFilter() === 'all' ? 'primary' : 'secondary'"
               size="sm"
               (clicked)="quickFilter.set('all')"
             >
-              All Users ({{ allPeople().length }})
+              {{ 'partners.filters.allUsers' | transloco: { count: allPeople().length } }}
             </ui-button>
             <ui-button
               [variant]="quickFilter() === 'partners' ? 'primary' : 'secondary'"
               size="sm"
               (clicked)="quickFilter.set('partners')"
             >
-              Partners ({{ partnersCount() }})
+              {{ 'partners.filters.partners' | transloco: { count: partnersCount() } }}
             </ui-button>
             <ui-button
               [variant]="quickFilter() === 'admins' ? 'primary' : 'secondary'"
               size="sm"
               (clicked)="quickFilter.set('admins')"
             >
-              Admins ({{ adminsCount() }})
+              {{ 'partners.filters.admins' | transloco: { count: adminsCount() } }}
             </ui-button>
             <ui-button
               [variant]="quickFilter() === 'pending' ? 'primary' : 'secondary'"
               size="sm"
               (clicked)="quickFilter.set('pending')"
             >
-              Pending Promotion ({{ pendingCount() }})
+              {{ 'partners.filters.pendingPromotion' | transloco: { count: pendingCount() } }}
             </ui-button>
           </div>
 
@@ -108,16 +111,16 @@ type QuickFilter = 'all' | 'partners' | 'admins' | 'pending';
               <div class="w-full sm:max-w-xs">
                 <ui-input
                   type="search"
-                  ariaLabel="Search people and partners"
-                  placeholder="Search name, Tax ID, or email…"
+                  [ariaLabel]="'partners.filters.searchAria' | transloco"
+                  [placeholder]="'partners.filters.searchPlaceholder' | transloco"
                   [ngModel]="search()"
                   (ngModelChange)="search.set($event)"
                 />
               </div>
               <div class="w-full sm:w-40">
                 <ui-select
-                  ariaLabel="Filter by tier"
-                  emptyOptionLabel="All Tiers"
+                  [ariaLabel]="'partners.filters.tierAria' | transloco"
+                  [emptyOptionLabel]="'partners.filters.allTiers' | transloco"
                   [options]="tiers"
                   [ngModel]="selectedTier()"
                   (ngModelChange)="selectedTier.set($event)"
@@ -125,8 +128,8 @@ type QuickFilter = 'all' | 'partners' | 'admins' | 'pending';
               </div>
               <div class="w-full sm:w-44">
                 <ui-select
-                  ariaLabel="Filter by status"
-                  emptyOptionLabel="All Statuses"
+                  [ariaLabel]="'partners.filters.statusAria' | transloco"
+                  [emptyOptionLabel]="'partners.filters.allStatuses' | transloco"
                   [options]="statuses"
                   [ngModel]="selectedStatus()"
                   (ngModelChange)="selectedStatus.set($event)"
@@ -135,7 +138,7 @@ type QuickFilter = 'all' | 'partners' | 'admins' | 'pending';
             </div>
             @if (hasActiveFilters()) {
               <ui-button variant="ghost" size="sm" (clicked)="clearFilters()">
-                Clear filters
+                {{ 'partners.filters.clearFilters' | transloco }}
               </ui-button>
             }
           </div>

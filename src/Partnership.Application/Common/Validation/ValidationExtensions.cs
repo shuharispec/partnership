@@ -16,6 +16,19 @@ public static class ValidationExtensions
                 StringComparer.Ordinal);
     }
 
+    public static Dictionary<string, string[]> ToErrorCodeDictionary(this ValidationResult validationResult)
+    {
+        ArgumentNullException.ThrowIfNull(validationResult);
+
+        return validationResult.Errors
+            .Where(e => !string.IsNullOrWhiteSpace(e.ErrorCode))
+            .GroupBy(error => ToCamelCase(error.PropertyName), StringComparer.Ordinal)
+            .ToDictionary(
+                group => group.Key,
+                group => group.Select(e => e.ErrorCode).Distinct(StringComparer.Ordinal).ToArray(),
+                StringComparer.Ordinal);
+    }
+
     private static string ToCamelCase(string propertyName)
     {
         if (string.IsNullOrEmpty(propertyName))

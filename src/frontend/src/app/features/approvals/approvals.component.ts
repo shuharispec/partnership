@@ -1,10 +1,13 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
+import { ApiErrorTranslatorService } from '../../core/i18n/api-error-translator.service';
+import { LanguageService } from '../../core/i18n/language.service';
+import { LocaleFormatService } from '../../core/i18n/locale-format.service';
 import { AdhesionQueueItem, AdhesionStatus } from '../../core/models/approval.models';
 import { ApprovalApiService } from '../../core/services/approval-api.service';
-import { parseApiError } from '../../core/utils/api-error.util';
 import {
   UiAlertComponent,
   UiBadgeComponent,
@@ -32,6 +35,7 @@ type StatusFilterValue = 'All' | AdhesionStatus;
   standalone: true,
   imports: [
     FormsModule,
+    TranslocoPipe,
     UiAlertComponent,
     UiBadgeComponent,
     UiBreadcrumbComponent,
@@ -50,11 +54,11 @@ type StatusFilterValue = 'All' | AdhesionStatus;
       <header class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
           <ui-breadcrumb
-            [items]="[{ label: 'Partnership', link: '/dashboard' }, { label: 'Approvals' }]"
+            [items]="[{ label: 'Partnership', link: '/dashboard' }, { label: ('approvals.breadcrumb' | transloco) }]"
           />
-          <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Approval Queue</h1>
+          <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">{{ 'approvals.title' | transloco }}</h1>
           <p class="text-sm text-ink-muted mt-1">
-            Review, approve, or reject partner quota adhesion requests before updating campaign balance and Cap Table.
+            {{ 'approvals.subtitle' | transloco }}
           </p>
         </div>
 
@@ -62,51 +66,51 @@ type StatusFilterValue = 'All' | AdhesionStatus;
           variant="secondary"
           size="sm"
           [loading]="isLoading()"
-          tooltip="Reload adhesion requests from the server"
+          [tooltip]="'approvals.refreshTooltip' | transloco"
           (clicked)="loadQueue()"
         >
-          Refresh
+          {{ 'common.refresh' | transloco }}
         </ui-button>
       </header>
 
       @if (errorMessage()) {
         <ui-alert
           tone="error"
-          title="Failed to load approval queue"
+          [title]="'approvals.loadErrorTitle' | transloco"
           [message]="errorMessage()!"
           code="APPROVALS_API_ERROR"
-          actionLabel="Retry"
+          [actionLabel]="'common.retry' | transloco"
           (actionClicked)="loadQueue()"
         />
       }
 
-      <section aria-label="Approval Queue Summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <section [attr.aria-label]="'approvals.summaryAria' | transloco" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <ui-stat-card
-          label="Pending Approvals"
+          [label]="'approvals.kpi.pendingApprovals' | transloco"
           [value]="pendingCount()"
           tone="pending"
           [loading]="isLoading()"
-          tooltip="Adhesion requests awaiting Admin review"
+          [tooltip]="'approvals.kpi.pendingApprovalsTooltip' | transloco"
         />
         <ui-stat-card
-          label="Pending Quotas"
+          [label]="'approvals.kpi.pendingQuotas' | transloco"
           [value]="pendingQuotasFormatted()"
           tone="brand"
           [loading]="isLoading()"
-          tooltip="Total quotas requested across all pending items"
+          [tooltip]="'approvals.kpi.pendingQuotasTooltip' | transloco"
         />
         <ui-stat-card
-          label="Pending Investment"
+          [label]="'approvals.kpi.pendingInvestment' | transloco"
           [value]="pendingAmountFormatted()"
           [loading]="isLoading()"
-          tooltip="Aggregate financial volume awaiting approval"
+          [tooltip]="'approvals.kpi.pendingInvestmentTooltip' | transloco"
         />
         <ui-stat-card
-          label="Approved Requests"
+          [label]="'approvals.kpi.approvedRequests' | transloco"
           [value]="approvedCount()"
           tone="active"
           [loading]="isLoading()"
-          tooltip="Adhesion requests already settled into Cap Table"
+          [tooltip]="'approvals.kpi.approvedRequestsTooltip' | transloco"
         />
       </section>
 
@@ -116,23 +120,23 @@ type StatusFilterValue = 'All' | AdhesionStatus;
             <div class="w-full sm:w-72">
               <ui-input
                 type="search"
-                placeholder="Search partner or campaign..."
-                ariaLabel="Search partner or campaign"
+                [placeholder]="'approvals.filters.searchPlaceholder' | transloco"
+                [ariaLabel]="'approvals.filters.searchAria' | transloco"
                 [ngModel]="searchTerm()"
                 (ngModelChange)="searchTerm.set($event)"
               />
             </div>
             <div class="w-full sm:w-44">
               <ui-select
-                ariaLabel="Filter by status"
-                [options]="statusFilterOptions"
+                [ariaLabel]="'approvals.filters.statusAria' | transloco"
+                [options]="statusFilterOptions()"
                 [ngModel]="statusFilter()"
                 (ngModelChange)="onStatusFilterChange($event)"
               />
             </div>
             <div class="w-full sm:w-60">
               <ui-select
-                ariaLabel="Filter by campaign"
+                [ariaLabel]="'approvals.filters.campaignAria' | transloco"
                 [options]="campaignFilterOptions()"
                 [ngModel]="campaignFilter()"
                 (ngModelChange)="campaignFilter.set($event)"
@@ -141,7 +145,7 @@ type StatusFilterValue = 'All' | AdhesionStatus;
           </div>
 
           <span class="text-xs text-ink-muted tabular-nums shrink-0">
-            {{ filteredItems().length }} request(s)
+            {{ 'approvals.filters.requestsCount' | transloco: { count: filteredItems().length } }}
           </span>
         </div>
 
@@ -149,10 +153,10 @@ type StatusFilterValue = 'All' | AdhesionStatus;
           [data]="filteredItems()"
           trackBy="id"
           [loading]="isLoading()"
-          emptyTitle="No adhesion requests found"
-          emptyDescription="There are no requests matching the selected filters."
+          [emptyTitle]="'approvals.table.emptyTitle' | transloco"
+          [emptyDescription]="'approvals.table.emptyDescription' | transloco"
         >
-          <ui-column key="partnerName" header="Partner" [sortable]="true">
+          <ui-column key="partnerName" [header]="'approvals.table.partner' | transloco" [sortable]="true">
             <ng-template uiCell let-row>
               <div>
                 <p class="font-semibold text-ink">{{ row.partnerName }}</p>
@@ -161,17 +165,17 @@ type StatusFilterValue = 'All' | AdhesionStatus;
             </ng-template>
           </ui-column>
 
-          <ui-column key="campaignName" header="Campaign" [sortable]="true">
+          <ui-column key="campaignName" [header]="'approvals.table.campaign' | transloco" [sortable]="true">
             <ng-template uiCell let-row>
               <div class="space-y-0.5">
                 <p class="font-medium text-ink">{{ row.campaignName }}</p>
                 <div class="flex items-center gap-1.5 text-[11px] text-ink-muted">
                   <span class="font-mono tabular-nums">
-                    Rem: {{ row.campaignRemainingQuotas.toLocaleString('en-US') }}
+                    {{ 'approvals.table.remainingPrefix' | transloco }} {{ fmt.formatNumber(row.campaignRemainingQuotas) }}
                   </span>
                   @if (row.campaignStatus !== 'Active') {
-                    <ui-badge tone="neutral" tooltip="Closed campaigns cannot accept new approvals">
-                      {{ row.campaignStatus }}
+                    <ui-badge tone="neutral" [tooltip]="'approvals.table.closedTooltip' | transloco">
+                      {{ ('enums.campaignStatus.' + row.campaignStatus) | transloco }}
                     </ui-badge>
                   }
                 </div>
@@ -179,42 +183,42 @@ type StatusFilterValue = 'All' | AdhesionStatus;
             </ng-template>
           </ui-column>
 
-          <ui-column key="requestedQuotas" header="Requested Quotas" [numeric]="true" align="end" [sortable]="true">
+          <ui-column key="requestedQuotas" [header]="'approvals.table.requestedQuotas' | transloco" [numeric]="true" align="end" [sortable]="true">
             <ng-template uiCell let-row>
               <div class="inline-flex flex-col items-end gap-1">
                 <span class="font-mono tabular-nums font-medium text-ink">
-                  {{ row.requestedQuotas.toLocaleString('en-US') }}
+                  {{ fmt.formatNumber(row.requestedQuotas) }}
                 </span>
                 @if (hasInsufficientBalance(row)) {
                   <ui-badge
                     tone="danger"
-                    tooltip="Requested quotas exceed remaining campaign balance"
+                    [tooltip]="'approvals.table.insufficientBalanceTooltip' | transloco"
                   >
-                    Insufficient balance
+                    {{ 'approvals.table.insufficientBalance' | transloco }}
                   </ui-badge>
                 }
               </div>
             </ng-template>
           </ui-column>
 
-          <ui-column key="totalAmount" header="Total Amount" [numeric]="true" align="end" [sortable]="true">
+          <ui-column key="totalAmount" [header]="'approvals.table.totalAmount' | transloco" [numeric]="true" align="end" [sortable]="true">
             <ng-template uiCell let-row>
               <div class="text-right">
                 <p class="font-mono tabular-nums font-medium text-ink">
                   {{ formatCurrency(row.totalAmount) }}
                 </p>
                 <p class="text-[11px] font-mono tabular-nums text-ink-muted">
-                  {{ formatCurrency(row.unitPrice) }} / quota
+                  {{ formatCurrency(row.unitPrice) }} {{ 'approvals.table.perQuota' | transloco }}
                 </p>
               </div>
             </ng-template>
           </ui-column>
 
-          <ui-column key="status" header="Status">
+          <ui-column key="status" [header]="'common.status' | transloco">
             <ng-template uiCell let-row>
               <div class="space-y-1">
                 <ui-badge [tone]="statusBadgeTone(row.status)">
-                  {{ row.status }}
+                  {{ ('enums.adhesionStatus.' + row.status) | transloco }}
                 </ui-badge>
                 @if (row.status === 'Rejected' && row.rejectionReason) {
                   <p
@@ -230,7 +234,7 @@ type StatusFilterValue = 'All' | AdhesionStatus;
             </ng-template>
           </ui-column>
 
-          <ui-column key="createdAt" header="Submitted">
+          <ui-column key="createdAt" [header]="'approvals.table.submitted' | transloco">
             <ng-template uiCell let-row>
               <span class="font-mono text-xs tabular-nums text-ink-secondary">
                 {{ formatDate(row.createdAt) }}
@@ -238,7 +242,7 @@ type StatusFilterValue = 'All' | AdhesionStatus;
             </ng-template>
           </ui-column>
 
-          <ui-column key="actions" header="Actions" align="end">
+          <ui-column key="actions" [header]="'common.actions' | transloco" align="end">
             <ng-template uiCell let-row>
               @if (row.status === 'Pending') {
                 <div class="inline-flex items-center justify-end gap-2">
@@ -250,16 +254,16 @@ type StatusFilterValue = 'All' | AdhesionStatus;
                     [tooltip]="approveTooltip(row)"
                     (clicked)="approveRequest(row)"
                   >
-                    Approve
+                    {{ 'approvals.actions.approve' | transloco }}
                   </ui-button>
                   <ui-button
                     variant="danger"
                     size="sm"
                     [disabled]="busyId() === row.id"
-                    tooltip="Reject request with mandatory justification"
+                    [tooltip]="'approvals.actions.rejectTooltip' | transloco"
                     (clicked)="rejectRequest(row)"
                   >
-                    Reject
+                    {{ 'approvals.actions.reject' | transloco }}
                   </ui-button>
                 </div>
               } @else {
@@ -279,13 +283,20 @@ export class ApprovalsComponent implements OnInit {
   private readonly confirm = inject(UiConfirmService);
   private readonly toast = inject(UiToastService);
   private readonly dialog = inject(Dialog);
+  private readonly transloco = inject(TranslocoService);
+  private readonly apiErrors = inject(ApiErrorTranslatorService);
+  private readonly lang = inject(LanguageService);
+  readonly fmt = inject(LocaleFormatService);
 
-  readonly statusFilterOptions: readonly UiSelectOption[] = [
-    { label: 'Pending', value: 'Pending' },
-    { label: 'Approved', value: 'Approved' },
-    { label: 'Rejected', value: 'Rejected' },
-    { label: 'All statuses', value: 'All' }
-  ];
+  readonly statusFilterOptions = computed<readonly UiSelectOption[]>(() => {
+    this.lang.activeLang();
+    return [
+      { label: this.transloco.translate('enums.adhesionStatus.Pending'), value: 'Pending' },
+      { label: this.transloco.translate('enums.adhesionStatus.Approved'), value: 'Approved' },
+      { label: this.transloco.translate('enums.adhesionStatus.Rejected'), value: 'Rejected' },
+      { label: this.transloco.translate('approvals.filters.allStatuses'), value: 'All' }
+    ];
+  });
 
   readonly items = signal<readonly AdhesionQueueItem[]>([]);
   readonly pendingCount = signal(0);
@@ -302,23 +313,26 @@ export class ApprovalsComponent implements OnInit {
   readonly campaignFilter = signal<string>('All');
 
   readonly campaignFilterOptions = computed<readonly UiSelectOption[]>(() => {
+    this.lang.activeLang();
     const seen = new Map<string, string>();
     for (const item of this.items()) {
       seen.set(item.campaignId, item.campaignName);
     }
     return [
-      { label: 'All campaigns', value: 'All' },
+      { label: this.transloco.translate('approvals.filters.allCampaigns'), value: 'All' },
       ...Array.from(seen.entries()).map(([value, label]) => ({ label, value }))
     ];
   });
 
-  readonly pendingQuotasFormatted = computed(() =>
-    this.pendingQuotas().toLocaleString('en-US')
-  );
+  readonly pendingQuotasFormatted = computed(() => {
+    this.lang.activeLang();
+    return this.fmt.formatNumber(this.pendingQuotas());
+  });
 
-  readonly pendingAmountFormatted = computed(() =>
-    this.formatCurrency(this.pendingAmount())
-  );
+  readonly pendingAmountFormatted = computed(() => {
+    this.lang.activeLang();
+    return this.formatCurrency(this.pendingAmount());
+  });
 
   readonly filteredItems = computed<readonly AdhesionQueueItem[]>(() => {
     const query = this.searchTerm().trim().toLowerCase();
@@ -361,7 +375,7 @@ export class ApprovalsComponent implements OnInit {
         this.isLoading.set(false);
       },
       error: (err) => {
-        this.errorMessage.set(parseApiError(err).message);
+        this.errorMessage.set(this.apiErrors.parse(err).message);
         this.isLoading.set(false);
       }
     });
@@ -385,12 +399,14 @@ export class ApprovalsComponent implements OnInit {
 
   approveTooltip(item: AdhesionQueueItem): string {
     if (item.campaignStatus !== 'Active') {
-      return 'Only requests from Active campaigns can be approved';
+      return this.transloco.translate('approvals.actions.approveInactiveTooltip');
     }
     if (item.requestedQuotas > item.campaignRemainingQuotas) {
-      return `Insufficient campaign balance (${item.campaignRemainingQuotas.toLocaleString('en-US')} remaining)`;
+      return this.transloco.translate('approvals.actions.approveInsufficientTooltip', {
+        remaining: this.fmt.formatNumber(item.campaignRemainingQuotas)
+      });
     }
-    return 'Approve request, debit campaign balance, and update Cap Table';
+    return this.transloco.translate('approvals.actions.approveTooltip');
   }
 
   statusBadgeTone(status: AdhesionStatus): UiBadgeTone {
@@ -411,10 +427,15 @@ export class ApprovalsComponent implements OnInit {
     }
 
     const accepted = await this.confirm.confirm({
-      title: 'Approve adhesion request?',
-      message: `Approve ${item.requestedQuotas.toLocaleString('en-US')} quotas (${this.formatCurrency(item.totalAmount)}) for ${item.partnerName} in "${item.campaignName}"? This will debit the campaign balance and update the Cap Table.`,
-      confirmLabel: 'Approve Adhesion',
-      cancelLabel: 'Cancel'
+      title: this.transloco.translate('approvals.confirm.title'),
+      message: this.transloco.translate('approvals.confirm.message', {
+        quotas: this.fmt.formatNumber(item.requestedQuotas),
+        amount: this.formatCurrency(item.totalAmount),
+        partner: item.partnerName,
+        campaign: item.campaignName
+      }),
+      confirmLabel: this.transloco.translate('approvals.confirm.confirmLabel'),
+      cancelLabel: this.transloco.translate('common.cancel')
     });
 
     if (!accepted) {
@@ -426,13 +447,16 @@ export class ApprovalsComponent implements OnInit {
       next: () => {
         this.busyId.set(null);
         this.toast.success(
-          `Approved ${item.requestedQuotas.toLocaleString('en-US')} quotas for ${item.partnerName}. Cap Table updated.`
+          this.transloco.translate('approvals.toasts.approved', {
+            quotas: this.fmt.formatNumber(item.requestedQuotas),
+            partner: item.partnerName
+          })
         );
         this.loadQueue();
       },
       error: (err) => {
         this.busyId.set(null);
-        this.toast.error(parseApiError(err).message);
+        this.toast.error(this.apiErrors.parse(err).message);
       }
     });
   }
@@ -454,28 +478,21 @@ export class ApprovalsComponent implements OnInit {
     this.api.reject(item.id, reason).subscribe({
       next: () => {
         this.busyId.set(null);
-        this.toast.success(`Rejected adhesion request for ${item.partnerName}.`);
+        this.toast.success(this.transloco.translate('approvals.toasts.rejected', { partner: item.partnerName }));
         this.loadQueue();
       },
       error: (err) => {
         this.busyId.set(null);
-        this.toast.error(parseApiError(err).message);
+        this.toast.error(this.apiErrors.parse(err).message);
       }
     });
   }
 
   formatCurrency(value: number): string {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL'
-    }).format(value);
+    return this.fmt.formatCurrency(value);
   }
 
   formatDate(iso: string): string {
-    return new Intl.DateTimeFormat('pt-BR', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric'
-    }).format(new Date(iso));
+    return this.fmt.formatDate(iso);
   }
 }

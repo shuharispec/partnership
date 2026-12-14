@@ -1,4 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { ApiErrorTranslatorService } from '../../core/i18n/api-error-translator.service';
+import { LocaleFormatService } from '../../core/i18n/locale-format.service';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
@@ -9,7 +11,6 @@ import {
 } from '../../core/models/campaign.models';
 import { AuthService } from '../../core/services/auth.service';
 import { CampaignApiService } from '../../core/services/campaign-api.service';
-import { parseApiError } from '../../core/utils/api-error.util';
 import {
   UiAlertComponent,
   UiBadgeComponent,
@@ -145,7 +146,7 @@ import {
             title="Pending adhesion request on file"
             [message]="
               'You already have a Pending request for ' +
-              pending.requestedQuotas.toLocaleString('en-US') +
+              fmt.formatNumber(pending.requestedQuotas) +
               ' quotas (R$ ' +
               formatCurrency(pending.totalAmount) +
               '). Duplicate requests are blocked until reviewed.'
@@ -178,9 +179,9 @@ import {
                   <div class="rounded-lg border border-edge bg-canvas/50 p-4">
                     <p class="text-xs font-medium text-ink-muted uppercase tracking-wider">Available Quotas</p>
                     <p class="mt-1 text-xl font-bold font-mono tabular-nums text-ink">
-                      {{ current.remainingQuotas.toLocaleString('en-US') }}
+                      {{ fmt.formatNumber(current.remainingQuotas) }}
                       <span class="text-sm font-normal text-ink-muted">
-                        / {{ current.totalQuotas.toLocaleString('en-US') }}
+                        / {{ fmt.formatNumber(current.totalQuotas) }}
                       </span>
                     </p>
                   </div>
@@ -209,8 +210,8 @@ import {
                     [tone]="current.status === 'Active' ? 'brand' : 'pending'"
                   />
                   <p class="text-xs text-ink-muted">
-                    {{ allocatedQuotas().toLocaleString('en-US') }} of
-                    {{ current.totalQuotas.toLocaleString('en-US') }} quotas allocated or subscribed.
+                    {{ fmt.formatNumber(allocatedQuotas()) }} of
+                    {{ fmt.formatNumber(current.totalQuotas) }} quotas allocated or subscribed.
                   </p>
                 </div>
               </div>
@@ -262,19 +263,19 @@ import {
                           <div>
                             <span class="block text-ink-muted">Allocated</span>
                             <strong class="font-mono tabular-nums text-ink">
-                              {{ lot.allocatedQuotas.toLocaleString('en-US') }}
+                              {{ fmt.formatNumber(lot.allocatedQuotas) }}
                             </strong>
                           </div>
                           <div>
                             <span class="block text-ink-muted">Consumed</span>
                             <strong class="font-mono tabular-nums text-ink">
-                              {{ lot.consumedQuotas.toLocaleString('en-US') }}
+                              {{ fmt.formatNumber(lot.consumedQuotas) }}
                             </strong>
                           </div>
                           <div>
                             <span class="block text-ink-muted">Remaining</span>
                             <strong class="font-mono tabular-nums text-status-active">
-                              {{ lot.remainingQuotas.toLocaleString('en-US') }}
+                              {{ fmt.formatNumber(lot.remainingQuotas) }}
                             </strong>
                           </div>
                         </div>
@@ -308,10 +309,10 @@ import {
                 </div>
                 <div class="text-left sm:text-right">
                   <p class="text-sm font-bold font-mono tabular-nums text-ink">
-                    {{ partnerCurrentQuotas().toLocaleString('en-US') }} quotas
+                    {{ fmt.formatNumber(partnerCurrentQuotas()) }} quotas
                   </p>
                   <p class="text-xs font-mono tabular-nums text-ink-muted">
-                    {{ currentOwnershipPct().toFixed(2) }}% of {{ companyTotalAuthorized().toLocaleString('en-US') }} authorized
+                    {{ currentOwnershipPct().toFixed(2) }}% of {{ fmt.formatNumber(companyTotalAuthorized()) }} authorized
                   </p>
                 </div>
               </div>
@@ -343,7 +344,7 @@ import {
                   [disabled]="!canSimulate() || submitting()"
                   [ngModel]="requestedQuotasInput()"
                   (ngModelChange)="onQuotasChange($event)"
-                  [hint]="'Enter between 1 and ' + current.remainingQuotas.toLocaleString('en-US') + ' quotas'"
+                  [hint]="'Enter between 1 and ' + fmt.formatNumber(current.remainingQuotas) + ' quotas'"
                   [errors]="quotaErrors()"
                 />
 
@@ -394,6 +395,8 @@ import {
   `
 })
 export class CampaignDetailComponent {
+  private readonly apiErrors = inject(ApiErrorTranslatorService);
+  readonly fmt = inject(LocaleFormatService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
@@ -468,7 +471,7 @@ export class CampaignDetailComponent {
     }
     if (qty > current.remainingQuotas) {
       return [
-        `Cannot exceed the ${current.remainingQuotas.toLocaleString('en-US')} remaining quotas.`
+        `Cannot exceed the ${this.fmt.formatNumber(current.remainingQuotas)} remaining quotas.`
       ];
     }
     return [];
@@ -550,7 +553,7 @@ export class CampaignDetailComponent {
           this.notFound.set(true);
           return;
         }
-        this.errorMessage.set(parseApiError(err).message);
+        this.errorMessage.set(this.apiErrors.parse(err).message);
       }
     });
   }
@@ -580,7 +583,7 @@ export class CampaignDetailComponent {
 
     const confirmed = await this.confirm.confirm({
       title: 'Confirm adhesion request?',
-      message: `Request ${qty.toLocaleString('en-US')} quotas in "${current.name}" for R$ ${this.formatCurrency(amount)}? Your request will enter the Approval Queue with Pending status.`,
+      message: `Request ${this.fmt.formatNumber(qty)} quotas in "${current.name}" for R$ ${this.formatCurrency(amount)}? Your request will enter the Approval Queue with Pending status.`,
       confirmLabel: 'Submit Request',
       tone: 'default'
     });
@@ -600,7 +603,7 @@ export class CampaignDetailComponent {
       },
       error: (err) => {
         this.submitting.set(false);
-        this.submitError.set(parseApiError(err).message);
+        this.submitError.set(this.apiErrors.parse(err).message);
       }
     });
   }
@@ -617,9 +620,6 @@ export class CampaignDetailComponent {
   }
 
   formatCurrency(value: number): string {
-    return value.toLocaleString('en-US', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    });
+    return this.fmt.formatNumber(value, 2);
   }
 }

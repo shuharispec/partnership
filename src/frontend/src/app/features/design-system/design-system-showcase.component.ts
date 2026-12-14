@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
 import {
   MockStateService,
   PROTOTYPE_VIEW_STATES,
@@ -57,6 +58,7 @@ import {
   imports: [
     FormsModule,
     RouterLink,
+    TranslocoPipe,
     UiAlertComponent,
     UiBadgeComponent,
     UiBreadcrumbComponent,
@@ -98,9 +100,9 @@ import {
               <ui-badge tone="gold">Warp / Homer Parity</ui-badge>
               <ui-badge tone="neutral">{{ catalog.length }} Primitives</ui-badge>
             </div>
-            <h1 class="mt-2 text-2xl font-light tracking-tight text-ink">Partnership Warp — Design System</h1>
+            <h1 class="mt-2 text-2xl font-light tracking-tight text-ink">{{ 'design-system.title' | transloco }}</h1>
             <p class="mt-1 text-[13px] text-ink-muted">
-              Interactive catalog to visualize components, test live props/states, and inspect PartnerShipOld parity behaviors.
+              {{ 'design-system.subtitle' | transloco }}
             </p>
           </div>
 

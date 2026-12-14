@@ -1,5 +1,6 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Partnership.Api.Common;
 using Microsoft.AspNetCore.Mvc;
 using Partnership.Api.Contracts;
 using Partnership.Application.Auth;
@@ -89,7 +90,7 @@ public static class PartnerEndpoints
         var validationResult = await validator.ValidateAsync(command, cancellationToken);
         if (!validationResult.IsValid)
         {
-            return TypedResults.ValidationProblem(validationResult.ToErrorDictionary());
+            return validationResult.ToValidationProblem();
         }
 
         var created = await handler.HandleAsync(command, cancellationToken);
@@ -112,7 +113,7 @@ public static class PartnerEndpoints
         var validationResult = await validator.ValidateAsync(query, cancellationToken);
         if (!validationResult.IsValid)
         {
-            return TypedResults.ValidationProblem(validationResult.ToErrorDictionary());
+            return validationResult.ToValidationProblem();
         }
 
         var result = await handler.HandleAsync(query, cancellationToken);
@@ -158,7 +159,7 @@ public static class PartnerEndpoints
         var validationResult = await validator.ValidateAsync(command, cancellationToken);
         if (!validationResult.IsValid)
         {
-            return TypedResults.ValidationProblem(validationResult.ToErrorDictionary());
+            return validationResult.ToValidationProblem();
         }
 
         var updated = await handler.HandleAsync(command, cancellationToken);

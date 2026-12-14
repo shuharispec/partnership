@@ -1,0 +1,21 @@
+{
+  "breadcrumb": "Cap Table",
+  "title": "Dashboard / Cap Table",
+  "subtitle": "Real-time equity composition, historical quota evolution, and immutable movement ledger.",
+  "kpi": {
+    "totalAuthorized": "Total Authorized",
+    "inTreasury": "In Treasury",
+    "distributed": "Distributed"
+  },
+  "tabs": {
+    "overview": "Overview",
+    "evolution": "Historical Evolution",
+    "ledger": "Movement Ledger"
+  },
+  "table": {
+    "shareholder": "Shareholder",
+    "type": "Type",
+    "quotas": "Quotas",
+    "ownership": "Ownership (%)"
+  }
+}

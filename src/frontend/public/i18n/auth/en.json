@@ -1,0 +1,47 @@
+{
+  "login": {
+    "title": "Sign in to Partnership",
+    "subtitle": "B2B Partner Management & Onboarding",
+    "email": "Email",
+    "emailPlaceholder": "admin@partnership.local",
+    "emailInvalid": "Enter a valid email address.",
+    "password": "Password",
+    "passwordRequired": "Password is required.",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "demoTitle": "Local Dev Demo Accounts (click to fill):",
+    "useAdmin": "Use Admin",
+    "usePartner": "Use Partner",
+    "needAccount": "Need an account?",
+    "createAccount": "Create account"
+  },
+  "register": {
+    "title": "Create Account",
+    "subtitle": "Register as a person to request partnership access",
+    "fullName": "Full Name",
+    "fullNamePlaceholder": "Alex Rivera",
+    "taxId": "Tax ID",
+    "taxIdPlaceholder": "123.456.789-00",
+    "email": "Email",
+    "emailPlaceholder": "alex@company.com",
+    "password": "Password",
+    "passwordPlaceholder": "Min 8 chars, upper, lower & digit",
+    "submit": "Create account",
+    "submitting": "Creating account…",
+    "alreadyHaveAccount": "Already have an account?",
+    "signIn": "Sign in",
+    "validation": {
+      "required": "{{field}} is required.",
+      "email": "Enter a valid email address.",
+      "minLength": "Password must be at least {{min}} characters.",
+      "maxLength": "Maximum length is {{max}} characters."
+    }
+  },
+  "pendingActivation": {
+    "title": "Account Registered — Pending Promotion",
+    "signedInAs": "Signed in as",
+    "alertTitle": "Awaiting Admin Approval",
+    "alertMessage": "Your personal account is active in the system, but an Administrator must promote you to Partner or Admin before you can access the Cap Table, Campaigns, or Adhesion Simulator.",
+    "hint": "Once an Administrator promotes your account, sign out and sign back in to refresh your session permissions."
+  }
+}

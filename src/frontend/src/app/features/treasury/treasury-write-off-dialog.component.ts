@@ -1,5 +1,6 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { Component, computed, inject, signal } from '@angular/core';
+import { LocaleFormatService } from '../../core/i18n/locale-format.service';
 import { FormsModule } from '@angular/forms';
 import { QuotaLotDto, TreasuryWriteOffRequest } from '../../core/models/treasury.models';
 import {
@@ -46,19 +47,19 @@ export interface TreasuryWriteOffDialogData {
             <div>
               <span class="block text-[11px] text-ink-muted">Available</span>
               <strong class="font-mono tabular-nums text-ink">
-                {{ data.lot.availableQuotas.toLocaleString('en-US') }}
+                {{ fmt.formatNumber(data.lot.availableQuotas) }}
               </strong>
             </div>
             <div>
               <span class="block text-[11px] text-ink-muted">Locked</span>
               <strong class="font-mono tabular-nums text-ink">
-                {{ data.lot.lockedQuotas.toLocaleString('en-US') }}
+                {{ fmt.formatNumber(data.lot.lockedQuotas) }}
               </strong>
             </div>
             <div>
               <span class="block text-[11px] text-ink-muted">In Negotiation</span>
               <strong class="font-mono tabular-nums text-ink">
-                {{ data.lot.inNegotiationQuotas.toLocaleString('en-US') }}
+                {{ fmt.formatNumber(data.lot.inNegotiationQuotas) }}
               </strong>
             </div>
           </div>
@@ -112,6 +113,7 @@ export interface TreasuryWriteOffDialogData {
   `
 })
 export class TreasuryWriteOffDialogComponent {
+  readonly fmt = inject(LocaleFormatService);
   readonly data = inject<TreasuryWriteOffDialogData>(DIALOG_DATA);
   readonly dialogRef = inject<DialogRef<TreasuryWriteOffRequest | null>>(DialogRef);
 
@@ -125,11 +127,11 @@ export class TreasuryWriteOffDialogComponent {
 
   readonly campaignCapMessage = computed(
     () =>
-      `Aggregate unreserved Treasury is ${this.data.unreservedTreasuryQuotas.toLocaleString('en-US')} quotas due to active campaigns.`
+      `Aggregate unreserved Treasury is ${this.fmt.formatNumber(this.data.unreservedTreasuryQuotas)} quotas due to active campaigns.`
   );
 
   readonly quantityHint = computed(
-    () => `Allowed range: 1 to ${this.maxAllowed().toLocaleString('en-US')} quotas.`
+    () => `Allowed range: 1 to ${this.fmt.formatNumber(this.maxAllowed())} quotas.`
   );
 
   readonly quantityErrors = computed<readonly string[]>(() => {
@@ -142,12 +144,12 @@ export class TreasuryWriteOffDialogComponent {
     }
     if (parsed > this.data.lot.availableQuotas) {
       return [
-        `Cannot exceed lot available quotas (${this.data.lot.availableQuotas.toLocaleString('en-US')}).`
+        `Cannot exceed lot available quotas (${this.fmt.formatNumber(this.data.lot.availableQuotas)}).`
       ];
     }
     if (parsed > this.data.unreservedTreasuryQuotas) {
       return [
-        `Cannot exceed unreserved Treasury (${this.data.unreservedTreasuryQuotas.toLocaleString('en-US')}) reserved by active campaigns.`
+        `Cannot exceed unreserved Treasury (${this.fmt.formatNumber(this.data.unreservedTreasuryQuotas)}) reserved by active campaigns.`
       ];
     }
     return [];

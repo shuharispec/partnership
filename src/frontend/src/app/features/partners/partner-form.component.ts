@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { TranslocoPipe } from '@jsverse/transloco';
 import {
   CreatePartnerRequest,
   PARTNER_STATUSES,
@@ -24,6 +25,7 @@ import {
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    TranslocoPipe,
     UiAlertComponent,
     UiButtonComponent,
     UiDrawerComponent,
@@ -32,9 +34,9 @@ import {
   ],
   template: `
     <ui-drawer
-      [title]="partner ? 'Edit Partner' : 'Promote Person to Partner'"
-      [subtitle]="partner ? 'Update personal profile, tier, or lifecycle status.' : 'Assign the initial Partner tier and lifecycle status for this registered person.'"
-      [ariaLabel]="partner ? 'Edit Partner' : 'Promote Person to Partner'"
+      [title]="(partner ? 'partners.form.editTitle' : 'partners.form.promoteTitle') | transloco"
+      [subtitle]="(partner ? 'partners.form.editSubtitle' : 'partners.form.promoteSubtitle') | transloco"
+      [ariaLabel]="(partner ? 'partners.form.editTitle' : 'partners.form.promoteTitle') | transloco"
       (closed)="cancelled.emit()"
     >
       <form [formGroup]="form" (ngSubmit)="onSubmit()" class="p-6 space-y-5" novalidate>
@@ -48,36 +50,36 @@ import {
 
         @if (!partner && promotingPerson) {
           <div class="rounded-lg border border-edge bg-canvas/60 p-4 space-y-1">
-            <p class="text-xs font-medium uppercase tracking-wider text-ink-muted">Selected Person</p>
+            <p class="text-xs font-medium uppercase tracking-wider text-ink-muted">{{ 'partners.form.selectedPerson' | transloco }}</p>
             <p class="text-sm font-semibold text-ink">{{ promotingPerson.name }}</p>
             <p class="text-xs text-ink-muted">{{ promotingPerson.email }}</p>
-            <p class="font-mono text-xs text-ink-secondary">Tax ID: {{ promotingPerson.taxId }}</p>
+            <p class="font-mono text-xs text-ink-secondary">{{ 'partners.form.taxIdPrefix' | transloco }} {{ promotingPerson.taxId }}</p>
           </div>
         } @else if (partner) {
           <ui-input
             id="partner-name"
-            label="Full Name"
+            [label]="'partners.form.fullName' | transloco"
             type="text"
             formControlName="name"
-            placeholder="Acme Logistics Ltd."
+            [placeholder]="'partners.form.fullNamePlaceholder' | transloco"
             [errors]="getFieldErrors('name')"
           />
 
           <ui-input
             id="partner-taxId"
-            label="Tax ID"
+            [label]="'partners.form.taxId' | transloco"
             type="text"
             mask="taxId"
             formControlName="taxId"
             placeholder="12.345.678/0001-99"
-            hint="Alphanumeric characters are normalized automatically (max 32)."
+            [hint]="'partners.form.taxIdHint' | transloco"
             [monospace]="true"
             [errors]="getFieldErrors('taxId')"
           />
 
           <ui-input
             id="partner-email"
-            label="Contact Email"
+            [label]="'partners.form.contactEmail' | transloco"
             type="email"
             formControlName="email"
             placeholder="onboarding@acmelogistics.com"
@@ -88,7 +90,7 @@ import {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <ui-select
             id="partner-tier"
-            label="Tier"
+            [label]="'partners.form.tier' | transloco"
             formControlName="tier"
             [options]="tiers"
             [errors]="getFieldErrors('tier')"
@@ -96,7 +98,7 @@ import {
 
           <ui-select
             id="partner-status"
-            label="Status"
+            [label]="'partners.form.status' | transloco"
             formControlName="status"
             [options]="statuses"
             [errors]="getFieldErrors('status')"
@@ -105,10 +107,10 @@ import {
 
         <footer class="pt-4 border-t border-edge flex items-center justify-end gap-3">
           <ui-button variant="secondary" [disabled]="saving" (clicked)="cancelled.emit()">
-            Cancel
+            {{ 'common.cancel' | transloco }}
           </ui-button>
           <ui-button type="submit" variant="primary" [loading]="saving">
-            {{ saving ? 'Saving…' : (partner ? 'Save Changes' : 'Promote to Partner') }}
+            {{ (saving ? 'common.saving' : (partner ? 'partners.form.saveChanges' : 'partners.form.promoteSubmit')) | transloco }}
           </ui-button>
         </footer>
       </form>

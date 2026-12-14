@@ -1,0 +1,300 @@
+{
+  "shell": {
+    "brandName": "MiroX Solutions",
+    "toggleNavigation": "Toggle navigation",
+    "primaryNavigation": "Primary Navigation",
+    "languageSwitcher": "Language switcher",
+    "signOut": "Sign out",
+    "nav": {
+      "dashboard": "Dashboard",
+      "campaigns": "Campaigns",
+      "approvals": "Approvals",
+      "treasury": "Treasury",
+      "partners": "People & Partners",
+      "designSystem": "Design System"
+    }
+  },
+  "common": {
+    "save": "Save",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "close": "Close",
+    "edit": "Edit",
+    "delete": "Delete",
+    "create": "Create",
+    "add": "Add",
+    "search": "Search",
+    "filter": "Filter",
+    "clear": "Clear",
+    "reset": "Reset",
+    "retry": "Retry",
+    "refresh": "Refresh",
+    "loading": "Loading...",
+    "noResults": "No results found.",
+    "yes": "Yes",
+    "no": "No",
+    "actions": "Actions",
+    "status": "Status",
+    "details": "Details",
+    "quotas": "quotas",
+    "all": "All",
+    "back": "Back",
+    "next": "Next",
+    "previous": "Previous",
+    "of": "of",
+    "page": "Page",
+    "showing": "Showing",
+    "rowsPerPage": "Rows per page",
+    "selectOption": "Select an option",
+    "optional": "Optional",
+    "required": "Required",
+    "dismiss": "Dismiss",
+    "exportCsv": "Export CSV",
+    "viewDetails": "View details",
+    "none": "None"
+  },
+  "enums": {
+    "role": {
+      "Admin": "Admin",
+      "Partner": "Partner",
+      "NewUser": "NewUser"
+    },
+    "partnerStatus": {
+      "Pending": "Pending",
+      "Active": "Active",
+      "Suspended": "Suspended"
+    },
+    "partnerTier": {
+      "Bronze": "Bronze",
+      "Silver": "Silver",
+      "Gold": "Gold"
+    },
+    "campaignStatus": {
+      "Draft": "Draft",
+      "Active": "Active",
+      "Closed": "Closed"
+    },
+    "adhesionStatus": {
+      "Pending": "Pending",
+      "Approved": "Approved",
+      "Rejected": "Rejected"
+    },
+    "lotOrigin": {
+      "InitialCapital": "Initial Capital",
+      "Buyback": "Buyback",
+      "CapitalIncrease": "Capital Increase",
+      "Transfer": "Transfer",
+      "Split": "Split",
+      "Other": "Other"
+    },
+    "lotOwnerType": {
+      "Treasury": "Treasury",
+      "Partner": "Partner"
+    },
+    "lotStatus": {
+      "Active": "Active",
+      "Depleted": "Depleted",
+      "WrittenOff": "Written Off"
+    },
+    "ledgerEventType": {
+      "Intake": "Intake",
+      "WriteOff": "Write-off",
+      "AdhesionAllocation": "Adhesion Allocation",
+      "Transfer": "Transfer",
+      "Split": "Split"
+    }
+  },
+  "errors": {
+    "http": {
+      "400": "The request contains invalid data.",
+      "401": "Authentication is required to perform this action.",
+      "403": "You do not have permission to perform this action.",
+      "404": "The requested resource was not found.",
+      "409": "A conflicting record already exists.",
+      "422": "The requested change violates a domain business rule.",
+      "429": "Too many requests. Please wait a moment and try again.",
+      "500": "An internal server error occurred.",
+      "validation": "Please review the highlighted validation errors.",
+      "network": "An unexpected network error occurred.",
+      "default": "Unable to reach Partnership API. Check if the backend is running."
+    },
+    "auth": {
+      "invalid_credentials": "Invalid email or password.",
+      "duplicate_email_or_tax_id": "A user with this email address or taxId already exists.",
+      "missing_user_claim": "Authenticated user identifier claim is missing."
+    },
+    "adhesion": {
+      "campaign_not_active": "The campaign is not active to receive adhesion requests.",
+      "duplicate_pending": "A pending adhesion request already exists for this partner in this campaign.",
+      "exceeds_remaining_quotas": "Requested quotas exceed the campaign remaining balance.",
+      "invalid_quotas": "Requested quota quantity is invalid.",
+      "not_pending": "Only pending adhesion requests can be approved or rejected.",
+      "partner_not_active": "Only active partners can submit adhesion requests.",
+      "partner_required": "Partner is required for the adhesion request.",
+      "rejection_reason_required": "Rejection reason is required.",
+      "rejection_reason_too_long": "Rejection reason exceeds the maximum allowed length."
+    },
+    "campaign": {
+      "cannot_close": "The campaign cannot be closed in its current status.",
+      "cannot_publish": "The campaign cannot be published in its current status.",
+      "exceeds_treasury": "Requested quotas exceed the available treasury balance.",
+      "insufficient_quotas": "Insufficient campaign quota balance for this operation.",
+      "invalid_period": "End date must be on or after start date.",
+      "invalid_price": "Unit price must be greater than zero.",
+      "invalid_quotas": "Total quotas must be greater than zero.",
+      "invalid_terms": "Vesting and lock-up periods cannot be negative.",
+      "name_required": "Campaign name is required.",
+      "name_too_long": "Campaign name exceeds the maximum length.",
+      "not_active": "The campaign is not active.",
+      "not_draft": "Only draft campaigns can be edited."
+    },
+    "campaignlot": {
+      "campaign_empty": "Bound campaign is required.",
+      "insufficient_remaining": "Insufficient remaining balance in the bound campaign lot.",
+      "invalid_allocation": "Campaign lot quota allocation is invalid.",
+      "invalid_consume_quantity": "Quantity to consume from the lot is invalid.",
+      "lot_empty": "Bound lot is required."
+    },
+    "captable": {
+      "insufficient_quotas": "Insufficient quota balance in the Cap Table.",
+      "invalid_delta": "Invalid quota delta.",
+      "invalid_partner_type": "Invalid partner type for the Cap Table.",
+      "negative_quotas": "Quota balance cannot be negative.",
+      "partner_empty": "Partner is required in the Cap Table."
+    },
+    "domain": {
+      "error": "The requested operation violates a business rule."
+    },
+    "email": {
+      "invalid": "Please enter a valid email address.",
+      "required": "Email is required."
+    },
+    "equity": {
+      "invalid_total": "Invalid total authorized quotas."
+    },
+    "ledger": {
+      "actor_required": "Movement actor is required.",
+      "inconsistent_after_balance": "Inconsistent post-movement balance in the ledger.",
+      "inconsistent_before_balance": "Inconsistent pre-movement balance in the ledger.",
+      "invalid_event_type": "Invalid ledger event type.",
+      "invalid_quantity": "Invalid ledger movement quantity.",
+      "invalid_reference_type": "Invalid ledger reference type.",
+      "invalid_unit_value": "Invalid ledger unit value.",
+      "negative_balance": "Ledger movement balance cannot be negative."
+    },
+    "partner": {
+      "already_deleted": "This partner has already been deleted.",
+      "conflict": "A partner with the same Tax ID or Email already exists.",
+      "id_empty": "Partner ID is required.",
+      "invalid_status_transition": "Invalid status transition for this partner.",
+      "not_active": "Partner is not active.",
+      "not_found": "Partner not found.",
+      "person_not_found": "Person not found.",
+      "status_invalid": "Invalid partner status.",
+      "tier_invalid": "Invalid partner tier.",
+      "user_required": "Linked user is required."
+    },
+    "person": {
+      "already_deleted": "This person has already been deleted.",
+      "id_empty": "Person ID is required.",
+      "name_required": "Name is required.",
+      "name_too_long": "Name exceeds the maximum length."
+    },
+    "quotalot": {
+      "future_acquisition_date": "Acquisition date cannot be in the future.",
+      "insufficient_available": "Insufficient available quotas in this lot.",
+      "invalid_locked_quotas": "Invalid locked quotas amount.",
+      "invalid_origin": "Invalid quota lot origin.",
+      "invalid_owner_type": "Invalid quota lot owner type.",
+      "invalid_settlement_quantity": "Invalid settlement quantity.",
+      "invalid_split_quantity": "Invalid split quantity.",
+      "invalid_total": "Total quotas in the lot must be greater than zero.",
+      "invalid_transfer_quantity": "Transfer quantity is invalid.",
+      "invalid_transfer_reason": "Transfer justification is invalid.",
+      "invalid_unit_value": "Unit accounting value cannot be negative.",
+      "invalid_write_off_quantity": "Write-off quantity is invalid.",
+      "invalid_write_off_reason": "Write-off justification is invalid.",
+      "not_active": "This quota lot is not active.",
+      "not_found": "Quota lot not found.",
+      "not_treasury_lot": "This operation is only allowed for Treasury lots.",
+      "partner_empty": "Holder partner is required for this lot.",
+      "reserved_by_campaign": "Cannot move quotas reserved by bound campaigns.",
+      "same_holder": "Target holder cannot be the same as the current lot holder."
+    },
+    "tax_id": {
+      "required": "Tax ID is required.",
+      "too_long": "Tax ID exceeds the maximum length."
+    },
+    "treasury": {
+      "concurrency_conflict": "Treasury concurrency conflict. Refresh the page and try again.",
+      "reserved_by_active_campaigns": "Quotas are reserved by active campaigns in Treasury."
+    },
+    "validation": {
+      "auth.email_required": "Email is required.",
+      "auth.email_invalid": "Please enter a valid email address.",
+      "auth.tax_id_required": "Tax ID is required.",
+      "auth.tax_id_too_long": "Tax ID exceeds the maximum allowed length.",
+      "auth.password_required": "Password is required.",
+      "auth.password_too_short": "Password must be at least 8 characters long.",
+      "auth.password_uppercase_required": "Password must contain at least one uppercase letter.",
+      "auth.password_lowercase_required": "Password must contain at least one lowercase letter.",
+      "auth.password_digit_required": "Password must contain at least one digit.",
+      "auth.full_name_too_long": "Full name must not exceed 150 characters.",
+      "partner.person_id_required": "Person is required.",
+      "partner.id_required": "Partner ID is required.",
+      "partner.name_required": "Name is required.",
+      "partner.name_too_long": "Name exceeds the maximum allowed length.",
+      "partner.tax_id_required": "Tax ID is required.",
+      "partner.tax_id_too_long": "Tax ID exceeds the maximum allowed length.",
+      "partner.email_required": "Email is required.",
+      "partner.email_invalid": "Please enter a valid email address.",
+      "partner.tier_invalid": "Tier must be Bronze, Silver, or Gold.",
+      "partner.status_invalid": "Status must be Pending, Active, or Suspended.",
+      "partner.page_invalid": "Page must be greater than or equal to 1.",
+      "partner.page_size_invalid": "Page size is out of the allowed range.",
+      "campaign.id_required": "Campaign ID is required.",
+      "campaign.name_required": "Campaign name is required.",
+      "campaign.name_too_long": "Campaign name exceeds the maximum allowed length.",
+      "campaign.invalid_period": "End date must be on or after start date.",
+      "campaign.total_quotas_invalid": "Total quotas must be greater than zero.",
+      "campaign.unit_price_invalid": "Unit price must be greater than zero.",
+      "campaign.vesting_months_invalid": "Vesting months cannot be negative.",
+      "campaign.lock_up_months_invalid": "Lock-up months cannot be negative.",
+      "campaign.duplicate_lot_allocation": "Duplicate lot in lot allocations is not allowed.",
+      "campaign.lot_id_required": "Please select a valid lot.",
+      "campaign.allocated_quotas_invalid": "Allocated quotas must be greater than zero.",
+      "adhesion.id_required": "Adhesion ID is required.",
+      "adhesion.campaign_id_required": "Campaign ID is required.",
+      "adhesion.partner_id_required": "Partner ID is required.",
+      "adhesion.requested_quotas_invalid": "Requested quotas must be greater than zero.",
+      "adhesion.rejection_reason_required": "Rejection reason is required.",
+      "adhesion.rejection_reason_too_short": "Rejection reason is too short.",
+      "adhesion.rejection_reason_too_long": "Rejection reason exceeds the maximum allowed length.",
+      "treasury.total_quotas_invalid": "Total quotas must be greater than zero.",
+      "treasury.unit_value_invalid": "Unit accounting value cannot be negative.",
+      "treasury.origin_invalid": "Invalid quota lot origin.",
+      "treasury.acquisition_date_future": "Acquisition date cannot be in the future.",
+      "treasury.notes_too_long": "Notes must not exceed 1,000 characters.",
+      "treasury.lot_id_required": "Lot ID is required.",
+      "treasury.transfer_quantity_invalid": "Transfer quantity must be greater than zero.",
+      "treasury.target_owner_type_required": "Target owner type is required.",
+      "treasury.target_owner_type_invalid": "Target owner type must be Treasury or Partner.",
+      "treasury.target_partner_required": "Target partner is required.",
+      "treasury.target_partner_must_be_empty": "Target partner must be empty when transferring to Treasury.",
+      "treasury.transfer_reason_required": "Transfer justification is required.",
+      "treasury.transfer_reason_too_short": "Transfer justification is too short.",
+      "treasury.transfer_reason_too_long": "Transfer justification exceeds the maximum allowed length.",
+      "treasury.write_off_quantity_invalid": "Write-off quantity must be greater than zero.",
+      "treasury.write_off_reason_required": "Write-off justification is required.",
+      "treasury.write_off_reason_too_short": "Write-off justification is too short.",
+      "treasury.write_off_reason_too_long": "Write-off justification exceeds the maximum allowed length.",
+      "ledger.page_invalid": "Page must be greater than or equal to 1.",
+      "ledger.page_size_invalid": "Page size must be between 1 and 100.",
+      "ledger.event_type_invalid": "Invalid event type.",
+      "ledger.date_range_invalid": "Start date cannot be later than end date.",
+      "captable.range_invalid": "Invalid range selected.",
+      "captable.date_range_invalid": "Start date cannot be later than end date."
+    }
+  }
+}

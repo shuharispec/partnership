@@ -21,19 +21,23 @@ public sealed class GetCapTableLedgerQueryValidator : AbstractValidator<GetCapTa
     {
         RuleFor(x => x.Page)
             .GreaterThanOrEqualTo(1)
+            .WithErrorCode("ledger.page_invalid")
             .WithMessage("Page must be greater than or equal to 1.");
 
         RuleFor(x => x.PageSize)
             .InclusiveBetween(1, 100)
+            .WithErrorCode("ledger.page_size_invalid")
             .WithMessage("PageSize must be between 1 and 100.");
 
         RuleFor(x => x.EventType)
             .Must(IsValidOptionalEventType)
+            .WithErrorCode("ledger.event_type_invalid")
             .WithMessage("Invalid eventType. Allowed values: Intake, WriteOff, AdhesionAllocation, Transfer, Split.");
 
         RuleFor(x => x)
             .Must(x => !x.From.HasValue || !x.To.HasValue || x.From.Value <= x.To.Value)
             .WithName("From")
+            .WithErrorCode("ledger.date_range_invalid")
             .WithMessage("'from' date cannot be later than 'to' date.");
     }
 

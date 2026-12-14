@@ -1,12 +1,21 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { AuthService } from './core/services/auth.service';
-import { UiButtonComponent, UiToastOutletComponent } from './shared/ui';
+import { UiButtonComponent, UiLanguageSwitcherComponent, UiToastOutletComponent } from './shared/ui';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, UiButtonComponent, UiToastOutletComponent],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    TranslocoPipe,
+    UiButtonComponent,
+    UiLanguageSwitcherComponent,
+    UiToastOutletComponent
+  ],
   template: `
     @if (auth.isAuthenticated()) {
       <div class="min-h-screen flex flex-col bg-canvas text-ink">
@@ -26,7 +35,7 @@ import { UiButtonComponent, UiToastOutletComponent } from './shared/ui';
             <button
               type="button"
               (click)="toggleSidebar()"
-              aria-label="Toggle navigation"
+              [attr.aria-label]="'shell.toggleNavigation' | transloco"
               class="ml-2 lg:ml-4 inline-flex h-9 w-9 items-center justify-center rounded-control text-ink-secondary hover:bg-canvas-subtle hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -36,11 +45,12 @@ import { UiButtonComponent, UiToastOutletComponent } from './shared/ui';
           </div>
 
           <div class="flex items-center gap-3 lg:pr-6">
+            <ui-language-switcher />
             <span class="hidden sm:inline text-xs text-ink-muted truncate max-w-[220px]" [title]="auth.userEmail()">
               {{ auth.userEmail() }}
             </span>
             <ui-button variant="secondary" size="sm" (clicked)="auth.logout()">
-              Sign out
+              {{ 'shell.signOut' | transloco }}
             </ui-button>
           </div>
         </header>
@@ -59,13 +69,13 @@ import { UiButtonComponent, UiToastOutletComponent } from './shared/ui';
                 <div class="mt-1.5 flex flex-wrap justify-center gap-1">
                   @for (role of auth.roles(); track role) {
                     <span class="inline-flex items-center rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand border border-brand-border">
-                      {{ role }}
+                      {{ ('enums.role.' + role) | transloco }}
                     </span>
                   }
                 </div>
               </div>
 
-              <nav aria-label="Primary Navigation" class="flex lg:flex-col overflow-x-auto">
+              <nav [attr.aria-label]="'shell.primaryNavigation' | transloco" class="flex lg:flex-col overflow-x-auto">
                 @if (auth.canAccessWorkspace()) {
                   <a
                     routerLink="/dashboard"
@@ -76,7 +86,7 @@ import { UiButtonComponent, UiToastOutletComponent } from './shared/ui';
                       <path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
                       <path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
                     </svg>
-                    Dashboard
+                    {{ 'shell.nav.dashboard' | transloco }}
                   </a>
                   <a
                     routerLink="/campaigns"
@@ -86,7 +96,7 @@ import { UiButtonComponent, UiToastOutletComponent } from './shared/ui';
                     <svg class="h-4 w-4 shrink-0 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
                     </svg>
-                    Campaigns
+                    {{ 'shell.nav.campaigns' | transloco }}
                   </a>
                 }
                 @if (auth.isAdmin()) {
@@ -98,7 +108,7 @@ import { UiButtonComponent, UiToastOutletComponent } from './shared/ui';
                     <svg class="h-4 w-4 shrink-0 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    Approvals
+                    {{ 'shell.nav.approvals' | transloco }}
                   </a>
                   <a
                     routerLink="/treasury"
@@ -108,7 +118,7 @@ import { UiButtonComponent, UiToastOutletComponent } from './shared/ui';
                     <svg class="h-4 w-4 shrink-0 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    Treasury
+                    {{ 'shell.nav.treasury' | transloco }}
                   </a>
                   <a
                     routerLink="/partners"
@@ -118,7 +128,7 @@ import { UiButtonComponent, UiToastOutletComponent } from './shared/ui';
                     <svg class="h-4 w-4 shrink-0 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
-                    People &amp; Partners
+                    {{ 'shell.nav.partners' | transloco }}
                   </a>
                 }
                 <a
@@ -129,7 +139,7 @@ import { UiButtonComponent, UiToastOutletComponent } from './shared/ui';
                   <svg class="h-4 w-4 shrink-0 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
                   </svg>
-                  Design System
+                  {{ 'shell.nav.designSystem' | transloco }}
                 </a>
               </nav>
             </aside>

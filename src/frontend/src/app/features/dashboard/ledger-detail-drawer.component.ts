@@ -1,4 +1,5 @@
 import { Component, inject, input, output } from '@angular/core';
+import { LocaleFormatService } from '../../core/i18n/locale-format.service';
 import { CapTableLedgerEntry, CapTableLedgerEventType } from '../../core/models/cap-table.models';
 import {
   UiBadgeComponent,
@@ -79,24 +80,24 @@ import {
               <div class="flex items-center justify-between gap-2">
                 <span class="text-ink-secondary">Total Authorized</span>
                 <span class="font-mono tabular-nums text-ink">
-                  {{ item.totalAuthorizedBefore.toLocaleString('en-US') }} →
-                  <strong>{{ item.totalAuthorizedAfter.toLocaleString('en-US') }}</strong>
+                  {{ fmt.formatNumber(item.totalAuthorizedBefore) }} →
+                  <strong>{{ fmt.formatNumber(item.totalAuthorizedAfter) }}</strong>
                   <span class="ml-1 text-xs text-ink-muted">({{ formatDelta(item.totalAuthorizedAfter - item.totalAuthorizedBefore) }})</span>
                 </span>
               </div>
               <div class="flex items-center justify-between gap-2">
                 <span class="text-ink-secondary">In Treasury</span>
                 <span class="font-mono tabular-nums text-ink">
-                  {{ item.inTreasuryBefore.toLocaleString('en-US') }} →
-                  <strong>{{ item.inTreasuryAfter.toLocaleString('en-US') }}</strong>
+                  {{ fmt.formatNumber(item.inTreasuryBefore) }} →
+                  <strong>{{ fmt.formatNumber(item.inTreasuryAfter) }}</strong>
                   <span class="ml-1 text-xs text-ink-muted">({{ formatDelta(item.inTreasuryAfter - item.inTreasuryBefore) }})</span>
                 </span>
               </div>
               <div class="flex items-center justify-between gap-2">
                 <span class="text-ink-secondary">Distributed</span>
                 <span class="font-mono tabular-nums text-ink">
-                  {{ item.distributedBefore.toLocaleString('en-US') }} →
-                  <strong>{{ item.distributedAfter.toLocaleString('en-US') }}</strong>
+                  {{ fmt.formatNumber(item.distributedBefore) }} →
+                  <strong>{{ fmt.formatNumber(item.distributedAfter) }}</strong>
                   <span class="ml-1 text-xs text-ink-muted">({{ formatDelta(item.distributedAfter - item.distributedBefore) }})</span>
                 </span>
               </div>
@@ -161,6 +162,7 @@ import {
   `
 })
 export class LedgerDetailDrawerComponent {
+  readonly fmt = inject(LocaleFormatService);
   private readonly toast = inject(UiToastService);
 
   readonly entry = input<CapTableLedgerEntry | null>(null);
@@ -193,15 +195,15 @@ export class LedgerDetailDrawerComponent {
   }
 
   signedQuantity(item: CapTableLedgerEntry): string {
-    const qty = item.quantity.toLocaleString('en-US');
+    const qty = this.fmt.formatNumber(item.quantity);
     if (item.eventType === 'Intake') return `+${qty}`;
     if (item.eventType === 'WriteOff') return `-${qty}`;
     return qty;
   }
 
   formatDelta(delta: number): string {
-    if (delta > 0) return `+${delta.toLocaleString('en-US')}`;
-    if (delta < 0) return delta.toLocaleString('en-US');
+    if (delta > 0) return `+${this.fmt.formatNumber(delta)}`;
+    if (delta < 0) return this.fmt.formatNumber(delta);
     return '0';
   }
 

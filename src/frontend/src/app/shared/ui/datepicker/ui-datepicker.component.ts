@@ -1,6 +1,7 @@
 import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
 import { Component, computed, forwardRef, inject, input, signal } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { TranslocoLocaleService } from '@jsverse/transloco-locale';
 import { UiTooltipDirective } from '../ui-tooltip.directive';
 import {
   UiDatePreset,
@@ -163,6 +164,7 @@ const CALENDAR_POSITIONS: ConnectedPosition[] = [
   `
 })
 export class UiDatepickerComponent implements ControlValueAccessor {
+  private readonly localeService = inject(TranslocoLocaleService);
   private readonly tooltipDir = inject(UiTooltipDirective, { self: true, optional: true });
   private readonly fallbackId = `ui-datepicker-${++nextDatepickerId}`;
   readonly positions = CALENDAR_POSITIONS;
@@ -214,9 +216,10 @@ export class UiDatepickerComponent implements ControlValueAccessor {
   });
 
   readonly monthLabel = computed(() =>
-    new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(
-      new Date(this.viewYear(), this.viewMonth(), 1)
-    )
+    this.localeService.localizeDate(new Date(this.viewYear(), this.viewMonth(), 1), undefined, {
+      month: 'long',
+      year: 'numeric'
+    })
   );
 
   readonly calendarCells = computed(() => buildCalendarGrid(this.viewYear(), this.viewMonth()));

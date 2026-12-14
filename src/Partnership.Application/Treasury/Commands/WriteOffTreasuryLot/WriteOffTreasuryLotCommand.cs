@@ -20,16 +20,21 @@ public sealed class WriteOffTreasuryLotCommandValidator : AbstractValidator<Writ
     public WriteOffTreasuryLotCommandValidator()
     {
         RuleFor(x => x.LotId)
-            .NotEmpty();
+            .NotEmpty()
+            .WithErrorCode("treasury.lot_id_required");
 
         RuleFor(x => x.Quantity)
             .GreaterThan(0)
+            .WithErrorCode("treasury.write_off_quantity_invalid")
             .WithMessage("Write-off quantity must be greater than zero.");
 
         RuleFor(x => x.Reason)
             .NotEmpty()
+            .WithErrorCode("treasury.write_off_reason_required")
             .MinimumLength(QuotaLot.MinWriteOffReasonLength)
-            .MaximumLength(QuotaLot.MaxWriteOffReasonLength);
+            .WithErrorCode("treasury.write_off_reason_too_short")
+            .MaximumLength(QuotaLot.MaxWriteOffReasonLength)
+            .WithErrorCode("treasury.write_off_reason_too_long");
     }
 }
 

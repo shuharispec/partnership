@@ -1,0 +1,11 @@
+{
+  "breadcrumb": "Campaigns",
+  "title": "Campaigns",
+  "subtitle": "Create, publish, and track quota acquisition campaigns backed by Treasury lots.",
+  "newCampaign": "New Campaign",
+  "detail": {
+    "title": "Campaign Details & Adhesion Simulator",
+    "simulatorTitle": "Adhesion Simulator",
+    "requestQuotas": "Request Adhesion"
+  }
+}

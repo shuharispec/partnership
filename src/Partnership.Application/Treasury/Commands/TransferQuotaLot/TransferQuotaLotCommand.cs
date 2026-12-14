@@ -23,32 +23,41 @@ public sealed class TransferQuotaLotCommandValidator : AbstractValidator<Transfe
     public TransferQuotaLotCommandValidator()
     {
         RuleFor(x => x.LotId)
-            .NotEmpty();
+            .NotEmpty()
+            .WithErrorCode("treasury.lot_id_required");
 
         RuleFor(x => x.Quantity)
             .GreaterThan(0)
+            .WithErrorCode("treasury.transfer_quantity_invalid")
             .WithMessage("Transfer quantity must be greater than zero.");
 
         RuleFor(x => x.TargetOwnerType)
             .NotEmpty()
+            .WithErrorCode("treasury.target_owner_type_required")
             .Must(v => Enum.TryParse<QuotaLotOwnerType>(v, ignoreCase: true, out _))
+            .WithErrorCode("treasury.target_owner_type_invalid")
             .WithMessage("TargetOwnerType must be 'Treasury' or 'Partner'.");
 
         RuleFor(x => x.TargetPartnerId)
             .NotEmpty()
             .When(x => string.Equals(x.TargetOwnerType, nameof(QuotaLotOwnerType.Partner), StringComparison.OrdinalIgnoreCase))
+            .WithErrorCode("treasury.target_partner_required")
             .WithMessage("TargetPartnerId is required when transferring to a Partner.");
 
         RuleFor(x => x.TargetPartnerId)
             .Empty()
             .When(x => string.Equals(x.TargetOwnerType, nameof(QuotaLotOwnerType.Treasury), StringComparison.OrdinalIgnoreCase))
+            .WithErrorCode("treasury.target_partner_must_be_empty")
             .WithMessage("TargetPartnerId must be null when transferring to Treasury.");
 
         RuleFor(x => x.Reason)
             .NotEmpty()
+            .WithErrorCode("treasury.transfer_reason_required")
             .Must(r => !string.IsNullOrWhiteSpace(r) && r.Trim().Length >= QuotaLot.MinTransferReasonLength)
+            .WithErrorCode("treasury.transfer_reason_too_short")
             .WithMessage($"Transfer justification must be at least {QuotaLot.MinTransferReasonLength} characters.")
             .Must(r => string.IsNullOrWhiteSpace(r) || r.Trim().Length <= QuotaLot.MaxTransferReasonLength)
+            .WithErrorCode("treasury.transfer_reason_too_long")
             .WithMessage($"Transfer justification must not exceed {QuotaLot.MaxTransferReasonLength} characters.");
     }
 }

@@ -1,0 +1,11 @@
+{
+  "breadcrumb": "Campanhas",
+  "title": "Campanhas de Aquisição de Cotas",
+  "subtitle": "Crie, publique e acompanhe campanhas de aquisição de cotas vinculadas a lotes da Tesouraria.",
+  "newCampaign": "Nova Campanha",
+  "detail": {
+    "title": "Detalhes da Campanha e Simulador de Adesão",
+    "simulatorTitle": "Simulador de Adesão",
+    "requestQuotas": "Solicitar Adesão"
+  }
+}

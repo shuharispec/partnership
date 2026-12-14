@@ -23,7 +23,9 @@ public sealed class GlobalExceptionHandler(
                 httpContext.Request.Method,
                 httpContext.Request.Path);
 
-            var errors = new ValidationResult(validationException.Errors).ToErrorDictionary();
+            var validationResult = new ValidationResult(validationException.Errors);
+            var errors = validationResult.ToErrorDictionary();
+            var errorCodes = validationResult.ToErrorCodeDictionary();
             var validationProblem = new ValidationProblemDetails(errors)
             {
                 Status = StatusCodes.Status400BadRequest,
@@ -31,6 +33,10 @@ public sealed class GlobalExceptionHandler(
                 Instance = httpContext.Request.Path
             };
             validationProblem.Extensions["traceId"] = httpContext.TraceIdentifier;
+            if (errorCodes.Count > 0)
+            {
+                validationProblem.Extensions["errorCodes"] = errorCodes;
+            }
 
             httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
             await httpContext.Response.WriteAsJsonAsync(
@@ -103,7 +109,7 @@ public sealed class GlobalExceptionHandler(
 
         if (exception is PartnerConflictException conflictException)
         {
-            return (StatusCodes.Status409Conflict, "Conflict", conflictException.Message, null);
+            return (StatusCodes.Status409Conflict, "Conflict", conflictException.Message, "partner.conflict");
         }
 
         if (exception is ConcurrencyConflictException concurrencyException)
