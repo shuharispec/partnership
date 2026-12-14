@@ -84,9 +84,11 @@ variables:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
       changes:
         - scripts/ci/**
+        - scripts/deploy/**
     - if: '$CI_COMMIT_BRANCH =~ /^(feature|fix|chore)\/\d+/'
       changes:
         - scripts/ci/**
+        - scripts/deploy/**
 
 .docker-dind:
   image: docker:27
@@ -140,6 +142,7 @@ ci:scripts-test:
     - .scripts-rules
   script:
     - python3 -m unittest discover -s scripts/ci -p "test_*.py" -v
+    - python3 -m unittest discover -s scripts/deploy -p "test_*.py" -v
 
 frontend:build-test:
   stage: test
