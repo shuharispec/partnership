@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Partnership.Api.Common;
 using Microsoft.AspNetCore.Mvc;
 using Partnership.Application.Auth;
 using Partnership.Application.Campaigns;
@@ -90,7 +91,7 @@ public static class AdhesionEndpoints
         var validation = await validator.ValidateAsync(command, cancellationToken);
         if (!validation.IsValid)
         {
-            return TypedResults.ValidationProblem(validation.ToErrorDictionary());
+            return validation.ToValidationProblem();
         }
 
         var rejected = await handler.HandleAsync(command, cancellationToken);

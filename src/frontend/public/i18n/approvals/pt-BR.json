@@ -1,0 +1,68 @@
+{
+  "breadcrumb": "Aprovações",
+  "title": "Fila de Aprovações",
+  "subtitle": "Analise, aprove ou rejeite solicitações de adesão de cotas antes de atualizar o saldo da campanha e o Quadro Societário.",
+  "refreshTooltip": "Recarregar solicitações de adesão do servidor",
+  "loadErrorTitle": "Falha ao carregar a fila de aprovações",
+  "summaryAria": "Resumo da Fila de Aprovações",
+  "kpi": {
+    "pendingApprovals": "Aprovações Pendentes",
+    "pendingApprovalsTooltip": "Solicitações de adesão aguardando análise do Administrador",
+    "pendingQuotas": "Cotas Pendentes",
+    "pendingQuotasTooltip": "Total de cotas solicitadas em todos os itens pendentes",
+    "pendingInvestment": "Investimento Pendente",
+    "pendingInvestmentTooltip": "Volume financeiro agregado aguardando aprovação",
+    "approvedRequests": "Solicitações Aprovadas",
+    "approvedRequestsTooltip": "Solicitações de adesão já liquidadas no Quadro Societário"
+  },
+  "filters": {
+    "searchPlaceholder": "Buscar sócio ou campanha...",
+    "searchAria": "Buscar sócio ou campanha",
+    "statusAria": "Filtrar por status",
+    "campaignAria": "Filtrar por campanha",
+    "allStatuses": "Todos os status",
+    "allCampaigns": "Todas as campanhas",
+    "requestsCount": "{{count}} solicitação(ões)"
+  },
+  "table": {
+    "emptyTitle": "Nenhuma solicitação de adesão encontrada",
+    "emptyDescription": "Não há solicitações correspondentes aos filtros selecionados.",
+    "partner": "Sócio",
+    "campaign": "Campanha",
+    "requestedQuotas": "Cotas Solicitadas",
+    "totalAmount": "Valor Total",
+    "submitted": "Enviada em",
+    "remainingPrefix": "Disp.:",
+    "closedTooltip": "Campanhas encerradas não aceitam novas aprovações",
+    "insufficientBalance": "Saldo insuficiente",
+    "insufficientBalanceTooltip": "As cotas solicitadas excedem o saldo restante da campanha",
+    "perQuota": "/ cota"
+  },
+  "actions": {
+    "approve": "Aprovar",
+    "reject": "Rejeitar",
+    "rejectTooltip": "Rejeitar solicitação com justificativa obrigatória",
+    "approveInactiveTooltip": "Apenas solicitações de campanhas ativas podem ser aprovadas",
+    "approveInsufficientTooltip": "Saldo insuficiente na campanha ({{remaining}} restantes)",
+    "approveTooltip": "Aprovar solicitação, debitar saldo da campanha e atualizar o Quadro Societário"
+  },
+  "confirm": {
+    "title": "Aprovar solicitação de adesão?",
+    "message": "Aprovar {{quotas}} cotas ({{amount}}) para {{partner}} em \"{{campaign}}\"? Isso debitará o saldo da campanha e atualizará o Quadro Societário.",
+    "confirmLabel": "Aprovar Adesão"
+  },
+  "toasts": {
+    "approved": "Aprovadas {{quotas}} cotas para {{partner}}. Quadro Societário atualizado.",
+    "rejected": "Solicitação de adesão rejeitada para {{partner}}."
+  },
+  "rejectDialog": {
+    "title": "Rejeitar Solicitação de Adesão",
+    "subtitle": "Informe uma justificativa clara para rejeitar esta solicitação de adesão.",
+    "label": "Justificativa da rejeição",
+    "placeholder": "Explique por que esta solicitação de adesão está sendo rejeitada...",
+    "hint": "Obrigatório (3 a 500 caracteres). O Quadro Societário e o saldo da campanha permanecerão inalterados.",
+    "confirm": "Confirmar Rejeição",
+    "minLength": "A justificativa deve ter pelo menos 3 caracteres.",
+    "maxLength": "A justificativa não deve exceder 500 caracteres."
+  }
+}

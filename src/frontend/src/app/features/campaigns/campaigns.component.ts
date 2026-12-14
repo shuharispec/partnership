@@ -1,6 +1,9 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { ApiErrorTranslatorService } from '../../core/i18n/api-error-translator.service';
+import { LocaleFormatService } from '../../core/i18n/locale-format.service';
 import {
   Campaign,
   CampaignLotAllocationInput,
@@ -10,7 +13,6 @@ import { QuotaLotDto } from '../../core/models/treasury.models';
 import { AuthService } from '../../core/services/auth.service';
 import { CampaignApiService } from '../../core/services/campaign-api.service';
 import { TreasuryService } from '../../core/services/treasury.service';
-import { parseApiError } from '../../core/utils/api-error.util';
 import {
   UiAlertComponent,
   UiBadgeComponent,
@@ -39,6 +41,7 @@ import {
   imports: [
     FormsModule,
     ReactiveFormsModule,
+    TranslocoPipe,
     UiAlertComponent,
     UiBadgeComponent,
     UiBreadcrumbComponent,
@@ -59,16 +62,16 @@ import {
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <ui-breadcrumb [items]="[{ label: 'Partnership', link: '/dashboard' }, { label: 'Campaigns' }]" />
-          <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Campaigns</h1>
+          <ui-breadcrumb [items]="[{ label: 'Partnership', link: '/dashboard' }, { label: ('campaigns.breadcrumb' | transloco) }]" />
+          <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">{{ 'campaigns.title' | transloco }}</h1>
           <p class="text-sm text-ink-muted mt-1">
-            Create, manage, and publish quota subscription campaigns within treasury limits.
+            {{ 'campaigns.subtitle' | transloco }}
           </p>
         </div>
 
         @if (auth.isAdmin()) {
           <ui-button variant="primary" (clicked)="openCreateDrawer()">
-            + New Campaign
+            + {{ 'campaigns.newCampaign' | transloco }}
           </ui-button>
         }
       </header>
@@ -76,32 +79,32 @@ import {
       @if (errorMessage()) {
         <ui-alert
           tone="error"
-          title="Failed to load campaigns"
+          [title]="'campaigns.loadErrorTitle' | transloco"
           [message]="errorMessage()!"
           code="CAMPAIGNS_API_ERROR"
-          actionLabel="Retry"
+          [actionLabel]="'common.retry' | transloco"
           (actionClicked)="loadCampaigns()"
         />
       }
 
-      <section aria-label="Campaigns Summary" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <section [attr.aria-label]="'campaigns.summaryAria' | transloco" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <ui-stat-card
-          label="Total Campaigns"
+          [label]="'campaigns.kpi.total' | transloco"
           [value]="campaigns().length"
           [loading]="isLoading()"
         />
         <ui-stat-card
-          label="Active Campaigns"
+          [label]="'campaigns.kpi.active' | transloco"
           [value]="activeCount()"
           tone="active"
           [loading]="isLoading()"
         />
         <ui-stat-card
-          label="Treasury Available"
+          [label]="'campaigns.kpi.treasuryAvailable' | transloco"
           [value]="treasuryAvailableFormatted()"
           tone="brand"
           [loading]="isLoading()"
-          tooltip="Remaining unreserved quotas available in treasury"
+          [tooltip]="'campaigns.kpi.treasuryAvailableTooltip' | transloco"
         />
       </section>
 
@@ -111,15 +114,15 @@ import {
             <div class="w-full sm:w-72">
               <ui-input
                 type="search"
-                placeholder="Search campaigns..."
-                ariaLabel="Search campaigns"
+                [placeholder]="'campaigns.filters.searchPlaceholder' | transloco"
+                [ariaLabel]="'campaigns.filters.searchAria' | transloco"
                 [ngModel]="searchTerm()"
                 (ngModelChange)="searchTerm.set($event)"
               />
             </div>
             <div class="w-full sm:w-44">
               <ui-select
-                ariaLabel="Filter by status"
+                [ariaLabel]="'campaigns.filters.statusAria' | transloco"
                 [options]="statusFilterOptions"
                 [ngModel]="statusFilter()"
                 (ngModelChange)="statusFilter.set($event)"
@@ -128,7 +131,7 @@ import {
           </div>
 
           <span class="text-xs text-ink-muted tabular-nums shrink-0">
-            {{ filteredCampaigns().length }} campaign(s)
+            {{ 'campaigns.filters.count' | transloco: { count: filteredCampaigns().length } }}
           </span>
         </div>
 
@@ -136,10 +139,10 @@ import {
           [data]="filteredCampaigns()"
           trackBy="id"
           [loading]="isLoading()"
-          emptyTitle="No campaigns found"
-          emptyDescription="Create a new Draft campaign or adjust your filters."
+          [emptyTitle]="'campaigns.table.emptyTitle' | transloco"
+          [emptyDescription]="'campaigns.table.emptyDescription' | transloco"
         >
-          <ui-column key="name" header="Campaign" [sortable]="true">
+          <ui-column key="name" [header]="'campaigns.table.campaign' | transloco" [sortable]="true">
             <ng-template uiCell let-row>
               <div>
                 <div class="flex flex-wrap items-center gap-2">
@@ -147,75 +150,75 @@ import {
                   @if (row.isLotBound && (row.boundLotCount ?? 0) > 0) {
                     <ui-badge
                       tone="brand"
-                      tooltip="Campaign settles against specific bound Treasury lots"
+                      [tooltip]="'campaigns.table.lotsBoundTooltip' | transloco"
                     >
-                      {{ row.boundLotCount }} lot{{ row.boundLotCount === 1 ? '' : 's' }} bound
+                      {{ 'campaigns.table.lotsBound' | transloco: { count: row.boundLotCount } }}
                     </ui-badge>
                   } @else {
                     <ui-badge
                       tone="neutral"
-                      tooltip="Unbound campaign — settles FIFO against unreserved Treasury lots"
+                      [tooltip]="'campaigns.table.unboundTooltip' | transloco"
                     >
-                      Unbound
+                      {{ 'campaigns.table.unbound' | transloco }}
                     </ui-badge>
                   }
                 </div>
                 <p class="text-[11px] text-ink-muted">
-                  Vesting {{ row.vestingMonths }}m · Lock-up {{ row.lockUpMonths }}m
+                  {{ 'campaigns.table.termsSummary' | transloco: { vesting: row.vestingMonths, lockup: row.lockUpMonths } }}
                 </p>
               </div>
             </ng-template>
           </ui-column>
 
-          <ui-column key="startDate" header="Period">
+          <ui-column key="startDate" [header]="'campaigns.table.period' | transloco">
             <ng-template uiCell let-row>
               <span class="font-mono text-xs text-ink-secondary">
-                {{ row.startDate }} → {{ row.endDate }}
+                {{ fmt.formatDate(row.startDate) }} → {{ fmt.formatDate(row.endDate) }}
               </span>
             </ng-template>
           </ui-column>
 
-          <ui-column key="remainingQuotas" header="Quotas (Rem / Total)" [numeric]="true" align="end">
+          <ui-column key="remainingQuotas" [header]="'campaigns.table.quotas' | transloco" [numeric]="true" align="end">
             <ng-template uiCell let-row>
               <span class="font-mono tabular-nums">
-                {{ row.remainingQuotas.toLocaleString('en-US') }} / {{ row.totalQuotas.toLocaleString('en-US') }}
+                {{ fmt.formatNumber(row.remainingQuotas) }} / {{ fmt.formatNumber(row.totalQuotas) }}
               </span>
             </ng-template>
           </ui-column>
 
-          <ui-column key="unitPrice" header="Unit Price" [numeric]="true" align="end">
+          <ui-column key="unitPrice" [header]="'campaigns.table.unitPrice' | transloco" [numeric]="true" align="end">
             <ng-template uiCell let-row>
               <span class="font-mono tabular-nums">
-                R$ {{ row.unitPrice.toFixed(2) }}
+                {{ fmt.formatCurrency(row.unitPrice) }}
               </span>
             </ng-template>
           </ui-column>
 
-          <ui-column key="status" header="Status">
+          <ui-column key="status" [header]="'common.status' | transloco">
             <ng-template uiCell let-row>
               <ui-badge [tone]="statusTone(row.status)">
-                {{ row.status }}
+                {{ ('enums.campaignStatus.' + row.status) | transloco }}
               </ui-badge>
             </ng-template>
           </ui-column>
 
-          <ui-column key="actions" header="Actions" align="end">
+          <ui-column key="actions" [header]="'common.actions' | transloco" align="end">
             <ng-template uiCell let-row>
               <div class="flex items-center justify-end gap-2">
                 <ui-button variant="ghost" size="sm" (clicked)="viewDetails(row)">
-                  View Details
+                  {{ 'campaigns.table.viewDetails' | transloco }}
                 </ui-button>
                 @if (auth.isAdmin()) {
                   @if (row.status === 'Draft') {
                     <ui-button variant="secondary" size="sm" (clicked)="openEditDrawer(row)">
-                      Edit
+                      {{ 'common.edit' | transloco }}
                     </ui-button>
                     <ui-button variant="primary" size="sm" (clicked)="publishCampaign(row)">
-                      Publish
+                      {{ 'campaigns.table.publish' | transloco }}
                     </ui-button>
                   } @else if (row.status === 'Active') {
                     <ui-button variant="danger" size="sm" (clicked)="closeCampaign(row)">
-                      Close
+                      {{ 'campaigns.table.close' | transloco }}
                     </ui-button>
                   }
                 }
@@ -227,8 +230,8 @@ import {
 
       @if (drawerOpen()) {
         <ui-drawer
-          [title]="editingId() ? 'Edit Draft Campaign' : 'New Campaign'"
-          subtitle="Configure campaign terms. Quota allocation cannot exceed treasury availability."
+          [title]="(editingId() ? 'campaigns.drawer.editTitle' : 'campaigns.drawer.newTitle') | transloco"
+          [subtitle]="'campaigns.drawer.subtitle' | transloco"
           (closed)="closeDrawer()"
         >
           <form [formGroup]="form" (ngSubmit)="saveDraft()" class="p-6 space-y-4">
@@ -238,15 +241,15 @@ import {
 
             <ui-input
               id="campaign-name"
-              label="Campaign Name"
+              [label]="'campaigns.drawer.name' | transloco"
               formControlName="name"
-              placeholder="e.g. 2027 H1 Partnership Expansion"
+              [placeholder]="'campaigns.drawer.namePlaceholder' | transloco"
               [errors]="getFieldErrors('name')"
             />
 
             <ui-datepicker
               id="campaign-period"
-              label="Campaign Period"
+              [label]="'campaigns.drawer.period' | transloco"
               mode="range"
               formControlName="period"
               [errors]="getFieldErrors('period')"
@@ -255,16 +258,16 @@ import {
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <ui-input
                 id="campaign-quotas"
-                label="Total Quotas"
+                [label]="'campaigns.drawer.totalQuotas' | transloco"
                 type="number"
                 [min]="1"
                 formControlName="totalQuotas"
-                [hint]="'Max available: ' + treasuryAvailableFormatted()"
+                [hint]="'campaigns.drawer.maxAvailable' | transloco: { max: treasuryAvailableFormatted() }"
                 [errors]="getFieldErrors('totalQuotas')"
               />
               <ui-input
                 id="campaign-price"
-                label="Unit Price (R$)"
+                [label]="'campaigns.drawer.unitPrice' | transloco"
                 mask="currency"
                 formControlName="unitPrice"
                 [errors]="getFieldErrors('unitPrice')"
@@ -274,14 +277,14 @@ import {
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <ui-input
                 id="campaign-vesting"
-                label="Vesting (months)"
+                [label]="'campaigns.drawer.vestingMonths' | transloco"
                 type="number"
                 [min]="0"
                 formControlName="vestingMonths"
               />
               <ui-input
                 id="campaign-lockup"
-                label="Lock-up (months)"
+                [label]="'campaigns.drawer.lockUpMonths' | transloco"
                 type="number"
                 [min]="0"
                 formControlName="lockUpMonths"
@@ -289,19 +292,19 @@ import {
             </div>
 
             <section
-              aria-label="Treasury Lot Binding"
+              [attr.aria-label]="'campaigns.drawer.bindSectionAria' | transloco"
               class="rounded-control border border-edge bg-canvas-subtle p-4 space-y-3"
             >
               <div class="flex items-start justify-between gap-3">
                 <div>
-                  <h3 class="text-sm font-semibold text-ink">Bind Treasury Lots (Optional)</h3>
+                  <h3 class="text-sm font-semibold text-ink">{{ 'campaigns.drawer.bindTitle' | transloco }}</h3>
                   <p class="text-xs text-ink-muted mt-0.5">
-                    Reserve specific Active Treasury lots for this Draft. Unbound campaigns settle FIFO.
+                    {{ 'campaigns.drawer.bindSubtitle' | transloco }}
                   </p>
                 </div>
                 <ui-switch
                   id="campaign-bind-lots-toggle"
-                  label="Bind lots"
+                  [label]="'campaigns.drawer.bindToggle' | transloco"
                   size="sm"
                   [ngModel]="bindLotsEnabled()"
                   [ngModelOptions]="{ standalone: true }"
@@ -312,14 +315,14 @@ import {
               @if (bindLotsEnabled()) {
                 <div class="space-y-2">
                   <div class="flex items-center justify-between text-xs">
-                    <span class="text-ink-secondary font-medium">Allocation Progress</span>
+                    <span class="text-ink-secondary font-medium">{{ 'campaigns.drawer.allocationProgress' | transloco }}</span>
                     <span class="font-mono tabular-nums font-semibold text-ink">
-                      {{ totalBoundAllocated().toLocaleString('en-US') }} /
-                      {{ currentTotalQuotas().toLocaleString('en-US') }} quotas
+                      {{ fmt.formatNumber(totalBoundAllocated()) }} /
+                      {{ fmt.formatNumber(currentTotalQuotas()) }} {{ 'common.quotas' | transloco }}
                     </span>
                   </div>
                   <ui-progress
-                    label="Bound lot allocation"
+                    [label]="'campaigns.drawer.allocationBarLabel' | transloco"
                     [value]="totalBoundAllocated()"
                     [max]="currentTotalQuotas() || 1"
                     [tone]="allocationProgressTone()"
@@ -340,10 +343,10 @@ import {
                           {{ lot.id }}
                         </p>
                         <p class="text-[11px] text-ink-muted">
-                          {{ lot.origin === 'CapitalIncrease' ? 'Capital Increase' : lot.origin }} ·
-                          Acquired {{ lot.acquisitionDate }} ·
+                          {{ ('enums.lotOrigin.' + lot.origin) | transloco }} ·
+                          {{ 'campaigns.drawer.acquiredPrefix' | transloco }} {{ fmt.formatDate(lot.acquisitionDate) }} ·
                           <span class="font-mono tabular-nums font-semibold text-status-active">
-                            {{ free.toLocaleString('en-US') }} free
+                            {{ fmt.formatNumber(free) }} {{ 'campaigns.drawer.freeSuffix' | transloco }}
                           </span>
                         </p>
                       </div>
@@ -368,10 +371,10 @@ import {
                   <ui-button
                     variant="ghost"
                     size="sm"
-                    tooltip="Clear all lot allocations and revert to unbound mode"
+                    [tooltip]="'campaigns.drawer.clearUnbindTooltip' | transloco"
                     (clicked)="clearLotBindings()"
                   >
-                    Clear / Unbind All
+                    {{ 'campaigns.drawer.clearUnbindAll' | transloco }}
                   </ui-button>
                 </div>
               }
@@ -379,10 +382,10 @@ import {
 
             <div class="flex justify-end gap-2 pt-4 border-t border-edge">
               <ui-button variant="secondary" (clicked)="closeDrawer()">
-                Cancel
+                {{ 'common.cancel' | transloco }}
               </ui-button>
               <ui-button variant="primary" type="submit" [loading]="saving()">
-                Save Draft
+                {{ 'campaigns.drawer.saveDraft' | transloco }}
               </ui-button>
             </div>
           </form>
@@ -392,6 +395,8 @@ import {
   `
 })
 export class CampaignsComponent implements OnInit {
+  private readonly apiErrors = inject(ApiErrorTranslatorService);
+  readonly fmt = inject(LocaleFormatService);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
@@ -435,7 +440,7 @@ export class CampaignsComponent implements OnInit {
   );
 
   readonly treasuryAvailableFormatted = computed(() =>
-    this.availableInTreasury().toLocaleString('en-US')
+    this.fmt.formatNumber(this.availableInTreasury())
   );
 
   readonly filteredCampaigns = computed(() => {
@@ -475,7 +480,7 @@ export class CampaignsComponent implements OnInit {
     const total = this.currentTotalQuotas();
     const sum = this.totalBoundAllocated();
     if (sum !== total) {
-      return `Bound lot allocations (${sum.toLocaleString('en-US')}) must equal Total Quotas (${total.toLocaleString('en-US')}).`;
+      return `Bound lot allocations (${this.fmt.formatNumber(sum)}) must equal Total Quotas (${this.fmt.formatNumber(total)}).`;
     }
     return null;
   });
@@ -507,7 +512,7 @@ export class CampaignsComponent implements OnInit {
         this.isLoading.set(false);
       },
       error: (err) => {
-        const parsed = parseApiError(err);
+        const parsed = this.apiErrors.parse(err);
         this.errorMessage.set(parsed.message || 'Could not retrieve subscription campaigns.');
         this.isLoading.set(false);
       }
@@ -624,7 +629,7 @@ export class CampaignsComponent implements OnInit {
       const sum = allocations.reduce((s, a) => s + a.allocatedQuotas, 0);
       if (sum !== totalQuotas) {
         this.formError.set(
-          `Bound lot allocations (${sum.toLocaleString('en-US')}) must equal Total Quotas (${totalQuotas.toLocaleString('en-US')}).`
+          `Bound lot allocations (${this.fmt.formatNumber(sum)}) must equal Total Quotas (${this.fmt.formatNumber(totalQuotas)}).`
         );
         return;
       }
@@ -656,7 +661,7 @@ export class CampaignsComponent implements OnInit {
       },
       error: (err) => {
         this.saving.set(false);
-        const parsed = parseApiError(err);
+        const parsed = this.apiErrors.parse(err);
         this.formError.set(parsed.message || 'Failed to save campaign.');
       }
     });
@@ -678,7 +683,7 @@ export class CampaignsComponent implements OnInit {
         this.loadCampaigns();
       },
       error: (err) => {
-        const parsed = parseApiError(err);
+        const parsed = this.apiErrors.parse(err);
         this.toast.error(parsed.message || 'Failed to publish campaign.');
       }
     });
@@ -700,7 +705,7 @@ export class CampaignsComponent implements OnInit {
         this.loadCampaigns();
       },
       error: (err) => {
-        const parsed = parseApiError(err);
+        const parsed = this.apiErrors.parse(err);
         this.toast.error(parsed.message || 'Failed to close campaign.');
       }
     });

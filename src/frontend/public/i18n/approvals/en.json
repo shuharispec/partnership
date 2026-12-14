@@ -1,0 +1,68 @@
+{
+  "breadcrumb": "Approvals",
+  "title": "Approval Queue",
+  "subtitle": "Review, approve, or reject partner quota adhesion requests before updating campaign balance and Cap Table.",
+  "refreshTooltip": "Reload adhesion requests from the server",
+  "loadErrorTitle": "Failed to load approval queue",
+  "summaryAria": "Approval Queue Summary",
+  "kpi": {
+    "pendingApprovals": "Pending Approvals",
+    "pendingApprovalsTooltip": "Adhesion requests awaiting Admin review",
+    "pendingQuotas": "Pending Quotas",
+    "pendingQuotasTooltip": "Total quotas requested across all pending items",
+    "pendingInvestment": "Pending Investment",
+    "pendingInvestmentTooltip": "Aggregate financial volume awaiting approval",
+    "approvedRequests": "Approved Requests",
+    "approvedRequestsTooltip": "Adhesion requests already settled into Cap Table"
+  },
+  "filters": {
+    "searchPlaceholder": "Search partner or campaign...",
+    "searchAria": "Search partner or campaign",
+    "statusAria": "Filter by status",
+    "campaignAria": "Filter by campaign",
+    "allStatuses": "All statuses",
+    "allCampaigns": "All campaigns",
+    "requestsCount": "{{count}} request(s)"
+  },
+  "table": {
+    "emptyTitle": "No adhesion requests found",
+    "emptyDescription": "There are no requests matching the selected filters.",
+    "partner": "Partner",
+    "campaign": "Campaign",
+    "requestedQuotas": "Requested Quotas",
+    "totalAmount": "Total Amount",
+    "submitted": "Submitted",
+    "remainingPrefix": "Rem:",
+    "closedTooltip": "Closed campaigns cannot accept new approvals",
+    "insufficientBalance": "Insufficient balance",
+    "insufficientBalanceTooltip": "Requested quotas exceed remaining campaign balance",
+    "perQuota": "/ quota"
+  },
+  "actions": {
+    "approve": "Approve",
+    "reject": "Reject",
+    "rejectTooltip": "Reject request with mandatory justification",
+    "approveInactiveTooltip": "Only requests from Active campaigns can be approved",
+    "approveInsufficientTooltip": "Insufficient campaign balance ({{remaining}} remaining)",
+    "approveTooltip": "Approve request, debit campaign balance, and update Cap Table"
+  },
+  "confirm": {
+    "title": "Approve adhesion request?",
+    "message": "Approve {{quotas}} quotas ({{amount}}) for {{partner}} in \"{{campaign}}\"? This will debit the campaign balance and update the Cap Table.",
+    "confirmLabel": "Approve Adhesion"
+  },
+  "toasts": {
+    "approved": "Approved {{quotas}} quotas for {{partner}}. Cap Table updated.",
+    "rejected": "Rejected adhesion request for {{partner}}."
+  },
+  "rejectDialog": {
+    "title": "Reject Adhesion Request",
+    "subtitle": "Provide a clear justification for rejecting this adhesion request.",
+    "label": "Rejection justification",
+    "placeholder": "Explain why this adhesion request is being rejected...",
+    "hint": "Required (3 to 500 characters). Cap Table and campaign balance will remain unchanged.",
+    "confirm": "Confirm Rejection",
+    "minLength": "Justification must be at least 3 characters.",
+    "maxLength": "Justification must not exceed 500 characters."
+  }
+}

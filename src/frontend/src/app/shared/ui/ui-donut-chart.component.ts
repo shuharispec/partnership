@@ -1,4 +1,5 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
+import { LocaleFormatService } from '../../core/i18n/locale-format.service';
 import { computeDonutSegments, type UiDonutSegment } from './ui-donut-chart.util';
 import { UiTooltipDirective } from './ui-tooltip.directive';
 
@@ -89,6 +90,7 @@ export { type UiDonutSegment } from './ui-donut-chart.util';
   `
 })
 export class UiDonutChartComponent {
+  private readonly fmt = inject(LocaleFormatService);
   readonly segments = input.required<readonly UiDonutSegment[]>();
   readonly centerLabel = input('Total');
   readonly centerValue = input<string | number | null>(null);
@@ -100,9 +102,7 @@ export class UiDonutChartComponent {
     this.segments().reduce((acc, s) => acc + Math.max(0, s.value), 0)
   );
 
-  readonly totalFormatted = computed(() =>
-    this.total().toLocaleString('pt-BR')
-  );
+  readonly totalFormatted = computed(() => this.fmt.formatNumber(this.total()));
 
   readonly computedSegments = computed(() => computeDonutSegments(this.segments()));
 }

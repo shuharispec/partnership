@@ -1,0 +1,57 @@
+{
+  "breadcrumbRoot": "Diretório",
+  "title": "Pessoas e Sócios",
+  "subtitle": "Diretório unificado de pessoas cadastradas, usuários do sistema e sócios promovidos. Use as ações da linha para promover, conceder Admin, editar ou excluir.",
+  "summaryAria": "Resumo do Diretório",
+  "kpi": {
+    "totalUsers": "Total de Usuários",
+    "partners": "Sócios",
+    "admins": "Administradores",
+    "pendingPromotion": "Aguardando Promoção"
+  },
+  "filters": {
+    "quickFiltersAria": "Filtros rápidos",
+    "allUsers": "Todos os Usuários ({{count}})",
+    "partners": "Sócios ({{count}})",
+    "admins": "Administradores ({{count}})",
+    "pendingPromotion": "Aguardando Promoção ({{count}})",
+    "searchAria": "Buscar pessoas e sócios",
+    "searchPlaceholder": "Buscar nome, CPF/CNPJ ou e-mail…",
+    "tierAria": "Filtrar por categoria",
+    "allTiers": "Todas as Categorias",
+    "statusAria": "Filtrar por status",
+    "allStatuses": "Todos os Status",
+    "clearFilters": "Limpar filtros"
+  },
+  "table": {
+    "person": "Pessoa",
+    "name": "Nome / E-mail",
+    "taxId": "CPF/CNPJ",
+    "roles": "Perfis",
+    "tier": "Categoria",
+    "status": "Status",
+    "pendingPromotion": "Aguardando Promoção",
+    "promoteToPartner": "Promover a Sócio",
+    "grantAdmin": "Conceder Admin",
+    "personActionsAria": "Ações da pessoa",
+    "emptyTitle": "Nenhuma pessoa ou sócio encontrado",
+    "emptyDescription": "Ajuste seus filtros ou aguarde o cadastro de usuários em /register."
+  },
+  "form": {
+    "editTitle": "Editar Sócio",
+    "promoteTitle": "Promover Pessoa a Sócio",
+    "editSubtitle": "Atualize o perfil pessoal, categoria ou status do ciclo de vida.",
+    "promoteSubtitle": "Defina a categoria inicial de Sócio e o status para esta pessoa cadastrada.",
+    "selectedPerson": "Pessoa Selecionada",
+    "taxIdPrefix": "CPF/CNPJ:",
+    "fullName": "Nome Completo",
+    "fullNamePlaceholder": "Acme Logística Ltda.",
+    "taxId": "CPF/CNPJ",
+    "taxIdHint": "Caracteres alfanuméricos são normalizados automaticamente (máx. 32).",
+    "contactEmail": "E-mail de Contato",
+    "tier": "Categoria",
+    "status": "Status",
+    "saveChanges": "Salvar Alterações",
+    "promoteSubmit": "Promover a Sócio"
+  }
+}

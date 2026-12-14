@@ -1,0 +1,57 @@
+{
+  "breadcrumbRoot": "Directory",
+  "title": "People & Partners",
+  "subtitle": "Unified directory of registered people, partnership users, and promoted partners. Use row actions to promote, grant Admin, edit, or delete.",
+  "summaryAria": "Directory Summary",
+  "kpi": {
+    "totalUsers": "Total Users",
+    "partners": "Partners",
+    "admins": "Admins",
+    "pendingPromotion": "Pending Promotion"
+  },
+  "filters": {
+    "quickFiltersAria": "Quick filters",
+    "allUsers": "All Users ({{count}})",
+    "partners": "Partners ({{count}})",
+    "admins": "Admins ({{count}})",
+    "pendingPromotion": "Pending Promotion ({{count}})",
+    "searchAria": "Search people and partners",
+    "searchPlaceholder": "Search name, Tax ID, or email…",
+    "tierAria": "Filter by tier",
+    "allTiers": "All Tiers",
+    "statusAria": "Filter by status",
+    "allStatuses": "All Statuses",
+    "clearFilters": "Clear filters"
+  },
+  "table": {
+    "person": "Person",
+    "name": "Name / Email",
+    "taxId": "Tax ID",
+    "roles": "Roles",
+    "tier": "Tier",
+    "status": "Status",
+    "pendingPromotion": "Pending Promotion",
+    "promoteToPartner": "Promote to Partner",
+    "grantAdmin": "Grant Admin",
+    "personActionsAria": "Person actions",
+    "emptyTitle": "No people found",
+    "emptyDescription": "Adjust your filters or wait for users to register via /register."
+  },
+  "form": {
+    "editTitle": "Edit Partner",
+    "promoteTitle": "Promote Person to Partner",
+    "editSubtitle": "Update personal profile, tier, or lifecycle status.",
+    "promoteSubtitle": "Assign the initial Partner tier and lifecycle status for this registered person.",
+    "selectedPerson": "Selected Person",
+    "taxIdPrefix": "Tax ID:",
+    "fullName": "Full Name",
+    "fullNamePlaceholder": "Acme Logistics Ltd.",
+    "taxId": "Tax ID",
+    "taxIdHint": "Alphanumeric characters are normalized automatically (max 32).",
+    "contactEmail": "Contact Email",
+    "tier": "Tier",
+    "status": "Status",
+    "saveChanges": "Save Changes",
+    "promoteSubmit": "Promote to Partner"
+  }
+}

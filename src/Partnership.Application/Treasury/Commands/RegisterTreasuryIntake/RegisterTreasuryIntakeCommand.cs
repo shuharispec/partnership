@@ -22,22 +22,27 @@ public sealed class RegisterTreasuryIntakeCommandValidator : AbstractValidator<R
     {
         RuleFor(x => x.TotalQuotas)
             .GreaterThan(0)
+            .WithErrorCode("treasury.total_quotas_invalid")
             .WithMessage("Total quotas must be greater than zero.");
 
         RuleFor(x => x.UnitAccountingValue)
             .GreaterThanOrEqualTo(0)
+            .WithErrorCode("treasury.unit_value_invalid")
             .WithMessage("Unit accounting value cannot be negative.");
 
         RuleFor(x => x.Origin)
             .IsInEnum()
+            .WithErrorCode("treasury.origin_invalid")
             .WithMessage("Invalid quota lot origin.");
 
         RuleFor(x => x.AcquisitionDate)
             .Must(d => d <= DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime))
+            .WithErrorCode("treasury.acquisition_date_future")
             .WithMessage("Acquisition date cannot be in the future.");
 
         RuleFor(x => x.Notes)
-            .MaximumLength(1000);
+            .MaximumLength(1000)
+            .WithErrorCode("treasury.notes_too_long");
     }
 }
 

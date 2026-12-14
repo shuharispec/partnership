@@ -1,0 +1,96 @@
+{
+  "breadcrumb": "Treasury",
+  "title": "Treasury & Quota Lots",
+  "subtitle": "Control authorized equity lots, register treasury intakes, transfer or split lots, and perform audited write-offs.",
+  "registerIntake": "Register Intake",
+  "newIntakeBtn": "+ New Intake",
+  "newIntakeTooltip": "Register a new Treasury quota intake (aporte)",
+  "loadErrorTitle": "Failed to load Treasury lots",
+  "summaryAria": "Treasury Equity Summary",
+  "kpi": {
+    "totalAuthorized": "Total Authorized",
+    "totalAuthorizedTooltip": "Sum of totalQuotas across all active/exhausted lots",
+    "inTreasury": "In Treasury",
+    "inTreasuryTooltip": "Total quotas currently held in Treasury lots",
+    "distributed": "Distributed",
+    "distributedTooltip": "Total quotas allocated across Partner lots",
+    "reserved": "Reserved",
+    "reservedTooltip": "Quotas reserved by active campaigns or locked"
+  },
+  "empty": {
+    "initialTitle": "No quota lots registered yet",
+    "initialDescription": "Register your first Treasury quota intake (aporte) to initialize authorized equity stock.",
+    "filteredTitle": "No matching quota lots",
+    "filteredDescription": "Adjust your filters or register a new Treasury intake."
+  },
+  "card": {
+    "title": "Quota Lots",
+    "subtitle": "Filter by owner type, status, or search by partner, origin, or notes"
+  },
+  "filters": {
+    "searchPlaceholder": "Lot ID, partner, origin, or notes...",
+    "ownerType": "Owner Type",
+    "allOwners": "All Owners",
+    "allStatuses": "All Statuses"
+  },
+  "table": {
+    "owner": "Owner",
+    "origin": "Origin",
+    "acquisitionDate": "Acquisition Date",
+    "quotas": "Quotas",
+    "unitValue": "Unit Value",
+    "availShort": "avail",
+    "cmpResShort": "cmp res",
+    "lockShort": "lock",
+    "splitBadge": "Split",
+    "view": "View",
+    "viewTooltip": "Inspect lot breakdown, lineage, and audit history",
+    "transfer": "Transfer",
+    "transferTooltip": "Transfer or split available quotas from this lot",
+    "writeOff": "Write-Off",
+    "writeOffTooltip": "Cancel available quotas from this Treasury lot"
+  },
+  "intakeDialog": {
+    "title": "New Treasury Intake (Aporte)",
+    "description": "Register a new Treasury quota lot to increase authorized and available equity stock.",
+    "totalQuotas": "Total Quotas",
+    "totalQuotasPlaceholder": "e.g. 1000",
+    "totalQuotasHint": "Strictly positive integer (> 0)",
+    "unitValue": "Unit Accounting Value (BRL)",
+    "unitValuePlaceholder": "e.g. 10.00",
+    "unitValueHint": "Non-negative (>= 0.00)",
+    "origin": "Origin",
+    "acquisitionDate": "Acquisition Date",
+    "acquisitionDateHint": "Cannot be in the future",
+    "notes": "Notes (optional)",
+    "notesPlaceholder": "Board resolution, capital increase reference, or audit context...",
+    "submit": "Register Intake"
+  },
+  "writeOffDialog": {
+    "title": "Treasury Quota Write-Off (Baixa)",
+    "description": "Cancel available quotas from this Treasury lot. Locked or in-negotiation quotas cannot be written off.",
+    "available": "Available",
+    "locked": "Locked",
+    "inNegotiation": "In Negotiation",
+    "campaignCapTitle": "Active campaign reservation cap",
+    "quantity": "Quantity to Write Off",
+    "quantityPlaceholder": "e.g. 100",
+    "reason": "Mandatory Justification",
+    "reasonPlaceholder": "Explain why these Treasury quotas are being cancelled...",
+    "reasonHint": "Required (5 to 500 characters). Appended to lot history.",
+    "confirm": "Confirm Write-Off"
+  },
+  "transferDialog": {
+    "title": "Transfer or Split Quota Lot",
+    "description": "Reassign the entire lot (transfer) or split available quotas into a new child lot.",
+    "quantity": "Quantity to Transfer",
+    "targetOwnerType": "Target Owner Type",
+    "targetPartner": "Target Partner",
+    "reason": "Mandatory Justification",
+    "confirm": "Confirm Transfer"
+  },
+  "detailDialog": {
+    "title": "Quota Lot Details",
+    "description": "Lot breakdown, campaign reservations, lineage, and audit history."
+  }
+}

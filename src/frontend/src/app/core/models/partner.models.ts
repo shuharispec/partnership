@@ -67,6 +67,7 @@ export interface ProblemDetails {
   code?: string;
   traceId?: string;
   errors?: Record<string, string[]>;
+  errorCodes?: Record<string, string[]>;
 }
 
 export interface ParsedApiError {
@@ -74,4 +75,5 @@ export interface ParsedApiError {
   message: string;
   code?: string;
   fieldErrors: Record<string, string[]>;
+  fieldErrorCodes?: Record<string, string[]>;
 }

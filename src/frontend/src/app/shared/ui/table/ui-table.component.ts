@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { UiAlertComponent } from '../ui-alert.component';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { UiButtonComponent } from '../ui-button.component';
 import { UiCheckboxComponent } from '../ui-checkbox.component';
 import { UiEmptyStateComponent } from '../ui-empty-state.component';
@@ -63,6 +64,7 @@ export class UiColumnDirective {
   imports: [
     CommonModule,
     FormsModule,
+    TranslocoPipe,
     CdkTableModule,
     UiAlertComponent,
     UiButtonComponent,
@@ -189,7 +191,7 @@ export class UiColumnDirective {
           class="px-4 py-2.5 border-t border-edge bg-canvas-subtle rounded-b-hpanel flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-ink-secondary"
         >
           <span class="tabular-nums">
-            Page {{ page() }} of {{ totalPages() }} ({{ totalCount() }} total)
+            {{ 'common.paginationSummary' | transloco: { page: page(), totalPages: totalPages(), total: totalCount() } }}
           </span>
           <div class="flex items-center gap-2">
             <ui-button
@@ -198,7 +200,7 @@ export class UiColumnDirective {
               [disabled]="page() <= 1"
               (clicked)="goToPage(page() - 1)"
             >
-              Previous
+              {{ 'common.previous' | transloco }}
             </ui-button>
             <ui-button
               variant="secondary"
@@ -206,7 +208,7 @@ export class UiColumnDirective {
               [disabled]="page() >= totalPages()"
               (clicked)="goToPage(page() + 1)"
             >
-              Next
+              {{ 'common.next' | transloco }}
             </ui-button>
           </div>
         </footer>

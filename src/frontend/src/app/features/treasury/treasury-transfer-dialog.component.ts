@@ -1,6 +1,8 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { Component, computed, inject, signal } from '@angular/core';
+import { LocaleFormatService } from '../../core/i18n/locale-format.service';
 import { FormsModule } from '@angular/forms';
+import { TranslocoPipe } from '@jsverse/transloco';
 import {
   LotTransferRequest,
   QuotaLotDto,
@@ -36,6 +38,7 @@ export interface TreasuryTransferDialogData {
   standalone: true,
   imports: [
     FormsModule,
+    TranslocoPipe,
     UiAlertComponent,
     UiBadgeComponent,
     UiButtonComponent,
@@ -47,8 +50,8 @@ export interface TreasuryTransferDialogData {
   ],
   template: `
     <ui-dialog
-      title="Transfer / Split Quota Lot"
-      description="Move available quotas to another holder. Full transfers reassign the lot; partial transfers create a child lot preserving origin and accounting value."
+      [title]="'treasury.transferDialog.title' | transloco"
+      [description]="'treasury.transferDialog.description' | transloco"
       size="md"
       [dismissible]="true"
       (closed)="dialogRef.close(null)"
@@ -59,11 +62,11 @@ export interface TreasuryTransferDialogData {
             <div class="flex items-center gap-2">
               <span class="font-mono font-semibold text-ink">{{ data.lot.id }}</span>
               <ui-badge [tone]="data.lot.ownerType === 'Treasury' ? 'brand' : 'neutral'">
-                {{ data.lot.ownerType === 'Treasury' ? 'Treasury' : data.lot.partnerName || 'Partner' }}
+                {{ data.lot.ownerType === 'Treasury' ? ('enums.lotOwnerType.Treasury' | transloco) : data.lot.partnerName || ('enums.lotOwnerType.Partner' | transloco) }}
               </ui-badge>
             </div>
             <span class="font-mono text-ink-secondary">
-              {{ data.lot.origin }} · {{ data.lot.acquisitionDate }}
+              {{ ('enums.lotOrigin.' + data.lot.origin) | transloco }} · {{ fmt.formatDate(data.lot.acquisitionDate) }}
             </span>
           </div>
 
@@ -71,25 +74,25 @@ export interface TreasuryTransferDialogData {
             <div>
               <span class="block text-[11px] text-ink-muted">Total</span>
               <strong class="font-mono tabular-nums text-ink">
-                {{ data.lot.totalQuotas.toLocaleString('en-US') }}
+                {{ fmt.formatNumber(data.lot.totalQuotas) }}
               </strong>
             </div>
             <div>
               <span class="block text-[11px] text-ink-muted">Available</span>
               <strong class="font-mono tabular-nums text-status-active">
-                {{ data.lot.availableQuotas.toLocaleString('en-US') }}
+                {{ fmt.formatNumber(data.lot.availableQuotas) }}
               </strong>
             </div>
             <div>
               <span class="block text-[11px] text-ink-muted">Locked</span>
               <strong class="font-mono tabular-nums text-ink">
-                {{ data.lot.lockedQuotas.toLocaleString('en-US') }}
+                {{ fmt.formatNumber(data.lot.lockedQuotas) }}
               </strong>
             </div>
             <div>
               <span class="block text-[11px] text-ink-muted">In Neg.</span>
               <strong class="font-mono tabular-nums text-status-pending">
-                {{ data.lot.inNegotiationQuotas.toLocaleString('en-US') }}
+                {{ fmt.formatNumber(data.lot.inNegotiationQuotas) }}
               </strong>
             </div>
           </div>
@@ -187,6 +190,7 @@ export interface TreasuryTransferDialogData {
   `
 })
 export class TreasuryTransferDialogComponent {
+  readonly fmt = inject(LocaleFormatService);
   readonly data = inject<TreasuryTransferDialogData>(DIALOG_DATA);
   readonly dialogRef = inject<DialogRef<LotTransferRequest | null>>(DialogRef);
 
@@ -233,11 +237,11 @@ export class TreasuryTransferDialogComponent {
 
   readonly campaignCapMessage = computed(
     () =>
-      `Aggregate unreserved Treasury is ${this.data.unreservedTreasuryQuotas.toLocaleString('en-US')} quotas due to active campaigns.`
+      `Aggregate unreserved Treasury is ${this.fmt.formatNumber(this.data.unreservedTreasuryQuotas)} quotas due to active campaigns.`
   );
 
   readonly quantityHint = computed(
-    () => `Allowed range: 1 to ${this.maxAllowed().toLocaleString('en-US')} available quotas.`
+    () => `Allowed range: 1 to ${this.fmt.formatNumber(this.maxAllowed())} available quotas.`
   );
 
   readonly outcomePreview = computed<{ title: string; message: string } | null>(() => {
@@ -261,7 +265,7 @@ export class TreasuryTransferDialogComponent {
     const remaining = this.data.lot.totalQuotas - qty;
     return {
       title: 'Partial Transfer (Ledger: Split)',
-      message: `Creates a new child lot of ${qty.toLocaleString('en-US')} quotas for ${targetName} (parent: ${this.data.lot.id}); source lot keeps ${remaining.toLocaleString('en-US')} quotas.`
+      message: `Creates a new child lot of ${this.fmt.formatNumber(qty)} quotas for ${targetName} (parent: ${this.data.lot.id}); source lot keeps ${this.fmt.formatNumber(remaining)} quotas.`
     };
   });
 
@@ -285,12 +289,12 @@ export class TreasuryTransferDialogComponent {
     }
     if (qty > this.data.lot.availableQuotas) {
       return [
-        `Cannot exceed lot available quotas (${this.data.lot.availableQuotas.toLocaleString('en-US')}).`
+        `Cannot exceed lot available quotas (${this.fmt.formatNumber(this.data.lot.availableQuotas)}).`
       ];
     }
     if (this.data.lot.ownerType === 'Treasury' && qty > this.data.unreservedTreasuryQuotas) {
       return [
-        `Cannot exceed unreserved Treasury (${this.data.unreservedTreasuryQuotas.toLocaleString('en-US')}) reserved by active campaigns.`
+        `Cannot exceed unreserved Treasury (${this.fmt.formatNumber(this.data.unreservedTreasuryQuotas)}) reserved by active campaigns.`
       ];
     }
     return [];

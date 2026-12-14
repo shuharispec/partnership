@@ -1,0 +1,96 @@
+{
+  "breadcrumb": "Tesouraria",
+  "title": "Tesouraria e Lotes de Cotas",
+  "subtitle": "Controle lotes autorizados, registre aportes na Tesouraria, transfira ou desdobre lotes e realize baixas auditadas.",
+  "registerIntake": "Registrar Entrada",
+  "newIntakeBtn": "+ Nova Entrada",
+  "newIntakeTooltip": "Registrar nova entrada (aporte) de cotas na Tesouraria",
+  "loadErrorTitle": "Falha ao carregar lotes da Tesouraria",
+  "summaryAria": "Resumo Patrimonial da Tesouraria",
+  "kpi": {
+    "totalAuthorized": "Total Autorizado",
+    "totalAuthorizedTooltip": "Soma de cotas de todos os lotes ativos/esgotados",
+    "inTreasury": "Em Tesouraria",
+    "inTreasuryTooltip": "Total de cotas mantidas atualmente em lotes da Tesouraria",
+    "distributed": "Distribuídas",
+    "distributedTooltip": "Total de cotas alocadas em lotes de Sócios",
+    "reserved": "Reservadas",
+    "reservedTooltip": "Cotas reservadas por campanhas ativas ou bloqueadas"
+  },
+  "empty": {
+    "initialTitle": "Nenhum lote de cotas registrado ainda",
+    "initialDescription": "Registre a primeira entrada (aporte) na Tesouraria para inicializar o estoque autorizado.",
+    "filteredTitle": "Nenhum lote correspondente",
+    "filteredDescription": "Ajuste os filtros ou registre uma nova entrada na Tesouraria."
+  },
+  "card": {
+    "title": "Lotes de Cotas",
+    "subtitle": "Filtre por tipo de titular, status ou busque por sócio, origem ou observações"
+  },
+  "filters": {
+    "searchPlaceholder": "ID do lote, sócio, origem ou observações...",
+    "ownerType": "Tipo de Titular",
+    "allOwners": "Todos os Titulares",
+    "allStatuses": "Todos os Status"
+  },
+  "table": {
+    "owner": "Titular",
+    "origin": "Origem",
+    "acquisitionDate": "Data de Aquisição",
+    "quotas": "Cotas",
+    "unitValue": "Valor Unitário",
+    "availShort": "disp.",
+    "cmpResShort": "res. camp.",
+    "lockShort": "bloq.",
+    "splitBadge": "Desdobrado",
+    "view": "Ver",
+    "viewTooltip": "Inspecionar detalhamento, linhagem e histórico de auditoria do lote",
+    "transfer": "Transferir",
+    "transferTooltip": "Transferir ou desdobrar cotas disponíveis deste lote",
+    "writeOff": "Baixar",
+    "writeOffTooltip": "Cancelar (baixar) cotas disponíveis deste lote da Tesouraria"
+  },
+  "intakeDialog": {
+    "title": "Nova Entrada na Tesouraria (Aporte)",
+    "description": "Registre um novo lote de cotas na Tesouraria para aumentar o estoque autorizado e disponível.",
+    "totalQuotas": "Total de Cotas",
+    "totalQuotasPlaceholder": "ex.: 1000",
+    "totalQuotasHint": "Inteiro estritamente positivo (> 0)",
+    "unitValue": "Valor Contábil Unitário (R$)",
+    "unitValuePlaceholder": "ex.: 10,00",
+    "unitValueHint": "Não negativo (>= 0,00)",
+    "origin": "Origem",
+    "acquisitionDate": "Data de Aquisição",
+    "acquisitionDateHint": "Não pode estar no futuro",
+    "notes": "Observações (opcional)",
+    "notesPlaceholder": "Ata de assembleia, referência de aumento de capital ou contexto de auditoria...",
+    "submit": "Registrar Entrada"
+  },
+  "writeOffDialog": {
+    "title": "Baixa de Cotas da Tesouraria",
+    "description": "Cancele cotas disponíveis deste lote da Tesouraria. Cotas bloqueadas ou em negociação não podem ser baixadas.",
+    "available": "Disponíveis",
+    "locked": "Bloqueadas",
+    "inNegotiation": "Em Negociação",
+    "campaignCapTitle": "Limite de reserva por campanhas ativas",
+    "quantity": "Quantidade para Baixa",
+    "quantityPlaceholder": "ex.: 100",
+    "reason": "Justificativa Obrigatória",
+    "reasonPlaceholder": "Explique por que estas cotas da Tesouraria estão sendo canceladas...",
+    "reasonHint": "Obrigatório (5 a 500 caracteres). Anexado ao histórico do lote.",
+    "confirm": "Confirmar Baixa"
+  },
+  "transferDialog": {
+    "title": "Transferir ou Desdobrar Lote",
+    "description": "Reatribua o lote inteiro (transferência) ou desdobre parte das cotas disponíveis em um novo lote filho.",
+    "quantity": "Quantidade a Transferir",
+    "targetOwnerType": "Titular de Destino",
+    "targetPartner": "Sócio de Destino",
+    "reason": "Justificativa Obrigatória",
+    "confirm": "Confirmar Transferência"
+  },
+  "detailDialog": {
+    "title": "Detalhes do Lote de Cotas",
+    "description": "Composição do lote, reservas de campanhas, linhagem e histórico de auditoria."
+  }
+}

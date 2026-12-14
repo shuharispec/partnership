@@ -1,5 +1,9 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { ApiErrorTranslatorService } from '../../core/i18n/api-error-translator.service';
+import { LanguageService } from '../../core/i18n/language.service';
+import { LocaleFormatService } from '../../core/i18n/locale-format.service';
 import {
   CapTableEvolutionRange,
   CapTableLedgerEntry,
@@ -8,7 +12,6 @@ import {
   CapTableSummary
 } from '../../core/models/cap-table.models';
 import { CapTableApiService } from '../../core/services/cap-table-api.service';
-import { parseApiError } from '../../core/utils/api-error.util';
 import {
   UiAlertComponent,
   UiBadgeComponent,
@@ -86,6 +89,7 @@ function buildDatePresets(): readonly UiDatePreset[] {
   standalone: true,
   imports: [
     FormsModule,
+    TranslocoPipe,
     LedgerDetailDrawerComponent,
     UiAlertComponent,
     UiBadgeComponent,
@@ -112,9 +116,9 @@ function buildDatePresets(): readonly UiDatePreset[] {
           <ui-breadcrumb
             [items]="[{ label: 'Partnership', link: '/dashboard' }, { label: 'Dashboard / Cap Table' }]"
           />
-          <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Dashboard / Cap Table</h1>
+          <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">{{ 'dashboard.title' | transloco }}</h1>
           <p class="text-sm text-ink-muted mt-1">
-            Consolidated equity composition, historical ownership evolution, and immutable movement ledger.
+            {{ 'dashboard.subtitle' | transloco }}
           </p>
         </div>
 
@@ -124,78 +128,78 @@ function buildDatePresets(): readonly UiDatePreset[] {
           [loading]="summaryLoading() || evolutionLoading() || ledgerLoading()"
           (clicked)="refreshAll()"
         >
-          Refresh
+          {{ 'common.refresh' | transloco }}
         </ui-button>
       </header>
 
       @if (summaryError()) {
         <ui-alert
           tone="error"
-          title="Unable to load Cap Table summary"
+          [title]="'dashboard.summaryErrorTitle' | transloco"
           [message]="summaryError()!"
           code="CAP_TABLE_500"
-          actionLabel="Retry"
+          [actionLabel]="'common.retry' | transloco"
           (actionClicked)="loadSummary()"
         />
       }
 
       <!-- Persistent Executive KPI Strip -->
-      <section aria-label="Executive Equity KPIs" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <section [attr.aria-label]="'dashboard.kpiAria' | transloco" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <ui-stat-card
-          label="Total Authorized"
+          [label]="'dashboard.kpi.totalAuthorized' | transloco"
           [value]="kpiTotalAuthorized()"
           [loading]="summaryLoading()"
-          tooltip="Total quotas authorized by the company"
+          [tooltip]="'dashboard.kpi.totalAuthorizedTooltip' | transloco"
         />
         <ui-stat-card
-          label="In Treasury"
+          [label]="'dashboard.kpi.inTreasury' | transloco"
           [value]="kpiInTreasury()"
           tone="brand"
           [loading]="summaryLoading()"
-          tooltip="Quotas currently held in company Treasury"
+          [tooltip]="'dashboard.kpi.inTreasuryTooltip' | transloco"
         />
         <ui-stat-card
-          label="Distributed"
+          [label]="'dashboard.kpi.distributed' | transloco"
           [value]="kpiDistributed()"
           tone="active"
           [loading]="summaryLoading()"
-          tooltip="Quotas allocated across Active and Elective partners"
+          [tooltip]="'dashboard.kpi.distributedTooltip' | transloco"
         />
       </section>
 
       <!-- 2-Tab Workspace: Overview | Movement Ledger -->
       <ui-tabs [selectedIndex]="activeTab()" (selectedIndexChange)="onTabChange($event)" variant="underline" [lazy]="true">
         <!-- TAB 1: OVERVIEW -->
-        <ui-tab label="Overview">
+        <ui-tab [label]="'dashboard.tabs.overview' | transloco">
           <div class="space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
               <div class="lg:col-span-5">
-                <ui-card title="Equity Distribution" subtitle="Treasury vs. Shareholders" accent="primary">
+                <ui-card [title]="'dashboard.overview.distributionTitle' | transloco" [subtitle]="'dashboard.overview.distributionSubtitle' | transloco" accent="primary">
                   <ui-donut-chart
                     [segments]="donutSegments()"
-                    centerLabel="Quotas"
+                    [centerLabel]="'dashboard.overview.donutCenterLabel' | transloco"
                     [centerValue]="kpiTotalAuthorized()"
                     [loading]="summaryLoading()"
-                    emptyMessage="No quotas have been distributed yet."
-                    ariaLabel="Equity distribution across Treasury and partners"
+                    [emptyMessage]="'dashboard.overview.donutEmpty' | transloco"
+                    [ariaLabel]="'dashboard.overview.donutAria' | transloco"
                   />
                 </ui-card>
               </div>
 
               <div class="lg:col-span-7">
-                <ui-card title="Cap Table — Shareholders" subtitle="Individual ownership breakdown" padding="none">
+                <ui-card [title]="'dashboard.overview.shareholdersTitle' | transloco" [subtitle]="'dashboard.overview.shareholdersSubtitle' | transloco" padding="none">
                   <div class="p-4 border-b border-edge flex items-center justify-between gap-3 bg-canvas/50">
                     <div class="w-full sm:w-72">
                       <ui-input
                         type="search"
-                        placeholder="Search partner..."
-                        ariaLabel="Search partner"
+                        [placeholder]="'dashboard.overview.searchPlaceholder' | transloco"
+                        [ariaLabel]="'dashboard.overview.searchAria' | transloco"
                         [ngModel]="shareholderSearch()"
                         (ngModelChange)="shareholderSearch.set($event)"
                       />
                     </div>
                     <span class="text-xs text-ink-muted tabular-nums shrink-0">
-                      {{ filteredEntries().length }} partner(s)
+                      {{ 'dashboard.overview.partnersCount' | transloco: { count: filteredEntries().length } }}
                     </span>
                   </div>
 
@@ -205,16 +209,16 @@ function buildDatePresets(): readonly UiDatePreset[] {
                     [loading]="summaryLoading()"
                     [sort]="shareholderSort()"
                     (sortChange)="shareholderSort.set($event)"
-                    emptyTitle="No shareholders found"
-                    emptyDescription="No quotas are distributed or the current search filter returned no matches."
+                    [emptyTitle]="'dashboard.overview.emptyTitle' | transloco"
+                    [emptyDescription]="'dashboard.overview.emptyDescription' | transloco"
                   >
-                    <ui-column key="partnerName" header="Partner" [sortable]="true">
+                    <ui-column key="partnerName" [header]="'dashboard.table.shareholder' | transloco" [sortable]="true">
                       <ng-template uiCell let-row>
                         <span class="font-medium text-ink">{{ row.partnerName }}</span>
                       </ng-template>
                     </ui-column>
 
-                    <ui-column key="partnerType" header="Type">
+                    <ui-column key="partnerType" [header]="'dashboard.table.type' | transloco">
                       <ng-template uiCell let-row>
                         <ui-badge [tone]="row.partnerType === 'Ativo' ? 'brand' : 'silver'">
                           {{ row.partnerType }}
@@ -222,22 +226,22 @@ function buildDatePresets(): readonly UiDatePreset[] {
                       </ng-template>
                     </ui-column>
 
-                    <ui-column key="quotas" header="Quotas" [sortable]="true" [numeric]="true" align="end">
+                    <ui-column key="quotas" [header]="'dashboard.table.quotas' | transloco" [sortable]="true" [numeric]="true" align="end">
                       <ng-template uiCell let-row>
-                        <span class="font-mono tabular-nums">{{ row.quotas.toLocaleString('en-US') }}</span>
+                        <span class="font-mono tabular-nums">{{ fmt.formatNumber(row.quotas) }}</span>
                       </ng-template>
                     </ui-column>
 
-                    <ui-column key="percentage" header="% Share" [sortable]="true" [numeric]="true" align="end">
+                    <ui-column key="percentage" [header]="'dashboard.table.ownership' | transloco" [sortable]="true" [numeric]="true" align="end">
                       <ng-template uiCell let-row>
-                        <span class="font-mono tabular-nums">{{ row.percentage.toFixed(2) }}%</span>
+                        <span class="font-mono tabular-nums">{{ fmt.formatPercent(row.percentage) }}</span>
                       </ng-template>
                     </ui-column>
 
-                    <ui-column key="status" header="Status">
+                    <ui-column key="status" [header]="'common.status' | transloco">
                       <ng-template uiCell let-row>
                         <ui-badge [tone]="row.status === 'Active' ? 'active' : 'pending'">
-                          {{ row.status }}
+                          {{ ('enums.partnerStatus.' + row.status) | transloco }}
                         </ui-badge>
                       </ng-template>
                     </ui-column>
@@ -248,12 +252,12 @@ function buildDatePresets(): readonly UiDatePreset[] {
 
             <!-- Full-Width Historical Equity Evolution Chart -->
             <ui-card
-              title="Historical Equity Evolution"
-              subtitle="Daily end-of-day step-after balances across Authorized, Treasury, and Distributed quotas"
+              [title]="'dashboard.evolution.title' | transloco"
+              [subtitle]="'dashboard.evolution.subtitle' | transloco"
               accent="info"
             >
-              <div card-actions class="flex items-center gap-1" role="group" aria-label="Select time window">
-                @for (item of evolutionRanges; track item.value) {
+              <div card-actions class="flex items-center gap-1" role="group" [attr.aria-label]="'dashboard.evolution.windowAria' | transloco">
+                @for (item of evolutionRanges(); track item.value) {
                   <ui-button
                     [variant]="evolutionRange() === item.value ? 'primary' : 'secondary'"
                     size="sm"
@@ -268,8 +272,8 @@ function buildDatePresets(): readonly UiDatePreset[] {
                 [points]="evolutionPoints()"
                 [loading]="evolutionLoading()"
                 [error]="evolutionError()"
-                emptyMessage="No ledger movements recorded in the selected window."
-                ariaLabel="Historical Cap Table equity evolution chart"
+                [emptyMessage]="'dashboard.evolution.empty' | transloco"
+                [ariaLabel]="'dashboard.evolution.aria' | transloco"
                 (daySelected)="onEvolutionDaySelected($event)"
                 (retryClicked)="loadEvolution()"
               />
@@ -278,17 +282,17 @@ function buildDatePresets(): readonly UiDatePreset[] {
         </ui-tab>
 
         <!-- TAB 2: MOVEMENT LEDGER -->
-        <ui-tab label="Movement Ledger" [badge]="ledgerHasLoaded() ? ledgerTotalCount() : null">
+        <ui-tab [label]="'dashboard.tabs.ledger' | transloco" [badge]="ledgerHasLoaded() ? ledgerTotalCount() : null">
           <ui-card
-            title="Cap Table Movement Ledger"
-            subtitle="Append-only corporate share register ordered newest-first"
+            [title]="'dashboard.ledger.title' | transloco"
+            [subtitle]="'dashboard.ledger.subtitle' | transloco"
             padding="none"
             accent="primary"
           >
             <div card-actions class="flex items-center gap-2">
               @if (hasActiveLedgerFilters()) {
                 <ui-button variant="ghost" size="sm" (clicked)="clearLedgerFilters()">
-                  Clear Filters
+                  {{ 'dashboard.ledger.clearFilters' | transloco }}
                 </ui-button>
               }
               <ui-button
@@ -297,26 +301,26 @@ function buildDatePresets(): readonly UiDatePreset[] {
                 [loading]="isExporting()"
                 [disabled]="ledgerLoading() || ledgerTotalCount() === 0"
                 (clicked)="exportFilteredLedgerCsv()"
-                tooltip="Export all matching filtered rows (up to 1,000)"
+                [tooltip]="'dashboard.ledger.exportTooltip' | transloco"
               >
-                Export CSV
+                {{ 'common.exportCsv' | transloco }}
               </ui-button>
             </div>
 
             <!-- Ledger Filter Bar -->
             <div class="p-4 border-b border-edge bg-canvas/50 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <ui-select
-                label="Event Type"
-                ariaLabel="Filter by event type"
-                [options]="eventTypeOptions"
+                [label]="'dashboard.ledger.eventType' | transloco"
+                [ariaLabel]="'dashboard.ledger.eventTypeAria' | transloco"
+                [options]="eventTypeOptions()"
                 [ngModel]="ledgerEventType()"
                 (ngModelChange)="onLedgerEventTypeChange($event)"
               />
 
               <ui-combobox
-                label="Partner"
-                placeholder="All partners"
-                ariaLabel="Filter by partner"
+                [label]="'dashboard.ledger.partner' | transloco"
+                [placeholder]="'dashboard.ledger.allPartners' | transloco"
+                [ariaLabel]="'dashboard.ledger.partnerAria' | transloco"
                 [options]="partnerFilterOptions()"
                 [clearable]="true"
                 [ngModel]="ledgerPartnerId()"
@@ -324,20 +328,20 @@ function buildDatePresets(): readonly UiDatePreset[] {
               />
 
               <ui-datepicker
-                label="Date Range (UTC)"
+                [label]="'dashboard.ledger.dateRange' | transloco"
                 mode="range"
-                ariaLabel="Filter by date range"
-                [presets]="ledgerDatePresets"
+                [ariaLabel]="'dashboard.ledger.dateRangeAria' | transloco"
+                [presets]="ledgerDatePresets()"
                 [clearable]="true"
                 [ngModel]="ledgerDateRange()"
                 (ngModelChange)="onLedgerDateRangeChange($event)"
               />
 
               <ui-input
-                label="Search"
+                [label]="'common.search' | transloco"
                 type="search"
-                placeholder="Partner, actor, reference, notes..."
-                ariaLabel="Search ledger entries"
+                [placeholder]="'dashboard.ledger.searchPlaceholder' | transloco"
+                [ariaLabel]="'dashboard.ledger.searchAria' | transloco"
                 [ngModel]="ledgerSearch()"
                 (ngModelChange)="onLedgerSearchChange($event)"
               />
@@ -356,35 +360,35 @@ function buildDatePresets(): readonly UiDatePreset[] {
               (pageChange)="onLedgerPageChange($event)"
               (rowClick)="selectedLedgerEntry.set($event)"
               (retryClicked)="loadLedger()"
-              emptyTitle="No ledger movements found"
-              emptyDescription="No equity movements match the current filters."
+              [emptyTitle]="'dashboard.ledger.emptyTitle' | transloco"
+              [emptyDescription]="'dashboard.ledger.emptyDescription' | transloco"
             >
-              <ui-column key="occurredAt" header="Recorded (UTC)">
+              <ui-column key="occurredAt" [header]="'dashboard.ledger.colRecorded' | transloco">
                 <ng-template uiCell let-row>
                   <div class="space-y-0.5">
                     <div class="font-mono text-xs text-ink">{{ formatShortTimestamp(row.occurredAt) }}</div>
                     @if (row.effectiveDate) {
-                      <div class="text-[11px] text-ink-muted">Eff: {{ row.effectiveDate }}</div>
+                      <div class="text-[11px] text-ink-muted">{{ 'dashboard.ledger.effPrefix' | transloco }} {{ fmt.formatDate(row.effectiveDate) }}</div>
                     }
                   </div>
                 </ng-template>
               </ui-column>
 
-              <ui-column key="eventType" header="Event">
+              <ui-column key="eventType" [header]="'dashboard.ledger.colEvent' | transloco">
                 <ng-template uiCell let-row>
                   <ui-badge [tone]="eventBadgeTone(row.eventType)">
-                    {{ eventLabel(row.eventType) }}
+                    {{ ('enums.ledgerEventType.' + row.eventType) | transloco }}
                   </ui-badge>
                 </ng-template>
               </ui-column>
 
-              <ui-column key="partnerName" header="Partner / Target">
+              <ui-column key="partnerName" [header]="'dashboard.ledger.colPartner' | transloco">
                 <ng-template uiCell let-row>
-                  <span class="font-medium text-ink">{{ row.partnerName ?? 'Company Treasury' }}</span>
+                  <span class="font-medium text-ink">{{ row.partnerName ?? ('dashboard.ledger.companyTreasury' | transloco) }}</span>
                 </ng-template>
               </ui-column>
 
-              <ui-column key="quantity" header="Quantity" [numeric]="true" align="end">
+              <ui-column key="quantity" [header]="'dashboard.ledger.colQuantity' | transloco" [numeric]="true" align="end">
                 <ng-template uiCell let-row>
                   <span class="font-mono tabular-nums font-semibold text-ink">
                     {{ signedQuantity(row) }}
@@ -392,23 +396,23 @@ function buildDatePresets(): readonly UiDatePreset[] {
                 </ng-template>
               </ui-column>
 
-              <ui-column key="inTreasuryAfter" header="Treasury After" [numeric]="true" align="end">
+              <ui-column key="inTreasuryAfter" [header]="'dashboard.ledger.colTreasuryAfter' | transloco" [numeric]="true" align="end">
                 <ng-template uiCell let-row>
                   <span class="font-mono tabular-nums text-ink-secondary">
-                    {{ row.inTreasuryAfter.toLocaleString('en-US') }}
+                    {{ fmt.formatNumber(row.inTreasuryAfter) }}
                   </span>
                 </ng-template>
               </ui-column>
 
-              <ui-column key="distributedAfter" header="Distributed After" [numeric]="true" align="end">
+              <ui-column key="distributedAfter" [header]="'dashboard.ledger.colDistributedAfter' | transloco" [numeric]="true" align="end">
                 <ng-template uiCell let-row>
                   <span class="font-mono tabular-nums text-ink-secondary">
-                    {{ row.distributedAfter.toLocaleString('en-US') }}
+                    {{ fmt.formatNumber(row.distributedAfter) }}
                   </span>
                 </ng-template>
               </ui-column>
 
-              <ui-column key="actorDisplayName" header="Actor">
+              <ui-column key="actorDisplayName" [header]="'dashboard.ledger.colActor' | transloco">
                 <ng-template uiCell let-row>
                   <span class="text-ink-secondary">{{ row.actorDisplayName }}</span>
                 </ng-template>
@@ -421,7 +425,7 @@ function buildDatePresets(): readonly UiDatePreset[] {
                     size="sm"
                     (clicked)="$event.stopPropagation(); selectedLedgerEntry.set(row)"
                   >
-                    Details
+                    {{ 'common.details' | transloco }}
                   </ui-button>
                 </ng-template>
               </ui-column>
@@ -439,12 +443,44 @@ function buildDatePresets(): readonly UiDatePreset[] {
   `
 })
 export class DashboardComponent implements OnInit {
+  private readonly apiErrors = inject(ApiErrorTranslatorService);
+  readonly fmt = inject(LocaleFormatService);
   private readonly capTableApi = inject(CapTableApiService);
   private readonly toast = inject(UiToastService);
+  private readonly transloco = inject(TranslocoService);
+  private readonly lang = inject(LanguageService);
 
-  readonly evolutionRanges = EVOLUTION_RANGES;
-  readonly eventTypeOptions = EVENT_TYPE_OPTIONS;
-  readonly ledgerDatePresets = buildDatePresets();
+  readonly evolutionRanges = computed<readonly { label: string; value: CapTableEvolutionRange }[]>(() => {
+    this.lang.translationTick();
+    return [
+      { label: '30D', value: '30d' },
+      { label: '90D', value: '90d' },
+      { label: '12M', value: '12m' },
+      { label: this.transloco.translate('dashboard.evolution.allRange'), value: 'all' }
+    ];
+  });
+
+  readonly eventTypeOptions = computed<readonly UiSelectOption[]>(() => {
+    this.lang.translationTick();
+    return [
+      { label: this.transloco.translate('dashboard.ledger.allEvents'), value: 'All' },
+      { label: this.transloco.translate('enums.ledgerEventType.Intake'), value: 'Intake' },
+      { label: this.transloco.translate('enums.ledgerEventType.WriteOff'), value: 'WriteOff' },
+      { label: this.transloco.translate('enums.ledgerEventType.AdhesionAllocation'), value: 'AdhesionAllocation' },
+      { label: this.transloco.translate('enums.ledgerEventType.Transfer'), value: 'Transfer' },
+      { label: this.transloco.translate('enums.ledgerEventType.Split'), value: 'Split' }
+    ];
+  });
+
+  readonly ledgerDatePresets = computed<readonly UiDatePreset[]>(() => {
+    this.lang.translationTick();
+    const base = buildDatePresets();
+    return [
+      { label: this.transloco.translate('dashboard.ledger.preset30d'), range: base[0].range },
+      { label: this.transloco.translate('dashboard.ledger.preset90d'), range: base[1].range },
+      { label: this.transloco.translate('dashboard.ledger.presetYtd'), range: base[2].range }
+    ];
+  });
 
   // Navigation & Overview State
   readonly activeTab = signal(0);
@@ -480,13 +516,13 @@ export class DashboardComponent implements OnInit {
   readonly summary = computed(() => this.apiSummary() ?? EMPTY_SUMMARY);
 
   readonly kpiTotalAuthorized = computed(() =>
-    this.summary().totalAuthorized.toLocaleString('en-US')
+    this.fmt.formatNumber(this.summary().totalAuthorized)
   );
   readonly kpiInTreasury = computed(() =>
-    this.summary().inTreasury.toLocaleString('en-US')
+    this.fmt.formatNumber(this.summary().inTreasury)
   );
   readonly kpiDistributed = computed(() =>
-    this.summary().distributed.toLocaleString('en-US')
+    this.fmt.formatNumber(this.summary().distributed)
   );
 
   readonly donutSegments = computed<readonly UiDonutSegment[]>(() => {
@@ -532,7 +568,7 @@ export class DashboardComponent implements OnInit {
     this.summary().entries.map((e) => ({
       label: e.partnerName,
       value: e.partnerId,
-      description: `${e.partnerType} · ${e.quotas.toLocaleString('en-US')} quotas`
+      description: `${e.partnerType} · ${this.fmt.formatNumber(e.quotas)} quotas`
     }))
   );
 
@@ -569,7 +605,7 @@ export class DashboardComponent implements OnInit {
         this.summaryLoading.set(false);
       },
       error: (err) => {
-        const parsed = parseApiError(err);
+        const parsed = this.apiErrors.parse(err);
         this.summaryError.set(parsed.message || 'Failed to load Cap Table summary.');
         this.summaryLoading.set(false);
       }
@@ -586,7 +622,7 @@ export class DashboardComponent implements OnInit {
         this.evolutionLoading.set(false);
       },
       error: (err) => {
-        const parsed = parseApiError(err);
+        const parsed = this.apiErrors.parse(err);
         this.evolutionError.set(parsed.message || 'Failed to load historical equity evolution.');
         this.evolutionLoading.set(false);
       }
@@ -607,7 +643,7 @@ export class DashboardComponent implements OnInit {
           this.ledgerLoading.set(false);
         },
         error: (err) => {
-          const parsed = parseApiError(err);
+          const parsed = this.apiErrors.parse(err);
           this.ledgerError.set(parsed.message || 'Failed to load Cap Table movement ledger.');
           this.ledgerLoading.set(false);
         }
@@ -704,7 +740,7 @@ export class DashboardComponent implements OnInit {
       },
       error: (err) => {
         this.isExporting.set(false);
-        const parsed = parseApiError(err);
+        const parsed = this.apiErrors.parse(err);
         this.toast.error(parsed.message || 'Failed to export Movement Ledger CSV.');
       }
     });
@@ -737,7 +773,7 @@ export class DashboardComponent implements OnInit {
   }
 
   signedQuantity(row: CapTableLedgerEntry): string {
-    const qty = row.quantity.toLocaleString('en-US');
+    const qty = this.fmt.formatNumber(row.quantity);
     if (row.eventType === 'Intake') return `+${qty}`;
     if (row.eventType === 'WriteOff') return `-${qty}`;
     return qty;

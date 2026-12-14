@@ -116,7 +116,7 @@ public static class CapTableSeeder
                     unitAccountingValue: 10.00m,
                     acquisitionDate: today,
                     origin: QuotaLotOrigin.Founding,
-                    notes: "Initial partner allocation seeded from Cap Table.",
+                    notes: "Alocação inicial de sócio semeada a partir do Quadro Societário.",
                     utcNow: now));
             }
 
@@ -129,7 +129,7 @@ public static class CapTableSeeder
                     unitAccountingValue: 10.00m,
                     acquisitionDate: today,
                     origin: QuotaLotOrigin.Founding,
-                    notes: "Initial founding treasury stock.",
+                    notes: "Estoque inicial de fundação em Tesouraria.",
                     utcNow: now));
             }
 
@@ -171,10 +171,10 @@ public static class CapTableSeeder
                     unitValue: foundingLot?.UnitAccountingValue ?? 10.00m,
                     effectiveDate: foundingLot?.AcquisitionDate ?? foundingDate,
                     actorUserId: null,
-                    actorDisplayName: "System Seed",
+                    actorDisplayName: "Carga Inicial do Sistema",
                     totalAuthorizedBefore: 0L,
                     distributedBefore: 0L,
-                    notes: "Initial authorized equity baseline seeded into Cap Table ledger.",
+                    notes: "Linha de base inicial de capital autorizado registrada no livro-razão.",
                     occurredAt: foundingAt,
                     referenceType: "SeedBaseline",
                     referenceId: foundingLot?.Id));
@@ -190,10 +190,10 @@ public static class CapTableSeeder
                         quantity: row.Quotas,
                         unitValue: 10.00m,
                         actorUserId: null,
-                        actorDisplayName: "System Seed",
+                        actorDisplayName: "Carga Inicial do Sistema",
                         totalAuthorizedBefore: totalAuthorized,
                         distributedBefore: runningDistributed,
-                        notes: "Initial partner quota allocation backfilled from Cap Table baseline.",
+                        notes: "Alocação inicial de cotas do sócio registrada a partir da linha de base do Quadro Societário.",
                         occurredAt: allocationAt,
                         referenceType: "SeedBaseline"));
                     runningDistributed += row.Quotas;
@@ -274,7 +274,7 @@ public static class CapTableSeeder
                     item.PartnerId,
                     sourceLot.UnitAccountingValue,
                     today,
-                    $"Historical Cap Table reconciliation backfill for partner {item.PartnerId}.",
+                    $"Reconciliação histórica do Quadro Societário para o sócio {item.PartnerId}.",
                     now,
                     overrideOrigin: QuotaLotOrigin.Adjustment);
 

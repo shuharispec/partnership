@@ -1,0 +1,8 @@
+{
+  "breadcrumb": "Design System",
+  "title": "Partnership Warp — Design System",
+  "subtitle": "Interactive catalog to visualize components, test live props/states, and inspect PartnerShipOld parity behaviors.",
+  "viewStateLabel": "Prototype View State",
+  "backToPartners": "Back to Partners",
+  "primitivesBadge": "{{count}} Primitives"
+}

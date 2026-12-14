@@ -20,11 +20,13 @@ public sealed class ExportCapTableLedgerQueryValidator : AbstractValidator<Expor
     {
         RuleFor(x => x.EventType)
             .Must(GetCapTableLedgerQueryValidator.IsValidOptionalEventType)
+            .WithErrorCode("ledger.event_type_invalid")
             .WithMessage("Invalid eventType. Allowed values: Intake, WriteOff, AdhesionAllocation, Transfer, Split.");
 
         RuleFor(x => x)
             .Must(x => !x.From.HasValue || !x.To.HasValue || x.From.Value <= x.To.Value)
             .WithName("From")
+            .WithErrorCode("ledger.date_range_invalid")
             .WithMessage("'from' date cannot be later than 'to' date.");
     }
 }

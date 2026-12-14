@@ -1,4 +1,6 @@
 using System.Text.Json;
+using FluentValidation;
+using FluentValidation.Results;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Hosting;
@@ -82,7 +84,35 @@ public sealed class GlobalExceptionHandlerTests
         problem.Title.ShouldBe("Conflict");
         problem.Detail.ShouldNotBeNull();
         problem.Detail.ShouldContain("12345678000199");
+        problem.Extensions.ShouldContainKey("code");
+        problem.Extensions["code"]?.ToString().ShouldBe("partner.conflict");
         problem.Extensions.ShouldContainKey("traceId");
+    }
+
+    [Fact]
+    public async Task TryHandleAsync_ShouldReturnAdditiveErrorCodes_ForValidationException()
+    {
+        var logger = Substitute.For<ILogger<GlobalExceptionHandler>>();
+        var environment = Substitute.For<IHostEnvironment>();
+        environment.EnvironmentName.Returns(Environments.Production);
+        var handler = new GlobalExceptionHandler(logger, environment);
+
+        var (context, bodyStream) = CreateHttpContext("/api/v1/treasury/intake");
+        var failures = new[]
+        {
+            new ValidationFailure("TotalQuotas", "Total quotas must be greater than zero.") { ErrorCode = "treasury.total_quotas_invalid" }
+        };
+        var exception = new ValidationException(failures);
+
+        var handled = await handler.TryHandleAsync(context, exception, CancellationToken.None);
+
+        handled.ShouldBeTrue();
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
+
+        bodyStream.Position = 0;
+        using var doc = await JsonDocument.ParseAsync(bodyStream);
+        doc.RootElement.GetProperty("errors").GetProperty("totalQuotas")[0].GetString().ShouldBe("Total quotas must be greater than zero.");
+        doc.RootElement.GetProperty("errorCodes").GetProperty("totalQuotas")[0].GetString().ShouldBe("treasury.total_quotas_invalid");
     }
 
     [Fact]

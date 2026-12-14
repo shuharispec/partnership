@@ -1,28 +1,47 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { ApiErrorTranslatorService } from '../../core/i18n/api-error-translator.service';
 import { ParsedApiError } from '../../core/models/partner.models';
 import { AuthService } from '../../core/services/auth.service';
-import { parseApiError } from '../../core/utils/api-error.util';
-import { UiAlertComponent, UiButtonComponent, UiCardComponent, UiInputComponent } from '../../shared/ui';
+import {
+  UiAlertComponent,
+  UiButtonComponent,
+  UiCardComponent,
+  UiInputComponent,
+  UiLanguageSwitcherComponent
+} from '../../shared/ui';
 
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, UiAlertComponent, UiButtonComponent, UiCardComponent, UiInputComponent],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    TranslocoPipe,
+    UiAlertComponent,
+    UiButtonComponent,
+    UiCardComponent,
+    UiInputComponent,
+    UiLanguageSwitcherComponent
+  ],
   template: `
     <div class="min-h-screen bg-canvas flex items-center justify-center px-4 py-12">
       <div class="w-full max-w-md">
         <ui-card padding="lg">
           <div class="space-y-6">
-            <div class="flex items-center gap-3">
-              <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-surface font-bold text-sm shadow-sm">
-                PS
-              </span>
-              <div>
-                <h1 class="text-xl font-bold tracking-tight text-ink">Create Account</h1>
-                <p class="text-xs text-ink-muted">Register as a person to request partnership access</p>
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-surface font-bold text-sm shadow-sm shrink-0">
+                  PS
+                </span>
+                <div>
+                  <h1 class="text-xl font-bold tracking-tight text-ink">{{ 'auth.register.title' | transloco }}</h1>
+                  <p class="text-xs text-ink-muted">{{ 'auth.register.subtitle' | transloco }}</p>
+                </div>
               </div>
+              <ui-language-switcher />
             </div>
 
             @if (apiError()) {
@@ -32,52 +51,52 @@ import { UiAlertComponent, UiButtonComponent, UiCardComponent, UiInputComponent 
             <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4" novalidate>
               <ui-input
                 id="register-fullName"
-                label="Full Name"
+                [label]="'auth.register.fullName' | transloco"
                 type="text"
                 formControlName="fullName"
-                placeholder="Alex Rivera"
+                [placeholder]="'auth.register.fullNamePlaceholder' | transloco"
                 [errors]="getFieldErrors('fullName')"
               />
 
               <ui-input
                 id="register-taxId"
-                label="Tax ID"
+                [label]="'auth.register.taxId' | transloco"
                 type="text"
                 mask="taxId"
                 formControlName="taxId"
-                placeholder="123.456.789-00"
+                [placeholder]="'auth.register.taxIdPlaceholder' | transloco"
                 [monospace]="true"
                 [errors]="getFieldErrors('taxId')"
               />
 
               <ui-input
                 id="register-email"
-                label="Email"
+                [label]="'auth.register.email' | transloco"
                 type="email"
                 formControlName="email"
                 autocomplete="email"
-                placeholder="alex@company.com"
+                [placeholder]="'auth.register.emailPlaceholder' | transloco"
                 [errors]="getFieldErrors('email')"
               />
 
               <ui-input
                 id="register-password"
-                label="Password"
+                [label]="'auth.register.password' | transloco"
                 type="password"
                 formControlName="password"
                 autocomplete="new-password"
-                placeholder="Min 8 chars, upper, lower & digit"
+                [placeholder]="'auth.register.passwordPlaceholder' | transloco"
                 [errors]="getFieldErrors('password')"
               />
 
               <ui-button type="submit" variant="primary" [fullWidth]="true" [loading]="submitting()">
-                {{ submitting() ? 'Creating account…' : 'Create account' }}
+                {{ (submitting() ? 'auth.register.submitting' : 'auth.register.submit') | transloco }}
               </ui-button>
             </form>
 
             <p class="text-center text-xs text-ink-muted">
-              Already have an account?
-              <a routerLink="/login" class="font-semibold text-brand hover:text-brand-hover">Sign in</a>
+              {{ 'auth.register.alreadyHaveAccount' | transloco }}
+              <a routerLink="/login" class="font-semibold text-brand hover:text-brand-hover">{{ 'auth.register.signIn' | transloco }}</a>
             </p>
           </div>
         </ui-card>
@@ -89,6 +108,8 @@ export class RegisterComponent {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly apiErrors = inject(ApiErrorTranslatorService);
+  private readonly transloco = inject(TranslocoService);
 
   readonly submitting = signal(false);
   readonly apiError = signal<ParsedApiError | null>(null);
@@ -125,7 +146,7 @@ export class RegisterComponent {
         },
         error: (err) => {
           this.submitting.set(false);
-          this.apiError.set(parseApiError(err));
+          this.apiError.set(this.apiErrors.parse(err));
         }
       });
   }
@@ -135,17 +156,26 @@ export class RegisterComponent {
     const control = this.form.controls[field];
 
     if (control.touched && control.errors) {
+      const fieldLabel = this.transloco.translate(`auth.register.${field}`);
       if (control.errors['required']) {
-        errors.push(`${field === 'taxId' ? 'Tax ID' : field.charAt(0).toUpperCase() + field.slice(1)} is required.`);
+        errors.push(this.transloco.translate('auth.register.validation.required', { field: fieldLabel }));
       }
       if (control.errors['email']) {
-        errors.push('Enter a valid email address.');
+        errors.push(this.transloco.translate('auth.register.validation.email'));
       }
       if (control.errors['minlength']) {
-        errors.push(`Password must be at least ${control.errors['minlength'].requiredLength} characters.`);
+        errors.push(
+          this.transloco.translate('auth.register.validation.minLength', {
+            min: control.errors['minlength'].requiredLength
+          })
+        );
       }
       if (control.errors['maxlength']) {
-        errors.push(`Maximum length is ${control.errors['maxlength'].requiredLength} characters.`);
+        errors.push(
+          this.transloco.translate('auth.register.validation.maxLength', {
+            max: control.errors['maxlength'].requiredLength
+          })
+        );
       }
     }
 

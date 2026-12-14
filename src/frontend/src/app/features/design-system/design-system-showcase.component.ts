@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
 import {
   MockStateService,
   PROTOTYPE_VIEW_STATES,
@@ -57,6 +58,7 @@ import {
   imports: [
     FormsModule,
     RouterLink,
+    TranslocoPipe,
     UiAlertComponent,
     UiBadgeComponent,
     UiBreadcrumbComponent,
@@ -96,11 +98,11 @@ import {
             <div class="flex items-center gap-2">
               <ui-badge tone="brand">DESIGN.md v2.0</ui-badge>
               <ui-badge tone="gold">Warp / Homer Parity</ui-badge>
-              <ui-badge tone="neutral">{{ catalog.length }} Primitives</ui-badge>
+              <ui-badge tone="neutral">{{ 'designSystem.primitivesBadge' | transloco: { count: catalog.length } }}</ui-badge>
             </div>
-            <h1 class="mt-2 text-2xl font-light tracking-tight text-ink">Partnership Warp — Design System</h1>
+            <h1 class="mt-2 text-2xl font-light tracking-tight text-ink">{{ 'designSystem.title' | transloco }}</h1>
             <p class="mt-1 text-[13px] text-ink-muted">
-              Interactive catalog to visualize components, test live props/states, and inspect PartnerShipOld parity behaviors.
+              {{ 'designSystem.subtitle' | transloco }}
             </p>
           </div>
 
@@ -108,7 +110,7 @@ import {
             <div class="w-48">
               <ui-select
                 id="mock-state-select"
-                label="Prototype View State"
+                [label]="'designSystem.viewStateLabel' | transloco"
                 [options]="viewStates"
                 [ngModel]="mockState.state()"
                 (ngModelChange)="onStateChange($event)"
@@ -118,7 +120,7 @@ import {
               routerLink="/partners"
               class="mt-5 inline-flex items-center rounded-control border border-edge-strong bg-surface px-3.5 py-2 text-[13px] font-semibold text-ink hover:bg-canvas-subtle"
             >
-              Back to Partners
+              {{ 'designSystem.backToPartners' | transloco }}
             </a>
           </div>
         </header>
