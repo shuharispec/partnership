@@ -87,7 +87,6 @@ function todayIsoUtc(): string {
           <ui-datepicker
             id="intake-acquisition-date"
             [label]="'treasury.intakeDialog.acquisitionDate' | transloco"
-            [hint]="'treasury.intakeDialog.acquisitionDateHint' | transloco"
             [errors]="acquisitionDateErrors()"
             [ngModel]="acquisitionDate()"
             (ngModelChange)="acquisitionDate.set($event)"
