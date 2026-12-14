@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiErrorTranslatorService } from '../../core/i18n/api-error-translator.service';
 import { LocaleFormatService } from '../../core/i18n/locale-format.service';
 import { FormsModule } from '@angular/forms';
@@ -30,6 +31,7 @@ import {
   standalone: true,
   imports: [
     FormsModule,
+    TranslocoPipe,
     UiAlertComponent,
     UiBadgeComponent,
     UiBreadcrumbComponent,
@@ -100,18 +102,18 @@ import {
       } @else if (errorMessage()) {
         <ui-alert
           tone="error"
-          title="Unable to load campaign details"
+          [title]="'campaigns.detail.loadErrorTitle' | transloco"
           [message]="errorMessage()!"
           code="CAMPAIGN_DETAIL_API_ERROR"
-          actionLabel="Retry"
+          [actionLabel]="'common.retry' | transloco"
           (actionClicked)="loadDetail()"
         />
       } @else if (notFound() || !campaign()) {
         <ui-card>
           <ui-empty-state
-            title="Campaign not found"
-            description="The requested campaign could not be found or is no longer available."
-            actionLabel="Back to Campaigns"
+            [title]="'campaigns.detail.notFoundTitle' | transloco"
+            [description]="'campaigns.detail.notFoundDescription' | transloco"
+            [actionLabel]="'campaigns.detail.backToCampaigns' | transloco"
             (actionClicked)="goBack()"
           />
         </ui-card>
@@ -121,36 +123,30 @@ import {
         @if (current.status !== 'Active') {
           <ui-alert
             tone="warning"
-            title="Campaign is not active"
-            [message]="'This campaign is currently ' + current.status + '. Simulation and adhesion requests are only available for Active campaigns.'"
+            [title]="'campaigns.detail.inactiveTitle' | transloco"
+            [message]="'campaigns.detail.inactiveMessage' | transloco: { status: (('enums.campaignStatus.' + current.status) | transloco) }"
           />
         } @else if (current.remainingQuotas <= 0) {
           <ui-alert
             tone="warning"
-            title="No quotas remaining"
-            message="All quotas in this campaign have been allocated. New adhesion requests are unavailable."
+            [title]="'campaigns.detail.noQuotasTitle' | transloco"
+            [message]="'campaigns.detail.noQuotasMessage' | transloco"
           />
         }
 
         @if (!auth.partnerId()) {
           <ui-alert
             tone="info"
-            title="Partner profile required for adhesion"
-            message="You are signed in without an assigned Partner profile. Simulation and adhesion requests are only enabled for accounts promoted to Partner."
+            [title]="'campaigns.detail.partnerRequiredTitle' | transloco"
+            [message]="'campaigns.detail.partnerRequiredMessage' | transloco"
           />
         }
 
         @if (existingPendingRequest(); as pending) {
           <ui-alert
             tone="info"
-            title="Pending adhesion request on file"
-            [message]="
-              'You already have a Pending request for ' +
-              fmt.formatNumber(pending.requestedQuotas) +
-              ' quotas (R$ ' +
-              formatCurrency(pending.totalAmount) +
-              '). Duplicate requests are blocked until reviewed.'
-            "
+            [title]="'campaigns.detail.pendingRequestTitle' | transloco"
+            [message]="'campaigns.detail.pendingRequestMessage' | transloco: { quotas: fmt.formatNumber(pending.requestedQuotas), amount: fmt.formatCurrency(pending.totalAmount) }"
           />
         }
 
@@ -160,9 +156,9 @@ import {
               <div class="space-y-6">
                 <div class="flex items-center justify-between gap-4 border-b border-edge pb-4">
                   <div>
-                    <h2 class="text-base font-semibold text-ink">Campaign Terms &amp; Availability</h2>
+                    <h2 class="text-base font-semibold text-ink">{{ 'campaigns.detail.termsTitle' | transloco }}</h2>
                     <p class="text-xs text-ink-muted mt-0.5">
-                      Official offering parameters and remaining quota balance.
+                      {{ 'campaigns.detail.termsSubtitle' | transloco }}
                     </p>
                   </div>
                   <span class="font-mono text-xs text-ink-muted">ID: {{ current.id }}</span>
@@ -170,14 +166,14 @@ import {
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div class="rounded-lg border border-edge bg-canvas/50 p-4">
-                    <p class="text-xs font-medium text-ink-muted uppercase tracking-wider">Unit Price</p>
+                    <p class="text-xs font-medium text-ink-muted uppercase tracking-wider">{{ 'campaigns.detail.unitPrice' | transloco }}</p>
                     <p class="mt-1 text-xl font-bold font-mono tabular-nums text-ink">
-                      R$ {{ formatCurrency(current.unitPrice) }}
+                      {{ fmt.formatCurrency(current.unitPrice) }}
                     </p>
                   </div>
 
                   <div class="rounded-lg border border-edge bg-canvas/50 p-4">
-                    <p class="text-xs font-medium text-ink-muted uppercase tracking-wider">Available Quotas</p>
+                    <p class="text-xs font-medium text-ink-muted uppercase tracking-wider">{{ 'campaigns.detail.availableQuotas' | transloco }}</p>
                     <p class="mt-1 text-xl font-bold font-mono tabular-nums text-ink">
                       {{ fmt.formatNumber(current.remainingQuotas) }}
                       <span class="text-sm font-normal text-ink-muted">
@@ -187,31 +183,30 @@ import {
                   </div>
 
                   <div class="rounded-lg border border-edge bg-canvas/50 p-4">
-                    <p class="text-xs font-medium text-ink-muted uppercase tracking-wider">Offering Period</p>
+                    <p class="text-xs font-medium text-ink-muted uppercase tracking-wider">{{ 'campaigns.detail.offeringPeriod' | transloco }}</p>
                     <p class="mt-1 text-sm font-semibold font-mono text-ink">
-                      {{ current.startDate }} → {{ current.endDate }}
+                      {{ fmt.formatDate(current.startDate) }} → {{ fmt.formatDate(current.endDate) }}
                     </p>
                   </div>
 
                   <div class="rounded-lg border border-edge bg-canvas/50 p-4">
-                    <p class="text-xs font-medium text-ink-muted uppercase tracking-wider">Vesting &amp; Lock-up</p>
+                    <p class="text-xs font-medium text-ink-muted uppercase tracking-wider">{{ 'campaigns.detail.vestingAndLockup' | transloco }}</p>
                     <p class="mt-1 text-sm font-semibold text-ink">
-                      {{ current.vestingMonths }} months vesting · {{ current.lockUpMonths }} months lock-up
+                      {{ 'campaigns.detail.vestingAndLockupValue' | transloco: { vesting: current.vestingMonths, lockup: current.lockUpMonths } }}
                     </p>
                   </div>
                 </div>
 
                 <div class="space-y-2 pt-2">
                   <ui-progress
-                    label="Campaign Subscription Progress"
+                    [label]="'campaigns.detail.progressLabel' | transloco"
                     [value]="allocatedQuotas()"
                     [max]="current.totalQuotas"
                     [showValue]="true"
                     [tone]="current.status === 'Active' ? 'brand' : 'pending'"
                   />
                   <p class="text-xs text-ink-muted">
-                    {{ fmt.formatNumber(allocatedQuotas()) }} of
-                    {{ fmt.formatNumber(current.totalQuotas) }} quotas allocated or subscribed.
+                    {{ 'campaigns.detail.progressSummary' | transloco: { allocated: fmt.formatNumber(allocatedQuotas()), total: fmt.formatNumber(current.totalQuotas) } }}
                   </p>
                 </div>
               </div>
@@ -221,17 +216,17 @@ import {
               <div class="space-y-4">
                 <div class="flex items-center justify-between gap-3 border-b border-edge pb-3">
                   <div>
-                    <h2 class="text-base font-semibold text-ink">Bound Treasury Lots</h2>
+                    <h2 class="text-base font-semibold text-ink">{{ 'campaigns.detail.boundLotsTitle' | transloco }}</h2>
                     <p class="text-xs text-ink-muted mt-0.5">
-                      Designated equity pools and settlement consumption for this campaign.
+                      {{ 'campaigns.detail.boundLotsSubtitle' | transloco }}
                     </p>
                   </div>
                   @if (boundLots().length > 0) {
                     <ui-badge tone="brand">
-                      {{ boundLots().length }} lot{{ boundLots().length === 1 ? '' : 's' }} bound
+                      {{ 'campaigns.table.lotsBound' | transloco: { count: boundLots().length } }}
                     </ui-badge>
                   } @else {
-                    <ui-badge tone="neutral">Unbound (FIFO)</ui-badge>
+                    <ui-badge tone="neutral">{{ 'campaigns.detail.unboundFifo' | transloco }}</ui-badge>
                   }
                 </div>
 
@@ -243,37 +238,37 @@ import {
                           <div>
                             <p class="font-mono text-xs font-semibold text-ink">{{ lot.lotId }}</p>
                             <p class="text-[11px] text-ink-muted">
-                              {{ lot.origin === 'CapitalIncrease' ? 'Capital Increase' : lot.origin }} ·
-                              Acquired {{ lot.acquisitionDate }}
+                              {{ ('enums.lotOrigin.' + lot.origin) | transloco }} ·
+                              {{ 'campaigns.drawer.acquiredPrefix' | transloco }} {{ fmt.formatDate(lot.acquisitionDate) }}
                             </p>
                           </div>
                           @if (auth.isAdmin()) {
                             <ui-button
                               variant="ghost"
                               size="sm"
-                              tooltip="Open Treasury workspace to inspect lot reservations"
+                              [tooltip]="'campaigns.detail.inspectTreasuryTooltip' | transloco"
                               (clicked)="goToTreasury()"
                             >
-                              Inspect in Treasury
+                              {{ 'campaigns.detail.inspectTreasury' | transloco }}
                             </ui-button>
                           }
                         </div>
 
                         <div class="grid grid-cols-3 gap-2 text-xs">
                           <div>
-                            <span class="block text-ink-muted">Allocated</span>
+                            <span class="block text-ink-muted">{{ 'campaigns.detail.allocated' | transloco }}</span>
                             <strong class="font-mono tabular-nums text-ink">
                               {{ fmt.formatNumber(lot.allocatedQuotas) }}
                             </strong>
                           </div>
                           <div>
-                            <span class="block text-ink-muted">Consumed</span>
+                            <span class="block text-ink-muted">{{ 'campaigns.detail.consumed' | transloco }}</span>
                             <strong class="font-mono tabular-nums text-ink">
                               {{ fmt.formatNumber(lot.consumedQuotas) }}
                             </strong>
                           </div>
                           <div>
-                            <span class="block text-ink-muted">Remaining</span>
+                            <span class="block text-ink-muted">{{ 'campaigns.detail.remaining' | transloco }}</span>
                             <strong class="font-mono tabular-nums text-status-active">
                               {{ fmt.formatNumber(lot.remainingQuotas) }}
                             </strong>
@@ -281,7 +276,7 @@ import {
                         </div>
 
                         <ui-progress
-                          [label]="'Lot consumption for ' + lot.lotId"
+                          [label]="lot.lotId"
                           [value]="lot.consumedQuotas"
                           [max]="lot.allocatedQuotas || 1"
                           tone="brand"
@@ -293,7 +288,7 @@ import {
                 } @else {
                   <ui-alert
                     tone="info"
-                    message="This campaign is unbound. Approved adhesions settle FIFO against unreserved Treasury lots."
+                    [message]="'campaigns.detail.unboundInfo' | transloco"
                   />
                 }
               </div>
@@ -302,17 +297,17 @@ import {
             <ui-card>
               <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
-                  <h3 class="text-sm font-semibold text-ink">Your Current Equity Position</h3>
+                  <h3 class="text-sm font-semibold text-ink">{{ 'campaigns.detail.currentPositionTitle' | transloco }}</h3>
                   <p class="text-xs text-ink-muted mt-0.5">
-                    Used to calculate your projected total ownership after adhesion.
+                    {{ 'campaigns.detail.currentPositionSubtitle' | transloco }}
                   </p>
                 </div>
                 <div class="text-left sm:text-right">
                   <p class="text-sm font-bold font-mono tabular-nums text-ink">
-                    {{ fmt.formatNumber(partnerCurrentQuotas()) }} quotas
+                    {{ fmt.formatNumber(partnerCurrentQuotas()) }} {{ 'common.quotas' | transloco }}
                   </p>
                   <p class="text-xs font-mono tabular-nums text-ink-muted">
-                    {{ currentOwnershipPct().toFixed(2) }}% of {{ fmt.formatNumber(companyTotalAuthorized()) }} authorized
+                    {{ fmt.formatPercent(currentOwnershipPct()) }} {{ 'campaigns.detail.ofAuthorized' | transloco: { total: fmt.formatNumber(companyTotalAuthorized()) } }}
                   </p>
                 </div>
               </div>
@@ -323,9 +318,9 @@ import {
             <ui-card>
               <div class="space-y-5">
                 <div class="border-b border-edge pb-4">
-                  <h2 class="text-base font-semibold text-ink">Adhesion Simulator</h2>
+                  <h2 class="text-base font-semibold text-ink">{{ 'campaigns.detail.simulatorTitle' | transloco }}</h2>
                   <p class="text-xs text-ink-muted mt-0.5">
-                    Estimate your investment and resulting Cap Table stake before submitting.
+                    {{ 'campaigns.detail.simulatorSubtitle' | transloco }}
                   </p>
                 </div>
 
@@ -335,38 +330,38 @@ import {
 
                 <ui-input
                   id="adhesion-quotas"
-                  label="Quotas to Acquire"
+                  [label]="'campaigns.detail.quotasToAcquire' | transloco"
                   type="number"
                   [min]="1"
                   [max]="current.remainingQuotas"
                   [step]="1"
-                  placeholder="e.g. 500"
+                  [placeholder]="'campaigns.detail.quotasPlaceholder' | transloco"
                   [disabled]="!canSimulate() || submitting()"
                   [ngModel]="requestedQuotasInput()"
                   (ngModelChange)="onQuotasChange($event)"
-                  [hint]="'Enter between 1 and ' + fmt.formatNumber(current.remainingQuotas) + ' quotas'"
+                  [hint]="'campaigns.detail.quotasHint' | transloco: { max: fmt.formatNumber(current.remainingQuotas) }"
                   [errors]="quotaErrors()"
                 />
 
                 <div class="rounded-xl border border-edge bg-canvas/60 p-4 space-y-3">
                   <div class="flex items-center justify-between text-sm">
-                    <span class="text-ink-muted">Total Investment</span>
+                    <span class="text-ink-muted">{{ 'campaigns.detail.totalInvestment' | transloco }}</span>
                     <span class="font-bold font-mono tabular-nums text-ink text-base">
-                      R$ {{ formatCurrency(totalAmount()) }}
+                      {{ fmt.formatCurrency(totalAmount()) }}
                     </span>
                   </div>
 
                   <div class="border-t border-edge/70 pt-3 flex items-center justify-between text-sm">
-                    <span class="text-ink-muted">Incremental Ownership</span>
+                    <span class="text-ink-muted">{{ 'campaigns.detail.incrementalOwnership' | transloco }}</span>
                     <span class="font-semibold font-mono tabular-nums text-brand">
-                      +{{ incrementalOwnershipPct().toFixed(2) }}%
+                      +{{ fmt.formatPercent(incrementalOwnershipPct()) }}
                     </span>
                   </div>
 
                   <div class="flex items-center justify-between text-sm">
-                    <span class="text-ink-muted">Projected Total Ownership</span>
+                    <span class="text-ink-muted">{{ 'campaigns.detail.projectedOwnership' | transloco }}</span>
                     <span class="font-semibold font-mono tabular-nums text-ink">
-                      {{ projectedTotalOwnershipPct().toFixed(2) }}%
+                      {{ fmt.formatPercent(projectedTotalOwnershipPct()) }}
                     </span>
                   </div>
                 </div>
@@ -379,7 +374,7 @@ import {
                   [tooltip]="submitDisabledReason()"
                   (clicked)="submitAdhesion()"
                 >
-                  Request Adhesion
+                  {{ 'campaigns.detail.requestQuotas' | transloco }}
                 </ui-button>
 
                 <p class="text-[11px] text-ink-muted leading-relaxed">

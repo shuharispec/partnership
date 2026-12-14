@@ -2,6 +2,7 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { Component, computed, inject, signal } from '@angular/core';
 import { LocaleFormatService } from '../../core/i18n/locale-format.service';
 import { FormsModule } from '@angular/forms';
+import { TranslocoPipe } from '@jsverse/transloco';
 import {
   LotTransferRequest,
   QuotaLotDto,
@@ -37,6 +38,7 @@ export interface TreasuryTransferDialogData {
   standalone: true,
   imports: [
     FormsModule,
+    TranslocoPipe,
     UiAlertComponent,
     UiBadgeComponent,
     UiButtonComponent,
@@ -48,8 +50,8 @@ export interface TreasuryTransferDialogData {
   ],
   template: `
     <ui-dialog
-      title="Transfer / Split Quota Lot"
-      description="Move available quotas to another holder. Full transfers reassign the lot; partial transfers create a child lot preserving origin and accounting value."
+      [title]="'treasury.transferDialog.title' | transloco"
+      [description]="'treasury.transferDialog.description' | transloco"
       size="md"
       [dismissible]="true"
       (closed)="dialogRef.close(null)"
@@ -60,11 +62,11 @@ export interface TreasuryTransferDialogData {
             <div class="flex items-center gap-2">
               <span class="font-mono font-semibold text-ink">{{ data.lot.id }}</span>
               <ui-badge [tone]="data.lot.ownerType === 'Treasury' ? 'brand' : 'neutral'">
-                {{ data.lot.ownerType === 'Treasury' ? 'Treasury' : data.lot.partnerName || 'Partner' }}
+                {{ data.lot.ownerType === 'Treasury' ? ('enums.lotOwnerType.Treasury' | transloco) : data.lot.partnerName || ('enums.lotOwnerType.Partner' | transloco) }}
               </ui-badge>
             </div>
             <span class="font-mono text-ink-secondary">
-              {{ data.lot.origin }} · {{ data.lot.acquisitionDate }}
+              {{ ('enums.lotOrigin.' + data.lot.origin) | transloco }} · {{ fmt.formatDate(data.lot.acquisitionDate) }}
             </span>
           </div>
 

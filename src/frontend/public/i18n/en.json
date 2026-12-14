@@ -81,11 +81,13 @@
       "Rejected": "Rejected"
     },
     "lotOrigin": {
+      "Founding": "Founding",
       "InitialCapital": "Initial Capital",
       "Buyback": "Buyback",
       "CapitalIncrease": "Capital Increase",
       "Transfer": "Transfer",
       "Split": "Split",
+      "Adjustment": "Adjustment",
       "Other": "Other"
     },
     "lotOwnerType": {
@@ -94,7 +96,9 @@
     },
     "lotStatus": {
       "Active": "Active",
+      "Exhausted": "Depleted",
       "Depleted": "Depleted",
+      "Cancelled": "Cancelled",
       "WrittenOff": "Written Off"
     },
     "ledgerEventType": {

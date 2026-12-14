@@ -24,13 +24,18 @@
     "clearFilters": "Clear filters"
   },
   "table": {
+    "person": "Person",
     "name": "Name / Email",
     "taxId": "Tax ID",
     "roles": "Roles",
     "tier": "Tier",
     "status": "Status",
-    "emptyTitle": "No people or partners found",
-    "emptyDescription": "Try adjusting your search or filters."
+    "pendingPromotion": "Pending Promotion",
+    "promoteToPartner": "Promote to Partner",
+    "grantAdmin": "Grant Admin",
+    "personActionsAria": "Person actions",
+    "emptyTitle": "No people found",
+    "emptyDescription": "Adjust your filters or wait for users to register via /register."
   },
   "form": {
     "editTitle": "Edit Partner",

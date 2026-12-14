@@ -1,5 +1,6 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { Component, computed, inject } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { LocaleFormatService } from '../../core/i18n/locale-format.service';
 import { QuotaLotDto } from '../../core/models/treasury.models';
 import { UiBadgeComponent, UiBadgeTone, UiButtonComponent, UiDialogComponent } from '../../shared/ui';
@@ -18,11 +19,11 @@ export type TreasuryLotDetailResult =
 @Component({
   selector: 'app-treasury-lot-detail-dialog',
   standalone: true,
-  imports: [UiBadgeComponent, UiButtonComponent, UiDialogComponent],
+  imports: [TranslocoPipe, UiBadgeComponent, UiButtonComponent, UiDialogComponent],
   template: `
     <ui-dialog
-      [title]="'Quota Lot ' + lot.id"
-      description="Detailed quota breakdown, lineage relationships, and append-only audit notes."
+      [title]="('treasury.detailDialog.title' | transloco) + ' · ' + lot.id"
+      [description]="'treasury.detailDialog.description' | transloco"
       size="md"
       [dismissible]="true"
       (closed)="dialogRef.close(null)"
@@ -31,15 +32,15 @@ export type TreasuryLotDetailResult =
         <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-edge">
           <div class="flex items-center gap-2">
             <ui-badge [tone]="lot.ownerType === 'Treasury' ? 'brand' : 'neutral'">
-              {{ lot.ownerType === 'Treasury' ? 'Treasury' : lot.partnerName || 'Partner' }}
+              {{ lot.ownerType === 'Treasury' ? ('enums.lotOwnerType.Treasury' | transloco) : lot.partnerName || ('enums.lotOwnerType.Partner' | transloco) }}
             </ui-badge>
-            <ui-badge [tone]="statusTone()">{{ statusLabel() }}</ui-badge>
+            <ui-badge [tone]="statusTone()">{{ ('enums.lotStatus.' + lot.status) | transloco }}</ui-badge>
             @if (lot.parentLotId) {
-              <ui-badge tone="silver">Split Child</ui-badge>
+              <ui-badge tone="silver">{{ 'treasury.table.splitBadge' | transloco }}</ui-badge>
             }
           </div>
           <span class="text-xs text-ink-muted font-mono">
-            Origin: {{ lot.origin }} · Acquired {{ lot.acquisitionDate }}
+            {{ ('enums.lotOrigin.' + lot.origin) | transloco }} · {{ fmt.formatDate(lot.acquisitionDate) }}
           </span>
         </div>
 
@@ -51,19 +52,19 @@ export type TreasuryLotDetailResult =
             </strong>
           </div>
           <div class="rounded-control bg-canvas-subtle border border-edge p-3">
-            <span class="block text-[11px] text-ink-muted">Available</span>
+            <span class="block text-[11px] text-ink-muted">{{ 'treasury.writeOffDialog.available' | transloco }}</span>
             <strong class="font-mono tabular-nums text-base text-status-active">
               {{ fmt.formatNumber(lot.availableQuotas) }}
             </strong>
           </div>
           <div class="rounded-control bg-canvas-subtle border border-edge p-3">
-            <span class="block text-[11px] text-ink-muted">Locked</span>
+            <span class="block text-[11px] text-ink-muted">{{ 'treasury.writeOffDialog.locked' | transloco }}</span>
             <strong class="font-mono tabular-nums text-base text-ink">
               {{ fmt.formatNumber(lot.lockedQuotas) }}
             </strong>
           </div>
           <div class="rounded-control bg-canvas-subtle border border-edge p-3">
-            <span class="block text-[11px] text-ink-muted">In Negotiation</span>
+            <span class="block text-[11px] text-ink-muted">{{ 'treasury.writeOffDialog.inNegotiation' | transloco }}</span>
             <strong class="font-mono tabular-nums text-base text-status-pending">
               {{ fmt.formatNumber(lot.inNegotiationQuotas) }}
             </strong>

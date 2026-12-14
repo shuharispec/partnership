@@ -1,6 +1,7 @@
 import { DialogRef } from '@angular/cdk/dialog';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { QuotaLotOrigin, TreasuryIntakeRequest } from '../../core/models/treasury.models';
 import {
   UiButtonComponent,
@@ -29,6 +30,7 @@ function todayIsoUtc(): string {
   standalone: true,
   imports: [
     FormsModule,
+    TranslocoPipe,
     UiButtonComponent,
     UiDatepickerComponent,
     UiDialogComponent,
@@ -38,8 +40,8 @@ function todayIsoUtc(): string {
   ],
   template: `
     <ui-dialog
-      title="New Treasury Intake (Aporte)"
-      description="Register a new Treasury quota lot to increase authorized and available equity stock."
+      [title]="'treasury.intakeDialog.title' | transloco"
+      [description]="'treasury.intakeDialog.description' | transloco"
       size="md"
       [dismissible]="true"
       (closed)="dialogRef.close(null)"
@@ -49,11 +51,11 @@ function todayIsoUtc(): string {
           <ui-input
             id="intake-total-quotas"
             type="number"
-            label="Total Quotas"
-            placeholder="e.g. 1000"
+            [label]="'treasury.intakeDialog.totalQuotas' | transloco"
+            [placeholder]="'treasury.intakeDialog.totalQuotasPlaceholder' | transloco"
             [min]="1"
             [step]="1"
-            hint="Strictly positive integer (> 0)"
+            [hint]="'treasury.intakeDialog.totalQuotasHint' | transloco"
             [errors]="totalQuotasErrors()"
             [ngModel]="totalQuotasInput()"
             (ngModelChange)="totalQuotasInput.set($event)"
@@ -62,11 +64,11 @@ function todayIsoUtc(): string {
           <ui-input
             id="intake-unit-value"
             type="number"
-            label="Unit Accounting Value (BRL)"
-            placeholder="e.g. 10.00"
+            [label]="'treasury.intakeDialog.unitValue' | transloco"
+            [placeholder]="'treasury.intakeDialog.unitValuePlaceholder' | transloco"
             [min]="0"
             [step]="0.01"
-            hint="Non-negative (>= 0.00)"
+            [hint]="'treasury.intakeDialog.unitValueHint' | transloco"
             [errors]="unitValueErrors()"
             [ngModel]="unitValueInput()"
             (ngModelChange)="unitValueInput.set($event)"
@@ -76,7 +78,7 @@ function todayIsoUtc(): string {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <ui-select
             id="intake-origin"
-            label="Origin"
+            [label]="'treasury.intakeDialog.origin' | transloco"
             [options]="originOptions"
             [ngModel]="origin()"
             (ngModelChange)="origin.set($event)"
@@ -84,8 +86,8 @@ function todayIsoUtc(): string {
 
           <ui-datepicker
             id="intake-acquisition-date"
-            label="Acquisition Date"
-            hint="Cannot be in the future"
+            [label]="'treasury.intakeDialog.acquisitionDate' | transloco"
+            [hint]="'treasury.intakeDialog.acquisitionDateHint' | transloco"
             [errors]="acquisitionDateErrors()"
             [ngModel]="acquisitionDate()"
             (ngModelChange)="acquisitionDate.set($event)"
@@ -94,8 +96,8 @@ function todayIsoUtc(): string {
 
         <ui-textarea
           id="intake-notes"
-          label="Notes (optional)"
-          placeholder="Board resolution, capital increase reference, or audit context..."
+          [label]="'treasury.intakeDialog.notes' | transloco"
+          [placeholder]="'treasury.intakeDialog.notesPlaceholder' | transloco"
           [rows]="3"
           [autoResize]="true"
           [maxLength]="500"
@@ -106,10 +108,10 @@ function todayIsoUtc(): string {
 
       <div uiDialogFooter class="flex items-center gap-2">
         <ui-button variant="secondary" size="sm" (clicked)="dialogRef.close(null)">
-          Cancel
+          {{ 'common.cancel' | transloco }}
         </ui-button>
         <ui-button variant="primary" size="sm" (clicked)="submit()">
-          Register Intake
+          {{ 'treasury.intakeDialog.submit' | transloco }}
         </ui-button>
       </div>
     </ui-dialog>

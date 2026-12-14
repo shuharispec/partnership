@@ -154,78 +154,78 @@ type QuickFilter = 'all' | 'partners' | 'admins' | 'pending';
           [totalCount]="filteredPeople().length"
           [fixedLayout]="true"
           minTableWidth="1120px"
-          emptyTitle="No people found"
-          emptyDescription="Adjust your filters or wait for users to register via /register."
+          [emptyTitle]="'partners.table.emptyTitle' | transloco"
+          [emptyDescription]="'partners.table.emptyDescription' | transloco"
           exportFileName="people-and-partners.csv"
           (retryClicked)="loadPeople()"
         >
-          <ui-column key="name" header="Person" width="23%">
+          <ui-column key="name" [header]="'partners.table.person' | transloco" width="23%">
             <ng-template uiCell let-person>
               <p class="font-semibold text-ink truncate" [title]="person.name">{{ person.name }}</p>
               <p class="text-xs text-ink-muted truncate" [title]="person.email">{{ person.email }}</p>
             </ng-template>
           </ui-column>
-          <ui-column key="taxId" header="Tax ID" [numeric]="true" align="start" width="18%">
+          <ui-column key="taxId" [header]="'partners.table.taxId' | transloco" [numeric]="true" align="start" width="18%">
             <ng-template uiCell let-person>
               <span class="block truncate font-mono text-xs tabular-nums text-ink-secondary" [title]="person.taxId">{{ person.taxId }}</span>
             </ng-template>
           </ui-column>
-          <ui-column key="roles" header="Roles" width="12%">
+          <ui-column key="roles" [header]="'partners.table.roles' | transloco" width="12%">
             <ng-template uiCell let-person>
               <div class="flex flex-wrap gap-1">
                 @for (role of person.roles; track role) {
-                  <ui-badge [tone]="roleBadgeTone(role)">{{ role }}</ui-badge>
+                  <ui-badge [tone]="roleBadgeTone(role)">{{ ('enums.role.' + role) | transloco }}</ui-badge>
                 }
               </div>
             </ng-template>
           </ui-column>
-          <ui-column key="partnerTier" header="Tier" width="9%">
+          <ui-column key="partnerTier" [header]="'partners.table.tier' | transloco" width="9%">
             <ng-template uiCell let-person>
               @if (person.partnerTier) {
-                <ui-badge [tone]="tierBadgeTone(person.partnerTier)">{{ person.partnerTier }}</ui-badge>
+                <ui-badge [tone]="tierBadgeTone(person.partnerTier)">{{ ('enums.partnerTier.' + person.partnerTier) | transloco }}</ui-badge>
               } @else {
                 <span class="text-xs text-ink-muted">—</span>
               }
             </ng-template>
           </ui-column>
-          <ui-column key="partnerStatus" header="Status" width="14%">
+          <ui-column key="partnerStatus" [header]="'common.status' | transloco" width="14%">
             <ng-template uiCell let-person>
               @if (person.partnerStatus) {
-                <ui-badge [tone]="statusBadgeTone(person.partnerStatus)">{{ person.partnerStatus }}</ui-badge>
+                <ui-badge [tone]="statusBadgeTone(person.partnerStatus)">{{ ('enums.partnerStatus.' + person.partnerStatus) | transloco }}</ui-badge>
               } @else if (person.roles.includes('Admin')) {
                 <span class="text-xs text-ink-muted">—</span>
               } @else {
-                <ui-badge tone="pending">Pending Promotion</ui-badge>
+                <ui-badge tone="pending">{{ 'partners.table.pendingPromotion' | transloco }}</ui-badge>
               }
             </ng-template>
           </ui-column>
-          <ui-column key="actions" header="Actions" align="end" width="24%">
+          <ui-column key="actions" [header]="'common.actions' | transloco" align="end" width="24%">
             <ng-template uiCell let-person>
               <div class="hidden sm:inline-flex items-center justify-end whitespace-nowrap gap-2">
                 @if (!person.partnerId) {
                   <ui-button variant="primary" size="sm" (clicked)="openPromoteDrawer(person)">
-                    Promote to Partner
+                    {{ 'partners.table.promoteToPartner' | transloco }}
                   </ui-button>
                 } @else {
                   <ui-button variant="secondary" size="sm" (clicked)="openEditDrawer(person)">
-                    Edit
+                    {{ 'common.edit' | transloco }}
                   </ui-button>
                 }
                 @if (!person.roles.includes('Admin')) {
                   <ui-button variant="ghost" size="sm" (clicked)="promotePersonToAdmin(person)">
-                    Grant Admin
+                    {{ 'partners.table.grantAdmin' | transloco }}
                   </ui-button>
                 }
                 @if (person.partnerId && auth.isAdmin()) {
                   <ui-button variant="danger" size="sm" (clicked)="deletePartner(person)">
-                    Delete
+                    {{ 'common.delete' | transloco }}
                   </ui-button>
                 }
               </div>
               <div class="sm:hidden flex justify-end">
                 <ui-dropdown
                   triggerVariant="icon"
-                  ariaLabel="Person actions"
+                  [ariaLabel]="'partners.table.personActionsAria' | transloco"
                   [items]="rowActionItems(person)"
                   (itemSelected)="onRowAction($event, person)"
                 />
