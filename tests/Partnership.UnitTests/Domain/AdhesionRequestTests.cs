@@ -107,6 +107,70 @@ public sealed class AdhesionRequestTests
         Assert.Equal("adhesion.partner_not_active", ex.Code);
     }
 
+    [Fact]
+    public void Approve_OnPendingRequest_SetsApprovedAndClearsRejectionReason()
+    {
+        var campaign = CreateCampaign(CampaignStatus.Active, 5_000);
+        var adhesion = AdhesionRequest.Create(campaign, Guid.NewGuid(), "Ana Paula", 200, Now);
+        var later = Now.AddHours(2);
+
+        adhesion.Approve(later);
+
+        Assert.Equal(AdhesionStatus.Approved, adhesion.Status);
+        Assert.Null(adhesion.RejectionReason);
+        Assert.Equal(later, adhesion.UpdatedAt);
+    }
+
+    [Fact]
+    public void Approve_OnAlreadyApprovedRequest_ThrowsNotPending()
+    {
+        var campaign = CreateCampaign(CampaignStatus.Active, 5_000);
+        var adhesion = AdhesionRequest.Create(campaign, Guid.NewGuid(), "Ana Paula", 200, Now);
+        adhesion.Approve(Now.AddMinutes(10));
+
+        var ex = Assert.Throws<DomainException>(() => adhesion.Approve(Now.AddMinutes(20)));
+        Assert.Equal("adhesion.not_pending", ex.Code);
+    }
+
+    [Fact]
+    public void Reject_WithValidReason_SetsRejectedAndTrimsReason()
+    {
+        var campaign = CreateCampaign(CampaignStatus.Active, 5_000);
+        var adhesion = AdhesionRequest.Create(campaign, Guid.NewGuid(), "Ana Paula", 200, Now);
+        var later = Now.AddHours(1);
+
+        adhesion.Reject("  Missing compliance docs  ", later);
+
+        Assert.Equal(AdhesionStatus.Rejected, adhesion.Status);
+        Assert.Equal("Missing compliance docs", adhesion.RejectionReason);
+        Assert.Equal(later, adhesion.UpdatedAt);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData("ab")]
+    public void Reject_WithMissingOrShortReason_ThrowsDomainException(string? reason)
+    {
+        var campaign = CreateCampaign(CampaignStatus.Active, 5_000);
+        var adhesion = AdhesionRequest.Create(campaign, Guid.NewGuid(), "Ana Paula", 200, Now);
+
+        var ex = Assert.Throws<DomainException>(() => adhesion.Reject(reason, Now.AddMinutes(5)));
+        Assert.Equal("adhesion.rejection_reason_required", ex.Code);
+    }
+
+    [Fact]
+    public void Reject_WithTooLongReason_ThrowsDomainException()
+    {
+        var campaign = CreateCampaign(CampaignStatus.Active, 5_000);
+        var adhesion = AdhesionRequest.Create(campaign, Guid.NewGuid(), "Ana Paula", 200, Now);
+        var longReason = new string('x', AdhesionRequest.MaxRejectionReasonLength + 1);
+
+        var ex = Assert.Throws<DomainException>(() => adhesion.Reject(longReason, Now.AddMinutes(5)));
+        Assert.Equal("adhesion.rejection_reason_too_long", ex.Code);
+    }
+
     private sealed class FakeCampaignRepository(Campaign? campaign) : ICampaignRepository
     {
         public Task<Campaign?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
@@ -122,6 +186,9 @@ public sealed class AdhesionRequestTests
 
     private sealed class FakeAdhesionRepository(AdhesionRequest? pending) : IAdhesionRepository
     {
+        public Task<AdhesionRequest?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+            => Task.FromResult(pending is not null && pending.Id == id ? pending : null);
+
         public Task<AdhesionRequest?> GetPendingByCampaignAndPartnerAsync(
             Guid campaignId,
             Guid partnerId,
@@ -129,6 +196,13 @@ public sealed class AdhesionRequestTests
             => Task.FromResult(pending);
 
         public Task AddAsync(AdhesionRequest request, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
+        public Task AddOrUpdateCapTableQuotasAsync(
+            Guid partnerId,
+            long quotas,
+            DateTimeOffset utcNow,
+            CancellationToken cancellationToken = default)
             => Task.CompletedTask;
 
         public Task SaveChangesAsync(CancellationToken cancellationToken = default)
@@ -139,5 +213,12 @@ public sealed class AdhesionRequestTests
             Guid? partnerId,
             CancellationToken cancellationToken = default)
             => Task.FromResult<CampaignDetailDto?>(null);
+
+        public Task<AdhesionQueueSummaryDto> GetQueueAsync(
+            string? status,
+            Guid? campaignId,
+            string? search,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult(new AdhesionQueueSummaryDto(0, 0, 0, 0, 0m, []));
     }
 }

@@ -12,6 +12,7 @@ public enum AdhesionStatus
 public sealed class AdhesionRequest : Entity
 {
     public const int MaxPartnerNameLength = 200;
+    public const int MinRejectionReasonLength = 3;
     public const int MaxRejectionReasonLength = 500;
 
     public Guid CampaignId { get; private set; }
@@ -103,5 +104,48 @@ public sealed class AdhesionRequest : Entity
             requestedQuotas,
             campaign.UnitPrice,
             utcNow);
+    }
+
+    public void Approve(DateTimeOffset utcNow)
+    {
+        if (Status != AdhesionStatus.Pending)
+        {
+            throw new DomainException(
+                "adhesion.not_pending",
+                "Only Pending adhesion requests can be approved.");
+        }
+
+        Status = AdhesionStatus.Approved;
+        RejectionReason = null;
+        UpdatedAt = utcNow;
+    }
+
+    public void Reject(string? reason, DateTimeOffset utcNow)
+    {
+        if (Status != AdhesionStatus.Pending)
+        {
+            throw new DomainException(
+                "adhesion.not_pending",
+                "Only Pending adhesion requests can be rejected.");
+        }
+
+        var trimmed = (reason ?? string.Empty).Trim();
+        if (trimmed.Length < MinRejectionReasonLength)
+        {
+            throw new DomainException(
+                "adhesion.rejection_reason_required",
+                $"Rejection reason must be at least {MinRejectionReasonLength} characters.");
+        }
+
+        if (trimmed.Length > MaxRejectionReasonLength)
+        {
+            throw new DomainException(
+                "adhesion.rejection_reason_too_long",
+                $"Rejection reason must not exceed {MaxRejectionReasonLength} characters.");
+        }
+
+        Status = AdhesionStatus.Rejected;
+        RejectionReason = trimmed;
+        UpdatedAt = utcNow;
     }
 }
