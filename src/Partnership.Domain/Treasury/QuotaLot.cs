@@ -28,9 +28,12 @@ public sealed class QuotaLot : Entity
 {
     public const int MinWriteOffReasonLength = 5;
     public const int MaxWriteOffReasonLength = 500;
+    public const int MinTransferReasonLength = 5;
+    public const int MaxTransferReasonLength = 500;
 
     public QuotaLotOwnerType OwnerType { get; private set; }
     public Guid? PartnerId { get; private set; }
+    public Guid? ParentLotId { get; private set; }
     public long TotalQuotas { get; private set; }
     public long AvailableQuotas { get; private set; }
     public long LockedQuotas { get; private set; }
@@ -61,11 +64,13 @@ public sealed class QuotaLot : Entity
         QuotaLotOrigin origin,
         QuotaLotStatus status,
         string? notes,
-        DateTimeOffset utcNow)
+        DateTimeOffset utcNow,
+        Guid? parentLotId = null)
     {
         Id = id;
         OwnerType = ownerType;
         PartnerId = partnerId;
+        ParentLotId = parentLotId;
         TotalQuotas = totalQuotas;
         AvailableQuotas = availableQuotas;
         LockedQuotas = lockedQuotas;
@@ -224,5 +229,125 @@ public sealed class QuotaLot : Entity
         }
 
         UpdatedAt = utcNow;
+    }
+
+    public void TransferFull(
+        QuotaLotOwnerType targetOwnerType,
+        Guid? targetPartnerId,
+        string fromHolderLabel,
+        string toHolderLabel,
+        string reason,
+        DateTimeOffset utcNow)
+    {
+        ValidateTransferGuards(TotalQuotas, targetOwnerType, targetPartnerId, reason, out var trimmedReason);
+
+        if (AvailableQuotas != TotalQuotas)
+        {
+            throw new DomainException(
+                "quotalot.insufficient_available",
+                $"Cannot execute full transfer of {TotalQuotas} quotas because only {AvailableQuotas} quotas are available.");
+        }
+
+        OwnerType = targetOwnerType;
+        PartnerId = targetOwnerType == QuotaLotOwnerType.Partner ? targetPartnerId : null;
+
+        var entry = $"[{utcNow.UtcDateTime:O}] Transfer {TotalQuotas} {fromHolderLabel} -> {toHolderLabel}: {trimmedReason}";
+        Notes = string.IsNullOrWhiteSpace(Notes) ? entry : $"{Notes}\n{entry}";
+        UpdatedAt = utcNow;
+    }
+
+    public QuotaLot Split(
+        long quantity,
+        QuotaLotOwnerType targetOwnerType,
+        Guid? targetPartnerId,
+        string toHolderLabel,
+        string reason,
+        DateTimeOffset utcNow,
+        Guid? childId = null)
+    {
+        ValidateTransferGuards(quantity, targetOwnerType, targetPartnerId, reason, out var trimmedReason);
+
+        if (quantity == TotalQuotas)
+        {
+            throw new DomainException(
+                "quotalot.invalid_split_quantity",
+                "Split quantity must be strictly less than total quotas; use full transfer instead.");
+        }
+
+        var newChildId = childId ?? Guid.NewGuid();
+
+        AvailableQuotas -= quantity;
+        TotalQuotas -= quantity;
+
+        var sourceEntry = $"[{utcNow.UtcDateTime:O}] Split -{quantity} -> child {newChildId} ({toHolderLabel}): {trimmedReason}";
+        Notes = string.IsNullOrWhiteSpace(Notes) ? sourceEntry : $"{Notes}\n{sourceEntry}";
+        UpdatedAt = utcNow;
+
+        var childNotes = $"[{utcNow.UtcDateTime:O}] Split from {Id}: {trimmedReason}";
+
+        return new QuotaLot(
+            newChildId,
+            targetOwnerType,
+            targetOwnerType == QuotaLotOwnerType.Partner ? targetPartnerId : null,
+            totalQuotas: quantity,
+            availableQuotas: quantity,
+            lockedQuotas: 0,
+            inNegotiationQuotas: 0,
+            unitAccountingValue: UnitAccountingValue,
+            acquisitionDate: AcquisitionDate,
+            origin: Origin,
+            status: QuotaLotStatus.Active,
+            notes: childNotes,
+            utcNow: utcNow,
+            parentLotId: Id);
+    }
+
+    private void ValidateTransferGuards(
+        long quantity,
+        QuotaLotOwnerType targetOwnerType,
+        Guid? targetPartnerId,
+        string reason,
+        out string trimmedReason)
+    {
+        if (Status != QuotaLotStatus.Active)
+        {
+            throw new DomainException("quotalot.not_active", "Transfer is only permitted on Active quota lots.");
+        }
+
+        if (!Enum.IsDefined(targetOwnerType))
+        {
+            throw new DomainException("quotalot.invalid_owner_type", "Invalid target owner type.");
+        }
+
+        if (targetOwnerType == QuotaLotOwnerType.Partner && (!targetPartnerId.HasValue || targetPartnerId.Value == Guid.Empty))
+        {
+            throw new DomainException("quotalot.partner_empty", "Target partner Id is required when transferring to a Partner.");
+        }
+
+        var normalizedTargetPartner = targetOwnerType == QuotaLotOwnerType.Partner ? targetPartnerId : null;
+        if (OwnerType == targetOwnerType && PartnerId == normalizedTargetPartner)
+        {
+            throw new DomainException("quotalot.same_holder", "Target holder must differ from current holder.");
+        }
+
+        if (quantity <= 0)
+        {
+            throw new DomainException("quotalot.invalid_transfer_quantity", "Transfer quantity must be greater than zero.");
+        }
+
+        if (quantity > AvailableQuotas)
+        {
+            throw new DomainException(
+                "quotalot.insufficient_available",
+                $"Cannot transfer {quantity} quotas because only {AvailableQuotas} quotas are available in this lot.");
+        }
+
+        trimmedReason = reason?.Trim() ?? string.Empty;
+        if (trimmedReason.Length < MinTransferReasonLength || trimmedReason.Length > MaxTransferReasonLength)
+        {
+            throw new DomainException(
+                "quotalot.invalid_transfer_reason",
+                $"Transfer justification must be between {MinTransferReasonLength} and {MaxTransferReasonLength} characters.");
+        }
     }
 }

@@ -2,6 +2,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
+  LotTransferRequest,
+  LotTransferResultDto,
   QuotaLotDto,
   QuotaLotOwnerType,
   QuotaLotStatus,
@@ -28,11 +30,19 @@ export class TreasuryService {
     return this.http.get<TreasuryLotsResponseDto>('/api/v1/treasury/lots', { params });
   }
 
+  getLotById(lotId: string): Observable<QuotaLotDto> {
+    return this.http.get<QuotaLotDto>(`/api/v1/treasury/lots/${lotId}`);
+  }
+
   registerIntake(payload: TreasuryIntakeRequest): Observable<QuotaLotDto> {
     return this.http.post<QuotaLotDto>('/api/v1/treasury/lots/intake', payload);
   }
 
   writeOff(lotId: string, payload: TreasuryWriteOffRequest): Observable<QuotaLotDto> {
     return this.http.post<QuotaLotDto>(`/api/v1/treasury/lots/${lotId}/write-off`, payload);
+  }
+
+  transfer(lotId: string, payload: LotTransferRequest): Observable<LotTransferResultDto> {
+    return this.http.post<LotTransferResultDto>(`/api/v1/treasury/lots/${lotId}/transfer`, payload);
   }
 }

@@ -41,6 +41,26 @@ public sealed class GlobalExceptionHandlerTests
     }
 
     [Fact]
+    public async Task TryHandleAsync_ShouldReturn404ProblemDetails_ForResourceNotFoundException()
+    {
+        var logger = Substitute.For<ILogger<GlobalExceptionHandler>>();
+        var environment = Substitute.For<IHostEnvironment>();
+        environment.EnvironmentName.Returns(Environments.Production);
+        var handler = new GlobalExceptionHandler(logger, environment);
+
+        var (context, bodyStream) = CreateHttpContext("/api/v1/treasury/lots/missing/transfer");
+        var exception = new ResourceNotFoundException("quotalot.not_found", "Quota lot was not found.");
+
+        var handled = await handler.TryHandleAsync(context, exception, CancellationToken.None);
+
+        handled.ShouldBeTrue();
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status404NotFound);
+        var problem = await DeserializeProblemDetailsAsync(bodyStream);
+        problem.Status.ShouldBe(StatusCodes.Status404NotFound);
+        problem.Extensions["code"]?.ToString().ShouldBe("quotalot.not_found");
+    }
+
+    [Fact]
     public async Task TryHandleAsync_ShouldReturn409ProblemDetails_ForPartnerConflictException()
     {
         var logger = Substitute.For<ILogger<GlobalExceptionHandler>>();

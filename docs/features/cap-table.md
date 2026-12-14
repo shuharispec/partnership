@@ -3,7 +3,7 @@
 - **Domain:** `cap-table`
 - **Capability:** `overview`
 - **Status:** `Active`
-- **Last Synced Story:** `#38`
+- **Last Synced Story:** `#39`
 
 ---
 
@@ -11,10 +11,10 @@
 Provides the main landing dashboard (`/dashboard`) displaying the company's current **Cap Table** equity composition, **Historical Equity Evolution** step-after timeline, and an immutable append-only **Movement Ledger** (`cap_table_ledger_entries`) backed by live API data.
 - **In Scope:**
   - `GET /api/v1/cap-table` equity summary calculation, 3 persistent executive KPI cards (`Total Authorized`, `In Treasury`, `Distributed`), SVG donut chart (`ui-donut-chart`), and interactive shareholder table (`ui-table`) with live search and sorting.
-  - Append-only `CapTableLedgerEntry` (`cap_table_ledger_entries`) recording `Intake`, `WriteOff`, `AdhesionAllocation` (and schema-ready `Transfer`/`Split`) with monotonic UTC `OccurredAt`, optional `EffectiveDate`, immutable `ActorDisplayName` snapshot, and `Before`/`After` balance snapshots.
+  - Append-only `CapTableLedgerEntry` (`cap_table_ledger_entries`) recording `Intake`, `WriteOff`, `AdhesionAllocation`, `Transfer`, and `Split` with monotonic UTC `OccurredAt`, optional `EffectiveDate`, immutable `ActorDisplayName` snapshot, and `Before`/`After` balance snapshots.
   - `GET /api/v1/cap-table/evolution` daily end-of-day carry-forward aggregation across `30d | 90d | 12m | all`, rendered via pure-SVG `ui-evolution-chart` (step-after curve, interactive tooltip, clickable legend toggles, and day-click drill-down).
   - `GET /api/v1/cap-table/ledger` (filtered & paginated) and `GET /api/v1/cap-table/ledger/export` (RFC 4180 UTF-8 BOM CSV up to `1,000` rows with formula-injection neutralization and `X-Export-Truncated` header), displayed in the lazy-loaded `Movement Ledger` tab with an audit detail `ui-drawer`.
-- **Out of Scope / Boundaries:** Quota lot intake/write-off management (owned by [`treasury.md`](./treasury.md)), lot transfer/split execution and campaign-to-lot binding (planned in `#39`), adhesion simulation and approval queue (owned by [`campaigns/adhesion-simulator.md`](./campaigns/adhesion-simulator.md) and [`campaigns/approval-queue.md`](./campaigns/approval-queue.md)), Vesting/Lock-up schedules (`#40`), Partner self-service portal (`#41`), and PDF/Excel accounting export (Wave 5).
+- **Out of Scope / Boundaries:** Quota lot intake/write-off/transfer/split management (owned by [`treasury.md`](./treasury.md)), campaign-to-lot binding and lot-backed adhesion settlement (planned in `#44`), adhesion simulation and approval queue (owned by [`campaigns/adhesion-simulator.md`](./campaigns/adhesion-simulator.md) and [`campaigns/approval-queue.md`](./campaigns/approval-queue.md)), Vesting/Lock-up schedules (`#40`), Partner self-service portal (`#41`), and PDF/Excel accounting export (Wave 5).
 
 ## 2. Actors & Permissions
 | Actor / Role | Allowed Actions | Restrictions / Guardrails |
@@ -40,7 +40,7 @@ Provides the main landing dashboard (`/dashboard`) displaying the company's curr
 - **Then** `GET /api/v1/cap-table/ledger` returns paginated entries newest-first, clicking a row or `Details` opens the audit `ui-drawer` (`Before -> After` balances, `EffectiveDate`, full `Notes`, copy-ID buttons), and `Export CSV` downloads up to `1,000` matching filtered rows via `GET /api/v1/cap-table/ledger/export`.
 
 ### Behavior 4: Atomic ledger recording, empty state, and error isolation
-- **Given** a Treasury intake, Treasury write-off, or Adhesion approval commits
+- **Given** a Treasury intake, Treasury write-off, Lot transfer/split, or Adhesion approval commits
 - **Then** a corresponding immutable `CapTableLedgerEntry` is persisted atomically in the same database transaction (zero entries persisted on rollback/`422`/`409`)
 - **And** on `/dashboard`, summary, evolution chart, and movement ledger maintain isolated loading, empty, and retryable error states; invalid query ranges (`from > to`, invalid `range`/`pageSize`/`eventType`) return `400 Bad Request` (`ValidationProblem`).
 

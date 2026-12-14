@@ -23,8 +23,26 @@ export interface QuotaLotDto {
   origin: QuotaLotOrigin;
   status: QuotaLotStatus;
   notes: string | null;
+  parentLotId?: string | null;
+  childLotIds?: readonly string[];
   createdAt: string;
   updatedAt: string;
+}
+
+export type LotTransferEventType = 'Transfer' | 'Split';
+
+export interface LotTransferRequest {
+  quantity: number;
+  targetOwnerType: QuotaLotOwnerType;
+  targetPartnerId: string | null;
+  reason: string;
+}
+
+export interface LotTransferResultDto {
+  sourceLot: QuotaLotDto;
+  targetLot: QuotaLotDto;
+  eventType: LotTransferEventType;
+  ledgerEntryId: string;
 }
 
 export interface TreasurySummaryDto {
