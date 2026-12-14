@@ -2,6 +2,7 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { Component, computed, inject, signal } from '@angular/core';
 import { LocaleFormatService } from '../../core/i18n/locale-format.service';
 import { FormsModule } from '@angular/forms';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { QuotaLotDto, TreasuryWriteOffRequest } from '../../core/models/treasury.models';
 import {
   UiAlertComponent,
@@ -21,6 +22,7 @@ export interface TreasuryWriteOffDialogData {
   standalone: true,
   imports: [
     FormsModule,
+    TranslocoPipe,
     UiAlertComponent,
     UiButtonComponent,
     UiDialogComponent,
@@ -29,8 +31,8 @@ export interface TreasuryWriteOffDialogData {
   ],
   template: `
     <ui-dialog
-      title="Treasury Quota Write-Off (Baixa)"
-      description="Cancel available quotas from this Treasury lot. Locked or in-negotiation quotas cannot be written off."
+      [title]="'treasury.writeOffDialog.title' | transloco"
+      [description]="'treasury.writeOffDialog.description' | transloco"
       size="md"
       [dismissible]="true"
       (closed)="dialogRef.close(null)"
@@ -38,26 +40,26 @@ export interface TreasuryWriteOffDialogData {
       <div class="space-y-4">
         <div class="rounded-control bg-canvas-subtle border border-edge px-3.5 py-3 text-xs space-y-1.5">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-semibold text-ink">Lot {{ data.lot.id }} · {{ data.lot.origin }}</span>
+            <span class="font-semibold text-ink">{{ data.lot.id }} · {{ ('enums.lotOrigin.' + data.lot.origin) | transloco }}</span>
             <span class="font-mono tabular-nums text-ink-secondary">
-              Acquired {{ data.lot.acquisitionDate }}
+              {{ fmt.formatDate(data.lot.acquisitionDate) }}
             </span>
           </div>
           <div class="grid grid-cols-3 gap-2 pt-1 text-ink-secondary">
             <div>
-              <span class="block text-[11px] text-ink-muted">Available</span>
+              <span class="block text-[11px] text-ink-muted">{{ 'treasury.writeOffDialog.available' | transloco }}</span>
               <strong class="font-mono tabular-nums text-ink">
                 {{ fmt.formatNumber(data.lot.availableQuotas) }}
               </strong>
             </div>
             <div>
-              <span class="block text-[11px] text-ink-muted">Locked</span>
+              <span class="block text-[11px] text-ink-muted">{{ 'treasury.writeOffDialog.locked' | transloco }}</span>
               <strong class="font-mono tabular-nums text-ink">
                 {{ fmt.formatNumber(data.lot.lockedQuotas) }}
               </strong>
             </div>
             <div>
-              <span class="block text-[11px] text-ink-muted">In Negotiation</span>
+              <span class="block text-[11px] text-ink-muted">{{ 'treasury.writeOffDialog.inNegotiation' | transloco }}</span>
               <strong class="font-mono tabular-nums text-ink">
                 {{ fmt.formatNumber(data.lot.inNegotiationQuotas) }}
               </strong>
@@ -68,7 +70,7 @@ export interface TreasuryWriteOffDialogData {
         @if (maxAllowed() < data.lot.availableQuotas) {
           <ui-alert
             tone="warning"
-            title="Active campaign reservation cap"
+            [title]="'treasury.writeOffDialog.campaignCapTitle' | transloco"
             [message]="campaignCapMessage()"
           />
         }
@@ -76,8 +78,8 @@ export interface TreasuryWriteOffDialogData {
         <ui-input
           id="writeoff-quantity"
           type="number"
-          label="Quantity to Write Off"
-          placeholder="e.g. 100"
+          [label]="'treasury.writeOffDialog.quantity' | transloco"
+          [placeholder]="'treasury.writeOffDialog.quantityPlaceholder' | transloco"
           [min]="1"
           [max]="maxAllowed()"
           [step]="1"
@@ -89,12 +91,12 @@ export interface TreasuryWriteOffDialogData {
 
         <ui-textarea
           id="writeoff-reason"
-          label="Mandatory Justification"
-          placeholder="Explain why these Treasury quotas are being cancelled..."
+          [label]="'treasury.writeOffDialog.reason' | transloco"
+          [placeholder]="'treasury.writeOffDialog.reasonPlaceholder' | transloco"
           [rows]="3"
           [autoResize]="true"
           [maxLength]="500"
-          hint="Required (5 to 500 characters). Appended to lot history."
+          [hint]="'treasury.writeOffDialog.reasonHint' | transloco"
           [errors]="reasonErrors()"
           [ngModel]="reason()"
           (ngModelChange)="reason.set($event)"
@@ -103,10 +105,10 @@ export interface TreasuryWriteOffDialogData {
 
       <div uiDialogFooter class="flex items-center gap-2">
         <ui-button variant="secondary" size="sm" (clicked)="dialogRef.close(null)">
-          Cancel
+          {{ 'common.cancel' | transloco }}
         </ui-button>
         <ui-button variant="danger" size="sm" (clicked)="submit()">
-          Confirm Write-Off
+          {{ 'treasury.writeOffDialog.confirm' | transloco }}
         </ui-button>
       </div>
     </ui-dialog>

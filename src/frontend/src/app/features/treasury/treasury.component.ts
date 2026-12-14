@@ -100,10 +100,10 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
           <ui-button
             variant="primary"
             size="sm"
-            tooltip="Register a new Treasury quota intake (aporte)"
+            [tooltip]="'treasury.newIntakeTooltip' | transloco"
             (clicked)="openIntakeDialog()"
           >
-            + New Intake
+            {{ 'treasury.newIntakeBtn' | transloco }}
           </ui-button>
         </div>
       </header>
@@ -111,74 +111,74 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
       @if (errorMessage()) {
         <ui-alert
           tone="error"
-          title="Failed to load Treasury lots"
+          [title]="'treasury.loadErrorTitle' | transloco"
           [message]="errorMessage()!"
           code="TREASURY_API_ERROR"
-          actionLabel="Retry"
+          [actionLabel]="'common.retry' | transloco"
           (actionClicked)="loadLots()"
         />
       }
 
-      <section aria-label="Treasury Equity Summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <section [attr.aria-label]="'treasury.summaryAria' | transloco" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <ui-stat-card
-          label="Total Authorized"
+          [label]="'treasury.kpi.totalAuthorized' | transloco"
           [value]="fmt.formatNumber(summary().totalAuthorized)"
           tone="brand"
           [loading]="isLoading()"
-          tooltip="Sum of totalQuotas across all active/exhausted lots"
+          [tooltip]="'treasury.kpi.totalAuthorizedTooltip' | transloco"
         />
         <ui-stat-card
-          label="In Treasury"
+          [label]="'treasury.kpi.inTreasury' | transloco"
           [value]="fmt.formatNumber(summary().inTreasury)"
           tone="active"
           [loading]="isLoading()"
-          tooltip="Total quotas currently held in Treasury lots"
+          [tooltip]="'treasury.kpi.inTreasuryTooltip' | transloco"
         />
         <ui-stat-card
-          label="Distributed"
+          [label]="'treasury.kpi.distributed' | transloco"
           [value]="fmt.formatNumber(summary().distributed)"
           [loading]="isLoading()"
-          tooltip="Total quotas allocated across Partner lots"
+          [tooltip]="'treasury.kpi.distributedTooltip' | transloco"
         />
         <ui-stat-card
-          label="Reserved"
+          [label]="'treasury.kpi.reserved' | transloco"
           [value]="fmt.formatNumber(summary().reserved)"
           tone="pending"
           [loading]="isLoading()"
-          tooltip="Quotas reserved by active campaigns or locked"
+          [tooltip]="'treasury.kpi.reservedTooltip' | transloco"
         />
       </section>
 
       @if (!isLoading() && !errorMessage() && lots().length === 0 && ownerFilter() === 'All' && statusFilter() === 'All') {
         <ui-card>
           <ui-empty-state
-            title="No quota lots registered yet"
-            description="Register your first Treasury quota intake (aporte) to initialize authorized equity stock."
-            actionLabel="+ New Intake"
+            [title]="'treasury.empty.initialTitle' | transloco"
+            [description]="'treasury.empty.initialDescription' | transloco"
+            [actionLabel]="'treasury.newIntakeBtn' | transloco"
             (actionClicked)="openIntakeDialog()"
           />
         </ui-card>
       } @else {
-        <ui-card title="Quota Lots" subtitle="Filter by owner type, status, or search by partner, origin, or notes">
+        <ui-card [title]="'treasury.card.title' | transloco" [subtitle]="'treasury.card.subtitle' | transloco">
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
             <ui-input
               id="treasury-search"
               type="search"
-              label="Search"
-              placeholder="Lot ID, partner, origin, or notes..."
+              [label]="'common.search' | transloco"
+              [placeholder]="'treasury.filters.searchPlaceholder' | transloco"
               [ngModel]="searchTerm()"
               (ngModelChange)="searchTerm.set($event)"
             />
             <ui-select
               id="treasury-owner-filter"
-              label="Owner Type"
+              [label]="'treasury.filters.ownerType' | transloco"
               [options]="ownerFilterOptions"
               [ngModel]="ownerFilter()"
               (ngModelChange)="onOwnerFilterChange($event)"
             />
             <ui-select
               id="treasury-status-filter"
-              label="Status"
+              [label]="'common.status' | transloco"
               [options]="statusFilterOptions"
               [ngModel]="statusFilter()"
               (ngModelChange)="onStatusFilterChange($event)"
@@ -189,25 +189,25 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
             [data]="filteredLots()"
             trackBy="id"
             [loading]="isLoading()"
-            emptyTitle="No matching quota lots"
-            emptyDescription="Adjust your filters or register a new Treasury intake."
+            [emptyTitle]="'treasury.empty.filteredTitle' | transloco"
+            [emptyDescription]="'treasury.empty.filteredDescription' | transloco"
             [pageSize]="10"
           >
-            <ui-column key="ownerType" header="Owner" [sortable]="true">
+            <ui-column key="ownerType" [header]="'treasury.table.owner' | transloco" [sortable]="true">
               <ng-template uiCell let-lot>
                 <div class="flex flex-col gap-0.5">
                   <div class="flex items-center gap-1.5">
                     @if (lot.ownerType === 'Treasury') {
-                      <ui-badge tone="brand">Treasury</ui-badge>
+                      <ui-badge tone="brand">{{ 'enums.lotOwnerType.Treasury' | transloco }}</ui-badge>
                     } @else {
-                      <span class="font-medium text-ink">{{ lot.partnerName || 'Partner' }}</span>
+                      <span class="font-medium text-ink">{{ lot.partnerName || ('enums.lotOwnerType.Partner' | transloco) }}</span>
                     }
                     @if (lot.parentLotId) {
                       <ui-badge
                         tone="silver"
-                        [tooltip]="'Split from parent lot ' + lot.parentLotId"
+                        [tooltip]="lot.parentLotId"
                       >
-                        Split
+                        {{ 'treasury.table.splitBadge' | transloco }}
                       </ui-badge>
                     }
                   </div>
@@ -216,38 +216,38 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
               </ng-template>
             </ui-column>
 
-            <ui-column key="origin" header="Origin" [sortable]="true">
+            <ui-column key="origin" [header]="'treasury.table.origin' | transloco" [sortable]="true">
               <ng-template uiCell let-lot>
-                <span class="text-sm text-ink">{{ formatOrigin(lot.origin) }}</span>
+                <span class="text-sm text-ink">{{ ('enums.lotOrigin.' + lot.origin) | transloco }}</span>
               </ng-template>
             </ui-column>
 
-            <ui-column key="acquisitionDate" header="Acquisition Date" [sortable]="true">
+            <ui-column key="acquisitionDate" [header]="'treasury.table.acquisitionDate' | transloco" [sortable]="true">
               <ng-template uiCell let-lot>
-                <span class="font-mono text-xs text-ink-secondary">{{ lot.acquisitionDate }}</span>
+                <span class="font-mono text-xs text-ink-secondary">{{ fmt.formatDate(lot.acquisitionDate) }}</span>
               </ng-template>
             </ui-column>
 
-            <ui-column key="totalQuotas" header="Quotas" [numeric]="true" align="end" [sortable]="true">
+            <ui-column key="totalQuotas" [header]="'treasury.table.quotas' | transloco" [numeric]="true" align="end" [sortable]="true">
               <ng-template uiCell let-lot>
                 <div class="text-right">
                   <span class="font-mono tabular-nums font-semibold text-ink">
                     {{ fmt.formatNumber(lot.totalQuotas) }}
                   </span>
                   <span class="block text-[11px] text-ink-muted font-mono tabular-nums">
-                    {{ fmt.formatNumber(lot.availableQuotas) }} avail
+                    {{ fmt.formatNumber(lot.availableQuotas) }} {{ 'treasury.table.availShort' | transloco }}
                     @if ((lot.reservedByCampaigns ?? 0) > 0) {
-                      · {{ fmt.formatNumber((lot.reservedByCampaigns ?? 0)) }} cmp res
+                      · {{ fmt.formatNumber((lot.reservedByCampaigns ?? 0)) }} {{ 'treasury.table.cmpResShort' | transloco }}
                     }
                     @if (lot.lockedQuotas > 0) {
-                      · {{ fmt.formatNumber(lot.lockedQuotas) }} lock
+                      · {{ fmt.formatNumber(lot.lockedQuotas) }} {{ 'treasury.table.lockShort' | transloco }}
                     }
                   </span>
                 </div>
               </ng-template>
             </ui-column>
 
-            <ui-column key="unitAccountingValue" header="Unit Value" [numeric]="true" align="end" [sortable]="true">
+            <ui-column key="unitAccountingValue" [header]="'treasury.table.unitValue' | transloco" [numeric]="true" align="end" [sortable]="true">
               <ng-template uiCell let-lot>
                 <span class="font-mono tabular-nums text-xs text-ink">
                   {{ formatCurrency(lot.unitAccountingValue) }}
@@ -255,43 +255,43 @@ const EMPTY_SUMMARY: TreasurySummaryDto = {
               </ng-template>
             </ui-column>
 
-            <ui-column key="status" header="Status" [sortable]="true">
+            <ui-column key="status" [header]="'common.status' | transloco" [sortable]="true">
               <ng-template uiCell let-lot>
                 <ui-badge [tone]="statusTone(lot.status)">
-                  {{ lot.status === 'Exhausted' ? 'Depleted' : lot.status }}
+                  {{ ('enums.lotStatus.' + lot.status) | transloco }}
                 </ui-badge>
               </ng-template>
             </ui-column>
 
-            <ui-column key="actions" header="Actions" align="end">
+            <ui-column key="actions" [header]="'common.actions' | transloco" align="end">
               <ng-template uiCell let-lot>
                 <div class="flex items-center justify-end gap-2">
                   <ui-button
                     variant="secondary"
                     size="sm"
-                    tooltip="Inspect lot breakdown, lineage, and audit history"
+                    [tooltip]="'treasury.table.viewTooltip' | transloco"
                     (clicked)="openDetailDialog(lot)"
                   >
-                    View
+                    {{ 'treasury.table.view' | transloco }}
                   </ui-button>
                   @if (canTransfer(lot)) {
                     <ui-button
                       variant="primary"
                       size="sm"
-                      tooltip="Transfer or split available quotas from this lot"
+                      [tooltip]="'treasury.table.transferTooltip' | transloco"
                       (clicked)="openTransferDialog(lot)"
                     >
-                      Transfer
+                      {{ 'treasury.table.transfer' | transloco }}
                     </ui-button>
                   }
                   @if (canWriteOff(lot)) {
                     <ui-button
                       variant="danger"
                       size="sm"
-                      tooltip="Cancel available quotas from this Treasury lot"
+                      [tooltip]="'treasury.table.writeOffTooltip' | transloco"
                       (clicked)="openWriteOffDialog(lot)"
                     >
-                      Write-Off
+                      {{ 'treasury.table.writeOff' | transloco }}
                     </ui-button>
                   }
                 </div>

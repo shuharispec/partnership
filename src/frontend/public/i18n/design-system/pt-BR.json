@@ -1,5 +1,8 @@
 {
   "breadcrumb": "Design System",
   "title": "Catálogo do Design System",
-  "subtitle": "Tokens visuais, componentes reutilizáveis e estados interativos do PartnerShip."
+  "subtitle": "Catálogo interativo para visualizar componentes, testar propriedades/estados ao vivo e inspecionar tokens do PartnerShip.",
+  "viewStateLabel": "Estado do Protótipo",
+  "backToPartners": "Voltar para Sócios",
+  "primitivesBadge": "{{count}} Primitivos"
 }

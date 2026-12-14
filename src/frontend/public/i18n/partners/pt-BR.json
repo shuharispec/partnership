@@ -24,13 +24,18 @@
     "clearFilters": "Limpar filtros"
   },
   "table": {
+    "person": "Pessoa",
     "name": "Nome / E-mail",
     "taxId": "CPF/CNPJ",
     "roles": "Perfis",
     "tier": "Categoria",
     "status": "Status",
+    "pendingPromotion": "Aguardando Promoção",
+    "promoteToPartner": "Promover a Sócio",
+    "grantAdmin": "Conceder Admin",
+    "personActionsAria": "Ações da pessoa",
     "emptyTitle": "Nenhuma pessoa ou sócio encontrado",
-    "emptyDescription": "Tente ajustar sua busca ou filtros."
+    "emptyDescription": "Ajuste seus filtros ou aguarde o cadastro de usuários em /register."
   },
   "form": {
     "editTitle": "Editar Sócio",
