@@ -1,12 +1,17 @@
 using FluentValidation;
 using Partnership.Application.Campaigns.Ports;
+using Partnership.Application.CapTable.Ports;
 using Partnership.Application.Common.CQRS;
 using Partnership.Domain.Campaigns;
+using Partnership.Domain.CapTable;
 using Partnership.Domain.Common;
 
 namespace Partnership.Application.Campaigns.Commands;
 
-public sealed record ApproveAdhesionCommand(Guid AdhesionId);
+public sealed record ApproveAdhesionCommand(
+    Guid AdhesionId,
+    Guid? ActorUserId = null,
+    string? ActorEmail = null);
 
 public sealed record RejectAdhesionCommand(Guid AdhesionId, string Reason);
 
@@ -27,6 +32,7 @@ public sealed class RejectAdhesionCommandValidator : AbstractValidator<RejectAdh
 public sealed class ApproveAdhesionCommandHandler(
     IAdhesionRepository adhesionRepository,
     ICampaignRepository campaignRepository,
+    ICapTableLedgerRepository ledgerRepository,
     TimeProvider timeProvider)
     : ICommandHandler<ApproveAdhesionCommand, AdhesionQueueItemDto?>
 {
@@ -54,6 +60,13 @@ public sealed class ApproveAdhesionCommandHandler(
         }
 
         var now = timeProvider.GetUtcNow();
+        var totalAuthorizedBefore = await ledgerRepository.GetCurrentTotalAuthorizedAsync(cancellationToken);
+        var distributedBefore = await ledgerRepository.GetCurrentDistributedQuotasAsync(cancellationToken);
+        var actorName = await ledgerRepository.ResolveActorDisplayNameAsync(
+            command.ActorUserId,
+            command.ActorEmail,
+            cancellationToken);
+
         campaign.ReserveQuotas(adhesion.RequestedQuotas, now);
         adhesion.Approve(now);
         await adhesionRepository.AddOrUpdateCapTableQuotasAsync(
@@ -61,6 +74,23 @@ public sealed class ApproveAdhesionCommandHandler(
             adhesion.RequestedQuotas,
             now,
             cancellationToken);
+
+        if (totalAuthorizedBefore >= distributedBefore + adhesion.RequestedQuotas)
+        {
+            var ledgerEntry = CapTableLedgerEntry.CreateAdhesionAllocation(
+                partnerId: adhesion.PartnerId,
+                adhesionId: adhesion.Id,
+                quantity: adhesion.RequestedQuotas,
+                unitValue: campaign.UnitPrice,
+                actorUserId: command.ActorUserId,
+                actorDisplayName: actorName,
+                totalAuthorizedBefore: totalAuthorizedBefore,
+                distributedBefore: distributedBefore,
+                notes: $"Approved adhesion for campaign '{campaign.Name}'.",
+                occurredAt: now);
+
+            await ledgerRepository.AddAsync(ledgerEntry, cancellationToken);
+        }
 
         await adhesionRepository.SaveChangesAsync(cancellationToken);
 

@@ -3,7 +3,7 @@
 - **Domain:** `campaigns`
 - **Capability:** `approval-queue`
 - **Status:** `Active`
-- **Last Synced Story:** `#31`
+- **Last Synced Story:** `#38`
 
 ---
 
@@ -40,7 +40,7 @@ Allows Partnership Managers (`Admin`) to review, approve, or reject `Pending` pa
 ## 4. Business Rules & Invariants
 - **BR-01 (Admin-Only Access):** Queue listing, approval, and rejection require `AdminOnly` authorization (`adminGuard` in UI).
 - **BR-02 (Single State Transition):** Only `Pending` requests can transition to `Approved` or `Rejected`.
-- **BR-03 (Atomic Approval Settlement):** Approval updates `Campaign.RemainingQuotas`, `AdhesionRequest.Status`, and `CapTableEntry.Quotas` in one unit-of-work transaction (`SaveChangesAsync`).
+- **BR-03 (Atomic Approval Settlement):** Approval updates `Campaign.RemainingQuotas`, `AdhesionRequest.Status`, `CapTableEntry.Quotas`, and appends an immutable `AdhesionAllocation` `CapTableLedgerEntry` ([`cap-table.md`](../cap-table.md)) in one unit-of-work transaction (`SaveChangesAsync`).
 - **BR-04 (Mandatory Rejection Reason):** Rejection requires a trimmed reason between `3` and `500` characters (`AdhesionRequest.MinRejectionReasonLength`..`MaxRejectionReasonLength`) and is permitted even after a campaign is `Closed`.
 - **BR-05 (FIFO Queue Ordering):** `Pending` requests appear first ordered by `CreatedAt ASC`, followed by processed requests ordered by `UpdatedAt DESC`.
 

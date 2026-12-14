@@ -4,6 +4,13 @@ export { UiButtonComponent, type UiButtonSize, type UiButtonVariant } from './ui
 export { UiCardComponent, type UiCardAccent, type UiCardPadding } from './ui-card.component';
 export { UiDrawerComponent } from './ui-drawer.component';
 export { UiDonutChartComponent, type UiDonutSegment } from './ui-donut-chart.component';
+export {
+  DEFAULT_EVOLUTION_SERIES,
+  UiEvolutionChartComponent,
+  type UiEvolutionPoint,
+  type UiEvolutionSeriesDef,
+  type UiEvolutionSeriesKey
+} from './ui-evolution-chart.component';
 export { UiEmptyStateComponent } from './ui-empty-state.component';
 export { UiInputComponent } from './ui-input.component';
 export { UiSelectComponent, type UiSelectOption } from './ui-select.component';

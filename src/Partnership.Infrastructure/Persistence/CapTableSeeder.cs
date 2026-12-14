@@ -139,5 +139,69 @@ public static class CapTableSeeder
                 logger.LogInformation("Seeded initial QuotaLots from Cap Table baseline.");
             }
         }
+
+        if (!await dbContext.CapTableLedgerEntries.AnyAsync(cancellationToken))
+        {
+            var equity = await dbContext.CompanyEquities
+                .AsNoTracking()
+                .OrderByDescending(e => e.UpdatedAt)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            var totalAuthorized = equity?.TotalAuthorized ?? 0L;
+            if (totalAuthorized > 0)
+            {
+                var foundingLot = await dbContext.QuotaLots
+                    .AsNoTracking()
+                    .Where(l => l.OwnerType == QuotaLotOwnerType.Treasury)
+                    .OrderBy(l => l.CreatedAt)
+                    .FirstOrDefaultAsync(cancellationToken);
+
+                var capTableRows = await dbContext.CapTableEntries
+                    .AsNoTracking()
+                    .Where(e => e.Quotas > 0)
+                    .OrderByDescending(e => e.Quotas)
+                    .ToListAsync(cancellationToken);
+
+                var foundingAt = now.AddDays(-60);
+                var foundingDate = DateOnly.FromDateTime(foundingAt.UtcDateTime);
+
+                dbContext.CapTableLedgerEntries.Add(CapTableLedgerEntry.CreateIntake(
+                    targetLotId: foundingLot?.Id,
+                    quantity: totalAuthorized,
+                    unitValue: foundingLot?.UnitAccountingValue ?? 10.00m,
+                    effectiveDate: foundingLot?.AcquisitionDate ?? foundingDate,
+                    actorUserId: null,
+                    actorDisplayName: "System Seed",
+                    totalAuthorizedBefore: 0L,
+                    distributedBefore: 0L,
+                    notes: "Initial authorized equity baseline seeded into Cap Table ledger.",
+                    occurredAt: foundingAt,
+                    referenceType: "SeedBaseline",
+                    referenceId: foundingLot?.Id));
+
+                long runningDistributed = 0L;
+                for (var i = 0; i < capTableRows.Count; i++)
+                {
+                    var row = capTableRows[i];
+                    var allocationAt = now.AddDays(-Math.Max(5, 45 - (i * 10)));
+                    dbContext.CapTableLedgerEntries.Add(CapTableLedgerEntry.CreateAdhesionAllocation(
+                        partnerId: row.PartnerId,
+                        adhesionId: row.Id,
+                        quantity: row.Quotas,
+                        unitValue: 10.00m,
+                        actorUserId: null,
+                        actorDisplayName: "System Seed",
+                        totalAuthorizedBefore: totalAuthorized,
+                        distributedBefore: runningDistributed,
+                        notes: "Initial partner quota allocation backfilled from Cap Table baseline.",
+                        occurredAt: allocationAt,
+                        referenceType: "SeedBaseline"));
+                    runningDistributed += row.Quotas;
+                }
+
+                await dbContext.SaveChangesAsync(cancellationToken);
+                logger.LogInformation("Seeded initial CapTableLedgerEntries baseline ({Count} entries).", 1 + capTableRows.Count);
+            }
+        }
     }
 }

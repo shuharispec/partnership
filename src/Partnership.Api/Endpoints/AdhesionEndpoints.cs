@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -64,10 +65,17 @@ public static class AdhesionEndpoints
 
     public static async Task<Results<Ok<AdhesionQueueItemDto>, NotFound>> ApproveAdhesionAsync(
         Guid id,
+        ClaimsPrincipal user,
         ICommandHandler<ApproveAdhesionCommand, AdhesionQueueItemDto?> handler,
         CancellationToken cancellationToken)
     {
-        var approved = await handler.HandleAsync(new ApproveAdhesionCommand(id), cancellationToken);
+        var rawSub = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? user.FindFirstValue("sub");
+        Guid? actorUserId = Guid.TryParse(rawSub, out var parsed) ? parsed : null;
+        var actorEmail = user.FindFirstValue(ClaimTypes.Email) ?? user.FindFirstValue("email");
+
+        var approved = await handler.HandleAsync(
+            new ApproveAdhesionCommand(id, actorUserId, actorEmail),
+            cancellationToken);
         return approved is null ? TypedResults.NotFound() : TypedResults.Ok(approved);
     }
 

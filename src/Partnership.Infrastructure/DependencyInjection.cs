@@ -57,6 +57,7 @@ public static class DependencyInjection
         services.AddScoped<IPartnerRepository, EfPartnerRepository>();
         services.AddScoped<IPartnerReadRepository, DapperPartnerReadRepository>();
         services.AddScoped<ICapTableReadRepository, EfCapTableReadRepository>();
+        services.AddScoped<ICapTableLedgerRepository, EfCapTableLedgerRepository>();
         services.AddScoped<ITreasuryRepository, EfTreasuryRepository>();
         services.AddScoped<ICampaignRepository, EfCampaignRepository>();
         services.AddScoped<ICampaignReadRepository, EfCampaignRepository>();

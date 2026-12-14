@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Partnership.Application.Auth;
 using Partnership.Application.Common.CQRS;
@@ -70,16 +71,20 @@ public static class TreasuryEndpoints
 
     public static async Task<Created<QuotaLotDto>> RegisterIntakeAsync(
         RegisterTreasuryIntakeRequest request,
+        ClaimsPrincipal user,
         ICommandHandler<RegisterTreasuryIntakeCommand, QuotaLotDto> handler,
         CancellationToken cancellationToken)
     {
+        var (actorUserId, actorEmail) = ExtractActor(user);
         var created = await handler.HandleAsync(
             new RegisterTreasuryIntakeCommand(
                 request.TotalQuotas,
                 request.UnitAccountingValue,
                 request.AcquisitionDate,
                 request.Origin,
-                request.Notes),
+                request.Notes,
+                actorUserId,
+                actorEmail),
             cancellationToken);
 
         return TypedResults.Created($"/api/v1/treasury/lots/{created.Id}", created);
@@ -88,13 +93,23 @@ public static class TreasuryEndpoints
     public static async Task<Ok<QuotaLotDto>> WriteOffAsync(
         Guid id,
         WriteOffTreasuryLotRequest request,
+        ClaimsPrincipal user,
         ICommandHandler<WriteOffTreasuryLotCommand, QuotaLotDto> handler,
         CancellationToken cancellationToken)
     {
+        var (actorUserId, actorEmail) = ExtractActor(user);
         var updated = await handler.HandleAsync(
-            new WriteOffTreasuryLotCommand(id, request.Quantity, request.Reason),
+            new WriteOffTreasuryLotCommand(id, request.Quantity, request.Reason, actorUserId, actorEmail),
             cancellationToken);
 
         return TypedResults.Ok(updated);
+    }
+
+    private static (Guid? UserId, string? Email) ExtractActor(ClaimsPrincipal user)
+    {
+        var rawSub = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? user.FindFirstValue("sub");
+        Guid? userId = Guid.TryParse(rawSub, out var parsed) ? parsed : null;
+        var email = user.FindFirstValue(ClaimTypes.Email) ?? user.FindFirstValue("email");
+        return (userId, email);
     }
 }

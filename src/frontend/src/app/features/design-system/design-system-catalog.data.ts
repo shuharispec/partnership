@@ -370,6 +370,20 @@ export const COMPONENT_CATALOG: readonly ComponentCatalogItem[] = [
     snippet: `@if (open()) {\n  <ui-drawer title="Details" (closed)="open.set(false)">...</ui-drawer>\n}`
   },
   {
+    id: 'evolution-chart',
+    selector: 'ui-evolution-chart',
+    name: 'Evolution Chart',
+    category: 'Data',
+    legacyEquivalent: 'PainelDeLotes chart',
+    summary: 'Pure SVG step-after time-series chart with subtle area fill, clickable series legend toggles, hover/focus readout, and day drill-down.',
+    behaviors: [
+      'Renders financially accurate step-after paths (horizontal hold until next event date, then vertical jump).',
+      'Supports loading skeleton, empty state, and isolated error banner with retryClicked.',
+      'Emits daySelected when clicking or activating an event day point via keyboard.'
+    ],
+    snippet: `<ui-evolution-chart\n  [points]="evolutionPoints()"\n  [loading]="loading()"\n  [error]="error()"\n  (daySelected)="inspectDay($event)"\n/>`
+  },
+  {
     id: 'progress',
     selector: 'ui-progress',
     name: 'Progress Bar',
