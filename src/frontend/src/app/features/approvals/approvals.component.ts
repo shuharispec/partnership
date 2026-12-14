@@ -289,7 +289,7 @@ export class ApprovalsComponent implements OnInit {
   readonly fmt = inject(LocaleFormatService);
 
   readonly statusFilterOptions = computed<readonly UiSelectOption[]>(() => {
-    this.lang.activeLang();
+    this.lang.translationTick();
     return [
       { label: this.transloco.translate('enums.adhesionStatus.Pending'), value: 'Pending' },
       { label: this.transloco.translate('enums.adhesionStatus.Approved'), value: 'Approved' },
@@ -313,7 +313,7 @@ export class ApprovalsComponent implements OnInit {
   readonly campaignFilter = signal<string>('All');
 
   readonly campaignFilterOptions = computed<readonly UiSelectOption[]>(() => {
-    this.lang.activeLang();
+    this.lang.translationTick();
     const seen = new Map<string, string>();
     for (const item of this.items()) {
       seen.set(item.campaignId, item.campaignName);
@@ -325,12 +325,12 @@ export class ApprovalsComponent implements OnInit {
   });
 
   readonly pendingQuotasFormatted = computed(() => {
-    this.lang.activeLang();
+    this.lang.translationTick();
     return this.fmt.formatNumber(this.pendingQuotas());
   });
 
   readonly pendingAmountFormatted = computed(() => {
-    this.lang.activeLang();
+    this.lang.translationTick();
     return this.formatCurrency(this.pendingAmount());
   });
 

@@ -96,7 +96,7 @@ test.describe('PartnerShip i18n (pt-BR default + runtime PT | EN switcher)', () 
 
     for (const r of routesToCheck) {
       await page.goto(r.path);
-      await expect(page.getByRole('heading', { name: r.heading })).toBeVisible();
+      await expect(page.getByRole('heading', { name: r.heading, exact: true })).toBeVisible();
       if (r.postAction) {
         await r.postAction();
       }
