@@ -24,7 +24,7 @@
 
 > **[📊 Abrir Dashboard Interativo Completo (KPIs · Roadmap · Base de Dados)](https://partnership-997313.gitlab.io/)**
 
-Base: **10 dias com workload** (3.77 dias eq. 8h) · Início: **02/12/2026** · Atualizado em `2026-12-13 20:10 UTC`
+Base: **10 dias com workload** (3.77 dias eq. 8h) · Início: **02/12/2026** · Atualizado em `2026-12-14 14:32 UTC`
 
 | # | Indicador | Total / Destaque | Ritmo Real (`/ dia ativo`) | Capacidade 8h (`/ dia útil`) |
 | :-: | :--- | :---: | :---: | :---: |
