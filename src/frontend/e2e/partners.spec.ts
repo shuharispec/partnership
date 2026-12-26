@@ -1,4 +1,4 @@
-﻿import { expect, test } from './fixtures';
+import { expect, test } from './fixtures';
 
 interface MockPerson {
   id: string;
@@ -209,7 +209,7 @@ test.describe('Partnership Auth & People/Partner Unified Directory E2E', () => {
 
   test('renders the /design-system living showcase and switches MockStateService states', async ({ page }) => {
     await page.goto('/design-system');
-    await expect(page.getByRole('heading', { name: 'Partnership Warp â€” Design System' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Partnership Ledger — Design System' })).toBeVisible();
 
     const stateSelect = page.getByLabel('Prototype View State');
     await stateSelect.selectOption('empty');

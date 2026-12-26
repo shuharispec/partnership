@@ -14,7 +14,7 @@ Supports two profiles via `KANBAN_PROFILE` (default: `app`):
    - Tag `v*-rc*`                                 -> PreProdBacklog (promotes StagingValidated + hotfix refs)
    - Tag `v*` (final SemVer)                      -> Closed (promotes PreProdValidated + hotfix refs)
 
-2. `KANBAN_PROFILE=toolkit` (single-branch `main` repos like MentorKit):
+2. `KANBAN_PROFILE=toolkit` (single-branch `main` repos like ShuhariSpec):
    - Ready MR on `feature|fix|chore|hotfix/*`     -> QABacklog
    - Merge `feature|fix|chore/*` into `main`      -> StagingBacklog
    - Upstream (`refin/*`, `proto/*`) and release tags follow the same rules as `app`.

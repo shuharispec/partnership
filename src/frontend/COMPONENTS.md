@@ -15,14 +15,14 @@
 | :--- | :--- |
 | **Stable** | Implemented, tested, documented in `/design-system`; safe to use in feature screens. |
 | **Wave 0** | Cross-cutting foundation (`@angular/cdk` + shared `tooltip` property). |
-| **Wave 1** | Planned — high-frequency primitives (replaces ~80% of legacy `PartnerShipOld` UI patterns). |
+| **Wave 1** | Planned — high-frequency primitives (replaces ~80% of legacy admin UI patterns). |
 | **Wave 2** | Planned — secondary and domain-specific primitives. |
 
 ---
 
 ## Summary Table
 
-| Primitive | Selector | File | Status | Primary Use | Legacy Equivalent (`PartnerShipOld`) |
+| Primitive | Selector | File | Status | Primary Use | Classic Equivalent |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Tooltip (property) | `[tooltip]` | `src/app/shared/ui/ui-tooltip.directive.ts` | Stable | Contextual hint exposed as an input on every `ui-*` primitive | Bootstrap Tooltip / Popover |
 | Button | `ui-button` | `src/app/shared/ui/ui-button.component.ts` | Stable | Primary, secondary, ghost, danger, and dark-chrome actions | `.btn` + Ladda |
