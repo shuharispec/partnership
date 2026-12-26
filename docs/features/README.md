@@ -1,6 +1,6 @@
 # Living Feature Specs ("Current Photo")
 
-Canonical, current-state documentation of implemented functional capabilities in **PartnerShip**, following MentorKit's Living Feature Specs vs. Delta standard (`.agents/rules/kanban-workflow.md` + `/refin`).
+Canonical, current-state documentation of implemented functional capabilities in **PartnerShip**, following ShuhariSpec's Living Feature Specs vs. Delta standard (`.agents/rules/kanban-workflow.md` + `/refin`).
 
 ## Elastic 2-Level Hierarchy
 

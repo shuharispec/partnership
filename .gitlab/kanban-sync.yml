@@ -1,4 +1,4 @@
-# Managed by MentorKit (bootstrap_repo.py)
+# Managed by ShuhariSpec (bootstrap_repo.py)
 # Uses GitLab's built-in `.pre` stage to avoid conflicting with project `stages:`.
 
 kanban:sync:

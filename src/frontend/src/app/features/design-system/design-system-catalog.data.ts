@@ -27,11 +27,11 @@ export interface ComponentCatalogItem {
   snippet: string;
 }
 
-export const WARP_COLOR_SWATCHES: readonly ColorSwatch[] = [
-  { name: 'Primary (Warp)', token: 'bg-brand', hex: '#213946', bgClass: 'bg-brand', note: 'CTAs, focus rings, active nav' },
+export const LEDGER_COLOR_SWATCHES: readonly ColorSwatch[] = [
+  { name: 'Primary (Ledger)', token: 'bg-brand', hex: '#213946', bgClass: 'bg-brand', note: 'CTAs, focus rings, active nav' },
   { name: 'Primary Hover', token: 'bg-brand-hover', hex: '#2C4B5C', bgClass: 'bg-brand-hover', note: 'Primary button hover' },
-  { name: 'Accent (Warp Gold)', token: 'bg-accent', hex: '#FFBB00', bgClass: 'bg-accent', note: 'Pair with #213946 ink (AA)' },
-  { name: 'Accent Orange', token: 'bg-accent-orange', hex: '#D94E06', bgClass: 'bg-accent-orange', note: 'Warp highlight accent' },
+  { name: 'Accent (Ledger Gold)', token: 'bg-accent', hex: '#FFBB00', bgClass: 'bg-accent', note: 'Pair with #213946 ink (AA)' },
+  { name: 'Accent Orange', token: 'bg-accent-orange', hex: '#D94E06', bgClass: 'bg-accent-orange', note: 'Ledger highlight accent' },
   { name: 'Chrome (Light)', token: 'bg-chrome', hex: '#FFFFFF', bgClass: 'bg-chrome', note: '62px header & 197px sidebar' },
   { name: 'Canvas (Homer)', token: 'bg-canvas', hex: '#F1F3F6', bgClass: 'bg-canvas', note: 'Workspace background' },
   { name: 'Canvas Subtle', token: 'bg-canvas-subtle', hex: '#F7F9FA', bgClass: 'bg-canvas-subtle', note: 'Panel & modal headers' },
@@ -56,7 +56,7 @@ export const COMPONENT_CATALOG: readonly ComponentCatalogItem[] = [
     name: 'Button',
     category: 'Forms',
     legacyEquivalent: '.btn + Ladda',
-    summary: 'Warp/Homer action button with 8 semantic variants, 3 sizes, and built-in Ladda-style loading spinner.',
+    summary: 'Ledger/Homer action button with 8 semantic variants, 3 sizes, and built-in Ladda-style loading spinner.',
     behaviors: [
       'Disables pointer/click events when disabled or loading is true and sets aria-busy="true".',
       'Supports primary, secondary, success, info, warning, ghost, danger, and chrome variants.',

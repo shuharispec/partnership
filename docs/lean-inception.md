@@ -2,7 +2,7 @@
 
 ## 1. Visão do Produto
 
-Uma plataforma enxuta de gestão de **Partnership** projetada como **MVP de Portfólio** para demonstrar, de ponta a ponta (E2E), todas as tecnologias e processos do ecossistema **PartnerShip + MentorKit** (Refinamento Dual-Track, Design System, Arquitetura Frontend/Backend, Testes E2E com Playwright e Pipeline Kanban).
+Uma plataforma enxuta de gestão de **Partnership** projetada como **MVP de Portfólio** para demonstrar, de ponta a ponta (E2E), todas as tecnologias e processos do ecossistema **PartnerShip + ShuhariSpec** (Refinamento Dual-Track, Design System, Arquitetura Frontend/Backend, Testes E2E com Playwright e Pipeline Kanban).
 
 * **Objetivo do MVP**: Cobrir o ciclo central de uma campanha de partnership (**Criar Campanha → Aderir → Aprovar → Atualizar Cap Table**) com o mínimo de telas possível (4 views), priorizando qualidade técnica, regras de negócio claras e rastreabilidade E2E.
 
