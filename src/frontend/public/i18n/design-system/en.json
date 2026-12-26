@@ -1,7 +1,7 @@
 {
   "breadcrumb": "Design System",
-  "title": "Partnership Warp — Design System",
-  "subtitle": "Interactive catalog to visualize components, test live props/states, and inspect PartnerShipOld parity behaviors.",
+  "title": "Partnership Ledger — Design System",
+  "subtitle": "Interactive catalog to visualize components, test live props/states, and inspect Partnership Ledger design tokens.",
   "viewStateLabel": "Prototype View State",
   "backToPartners": "Back to Partners",
   "primitivesBadge": "{{count}} Primitives"

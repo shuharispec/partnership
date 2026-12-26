@@ -1,7 +1,7 @@
 ---
 version: 2.0.0
-name: Partnership Warp (Homer Parity)
-description: AA-tuned Warp Solutions / Homer Admin Design System for Angular 19 and Tailwind CSS 3.4 (100% FOSS), visually aligned with PartnerShipOld.
+name: Partnership Ledger (Homer Parity)
+description: AA-tuned Partnership Ledger / Homer Admin Design System for Angular 19 and Tailwind CSS 3.4 (100% FOSS).
 colors:
   primary: "#213946"
   primary-hover: "#2C4B5C"
@@ -193,13 +193,13 @@ components:
     padding: 24px
 ---
 
-# Partnership Warp (Homer Parity) — Design System Specification
+# Partnership Ledger (Homer Parity) — Design System Specification
 
-> **Source of Truth:** This document defines the visual language, design tokens, and UI governance for the **Partnership** Angular SPA (`src/frontend/`), audited against `PartnerShipOld` in [Spec #23](./docs/specs/issue-23.md). It links directly from [architecture.md](./architecture.md) and is synchronized with [tailwind.config.js](./src/frontend/tailwind.config.js) and [COMPONENTS.md](./src/frontend/COMPONENTS.md).
+> **Source of Truth:** This document defines the visual language, design tokens, and UI governance for the **Partnership** Angular SPA (`src/frontend/`), audited in [Spec #23](./docs/specs/issue-23.md). It links directly from [architecture.md](./architecture.md) and is synchronized with [tailwind.config.js](./src/frontend/tailwind.config.js) and [COMPONENTS.md](./src/frontend/COMPONENTS.md).
 
 ## Overview
 
-**Partnership Warp** aligns the Angular 19 + `@angular/cdk` design system with the legacy **Warp Solutions / Homer** interface (`PartnerShipOld`) so the migration is visually and behaviorally imperceptible to end users. It pairs a **light `#FFFFFF` topbar & sidebar** (`chrome`) separated by `#EAEAEA` hairlines and `.color-line` accents with a **cool `#F1F3F6` canvas** (`canvas`), flat `2px`-radius white `hpanel` surfaces (`surface`), and **Warp slate-navy** (`#213946`) + **amber** (`#FFBB00`) accents — all AA-tuned to pass WCAG 2.1 AA contrast.
+**Partnership Ledger** aligns the Angular 19 + `@angular/cdk` design system with the clean **Homer** ledger interface so every workflow stays crisp, dense, and keyboard-accessible. It pairs a **light `#FFFFFF` topbar & sidebar** (`chrome`) separated by `#EAEAEA` hairlines and `.color-line` accents with a **cool `#F1F3F6` canvas** (`canvas`), flat `2px`-radius white `hpanel` surfaces (`surface`), and **Ledger slate-navy** (`#213946`) + **amber** (`#FFBB00`) accents — all AA-tuned to pass WCAG 2.1 AA contrast.
 
 - **Audience:** B2B operations managers, partner analysts, and reviewers inspecting partner health.
 - **Emotional Tone:** Trustworthy, structured, editorial clarity — never flashy or cluttered.
@@ -208,9 +208,9 @@ components:
 ## Colors
 
 ### Brand & Chrome
-- **Primary (`#213946` / `primary`):** Warp Slate-Navy — reserved for primary CTAs (`Save`, `New Partner`), focus rings, and active route indicators. Hover shifts to `#2C4B5C` (`primary-hover`).
-- **Accent (`#FFBB00` / `accent`, `#D94E06` / `accent-orange`):** Warp brand highlight colors (`#FFBB00` must always pair with `#213946` dark ink for WCAG AA contrast).
-- **Chrome (`#FFFFFF` / `chrome`):** Light persistent topbar (`62px`) and sidebar (`180px–197px`) bounded by `#EAEAEA` hairlines and topped with a `.color-line` accent bar, matching `PartnerShipOld`.
+- **Primary (`#213946` / `primary`):** Ledger Slate-Navy — reserved for primary CTAs (`Save`, `New Partner`), focus rings, and active route indicators. Hover shifts to `#2C4B5C` (`primary-hover`).
+- **Accent (`#FFBB00` / `accent`, `#D94E06` / `accent-orange`):** Ledger brand highlight colors (`#FFBB00` must always pair with `#213946` dark ink for WCAG AA contrast).
+- **Chrome (`#FFFFFF` / `chrome`):** Light persistent topbar (`62px`) and sidebar (`180px–197px`) bounded by `#EAEAEA` hairlines and topped with a `.color-line` accent bar.
 
 ### Surfaces & Ink
 - **Canvas (`#F1F3F6` / `canvas`):** Cool Homer workspace background (`#wrapper`) framing white panels.
@@ -226,7 +226,7 @@ components:
 
 ## Typography
 
-- **UI & Headings (`Open Sans`):** Self-hosted FOSS `Open Sans` (300, 400, 600, 700) matching `PartnerShipOld` (`headline-lg` 28px light, `body-md` 13px).
+- **UI & Headings (`Open Sans`):** Self-hosted FOSS `Open Sans` (300, 400, 600, 700) (`headline-lg` 28px light, `body-md` 13px).
 - **Technical Identifiers (`JetBrains Mono`):** Used exclusively for Tax IDs, correlation IDs, and API/code snippets (`mono-sm`).
 - **Tabular Figures (`tabular-nums`):** Mandatory on all KPI counters, table numbers, and pagination counts to prevent horizontal jitter.
 
@@ -293,7 +293,7 @@ All reusable UI primitives live in `src/frontend/src/app/shared/ui/` with the `u
 - **Do** update both `COMPONENTS.md` and `/design-system` whenever a primitive is added or modified, and promote it from **Planned** to **Stable** only after both are in place.
 - **Do** expose contextual help through the `tooltip` property of the primitive itself; **Don't** create wrapper tooltip elements or use the native `title` attribute.
 - **Do** confirm every destructive action through `UiConfirmService` and report async outcomes through `UiToastService` (never `window.alert` / `window.confirm`).
-- **Do** build overlays on `@angular/cdk` primitives; **Don't** add jQuery plugins or themed UI kits (Material, PrimeNG, Bootstrap) to replicate legacy `PartnerShipOld` widgets.
+- **Do** build overlays on `@angular/cdk` primitives; **Don't** add jQuery plugins or themed UI kits (Material, PrimeNG, Bootstrap) to replicate legacy widgets.
 - **Don't** introduce purple, violet, or indigo hues as brand accents.
 - **Don't** mix unaligned corner radii or drop `focus-visible` outlines on interactive controls.
 - **Don't** omit `empty`, `loading`, and `error` states when designing or prototyping a screen.

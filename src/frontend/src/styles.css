@@ -5,7 +5,7 @@
 @tailwind utilities;
 
 :root {
-  /* Brand & Chrome (synced from DESIGN.md v2.0.0 — Partnership Warp / Homer Parity) */
+  /* Brand & Chrome (synced from DESIGN.md v2.0.0 — Partnership Ledger / Homer Parity) */
   --color-primary: #213946;
   --color-primary-hover: #2c4b5c;
   --color-primary-soft: #edf2f5;
@@ -26,7 +26,7 @@
   --color-ink-secondary: #4b5563;
   --color-ink-muted: #5c636a;
 
-  /* Domain Semantics (AA-tuned Warp/Homer) */
+  /* Domain Semantics (AA-tuned Ledger/Homer) */
   --color-status-active: #2f7d12;
   --color-status-active-bg: #eaf7e3;
   --color-status-info: #1d6fa5;

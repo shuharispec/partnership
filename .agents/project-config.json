@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "projectName": "partnership",
+  "projectType": "legacy",
+  "profile": "app",
+  "workingLanguage": "pt-BR",
+  "installedKitVersion": "1.0.0",
+  "kitMode": "plugin",
+  "kanban": {
+    "provider": "gitlab",
+    "project": "shuharispec/partnership"
+  },
+  "git": {
+    "host": "gitlab",
+    "branches": {
+      "integration": "dev",
+      "staging": "main"
+    }
+  },
+  "ci": {
+    "provider": "gitlab-ci"
+  },
+  "testing": {
+    "runner": "dotnet test; npm test",
+    "e2e": "playwright"
+  }
+}

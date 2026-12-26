@@ -49,7 +49,7 @@ import {
   CatalogCategory,
   ComponentCatalogItem,
   HOMER_RADII,
-  WARP_COLOR_SWATCHES
+  LEDGER_COLOR_SWATCHES
 } from './design-system-catalog.data';
 
 @Component({
@@ -97,7 +97,7 @@ import {
           <div>
             <div class="flex items-center gap-2">
               <ui-badge tone="brand">DESIGN.md v2.0</ui-badge>
-              <ui-badge tone="gold">Warp / Homer Parity</ui-badge>
+              <ui-badge tone="gold">Ledger / Homer Parity</ui-badge>
               <ui-badge tone="neutral">{{ 'designSystem.primitivesBadge' | transloco: { count: catalog.length } }}</ui-badge>
             </div>
             <h1 class="mt-2 text-2xl font-light tracking-tight text-ink">{{ 'designSystem.title' | transloco }}</h1>
@@ -420,10 +420,10 @@ import {
             </div>
           </ui-tab>
 
-          <!-- TAB 2: FOUNDATIONS (WARP / HOMER) -->
-          <ui-tab label="Foundations (Warp/Homer)">
+          <!-- TAB 2: FOUNDATIONS (LEDGER / HOMER) -->
+          <ui-tab label="Foundations (Ledger/Homer)">
             <div class="space-y-5 pt-2">
-              <ui-card title="Warp / Homer Color Palette" subtitle="AA-tuned semantic tokens from DESIGN.md v2.0.0" accent="primary">
+              <ui-card title="Ledger / Homer Color Palette" subtitle="AA-tuned semantic tokens from DESIGN.md v2.0.0" accent="primary">
                 <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
                   @for (s of swatches; track s.name) {
                     <div class="rounded-hpanel border border-edge bg-surface p-3 space-y-2">
@@ -503,7 +503,7 @@ export class DesignSystemShowcaseComponent {
   readonly toast = inject(UiToastService);
 
   readonly viewStates = PROTOTYPE_VIEW_STATES;
-  readonly swatches = WARP_COLOR_SWATCHES;
+  readonly swatches = LEDGER_COLOR_SWATCHES;
   readonly radii = HOMER_RADII;
   readonly catalog = COMPONENT_CATALOG;
   readonly categories: readonly CatalogCategory[] = ['All', 'Forms', 'Data', 'Feedback', 'Navigation', 'Layout'];
