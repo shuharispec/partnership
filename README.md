@@ -42,7 +42,7 @@
 | Ambiente | Status | URL Pública (HTTPS) | Modo | Atualizado em (UTC) |
 | :--- | :---: | :--- | :---: | :---: |
 | `dev` | Online | [https://ireland-hats-cycle-pdt.trycloudflare.com](https://ireland-hats-cycle-pdt.trycloudflare.com) | Quick Tunnel | `2026-12-14 19:43 UTC` |
-| `staging` | Online | [https://sig-bell-msgstr-surfing.trycloudflare.com](https://sig-bell-msgstr-surfing.trycloudflare.com) | Quick Tunnel | `2026-12-14 19:43 UTC` |
+| `staging` | Online | [https://listprice-quiz-logs-electro.trycloudflare.com](https://listprice-quiz-logs-electro.trycloudflare.com) | Quick Tunnel | `2026-12-14 20:55 UTC` |
 | `preprod` | Offline | `-` | - | `-` |
 | `prod` | Offline | `-` | - | `-` |
 <!-- PUBLIC-URLS:END -->
