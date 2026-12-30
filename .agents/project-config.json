@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "projectName": "partnership",
   "projectType": "legacy",
+  "role": "standalone",
   "profile": "app",
   "workingLanguage": "pt-BR",
   "installedKitVersion": "1.0.0",

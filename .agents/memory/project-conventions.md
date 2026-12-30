@@ -7,8 +7,8 @@ updated: 2026-12-05
 # PartnerShip Project Conventions
 
 ## Working Language
-- **Working Language:** `en` (**English**)
-- All User Stories (Connextra narrative + Delta + BDD Gherkin `Given / When / Then`), Living Feature Specs (`docs/features/`), GitLab Kanban issues, transient refinement specs (`docs/specs/issue-<id>.md`), code, commits, and documentation must be written in **English**.
+- **Working Language:** `pt-BR`
+- Project-generated User Stories (Connextra + Delta + BDD Gherkin `Dado que / Quando / Então`), Living Feature Specs (`docs/features/`), and Kanban issues may be written in **pt-BR**, while code, technical identifiers, and Conventional Commits remain in **English**.
 
 ## Kanban Provider & Story Standards
 - **Kanban Provider:** GitLab Free (`shuharispec/partnership`, Project ID `89630503`), CI profile `KANBAN_PROFILE=app` (`KANBAN_DEV_BRANCH=dev`).
