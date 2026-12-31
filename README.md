@@ -25,12 +25,12 @@
 | Artifact | Link | Description |
 | :--- | :--- | :--- |
 | **Kanban Board (17 Stages)** | [GitLab Issue Board](https://gitlab.com/shuharispec/partnership/-/boards) | End-to-end delivery flow from `Open` → `Refin` → `Dev` → `QA` → `Prod` |
-| **System Architecture** | [architecture.md](./architecture.md) | Clean Architecture, Tactical DDD, CQRS-lite, and container topology |
+| **System Architecture** | [docs/architecture/architecture.md](./docs/architecture/architecture.md) | Clean Architecture, Tactical DDD, CQRS-lite, container topology, and 11 platform topics |
 | **Engineering Roadmap** | [PLAN.md](./PLAN.md) | Incremental 5-phase delivery plan |
 | **Design System Spec** | [DESIGN.md](./DESIGN.md) | Machine-readable YAML tokens + *Partnership Ledger* visual language |
 | **UI Component Catalog** | [COMPONENTS.md](./src/frontend/COMPONENTS.md) | Reusable `ui-*` primitives and wave expansion roadmap |
-| **ADRs & Issue Specs** | [docs/adr/](./docs/adr/README.md) · [docs/specs/](./docs/specs/) | Architecture Decision Records and per-issue technical specifications |
-| **Delivery & Management** | [delivery-process.md](./docs/delivery-process.md) · [management.md](./docs/management.md) | Branching, automated Kanban sync, and KPI tracking |
+| **ADRs & Issue Specs** | [docs/architecture/adr/](./docs/architecture/adr/README.md) · [docs/specs/](./docs/specs/) | Architecture Decision Records and per-issue technical specifications |
+| **Delivery & CI/CD** | [delivery-process.md](./docs/delivery-process.md) · [09-cicd-and-engineering-tools.md](./docs/architecture/09-cicd-and-engineering-tools.md) | Branching, automated Kanban sync, CI/CD gates, and KPI tracking |
 
 ---
 
@@ -77,14 +77,15 @@ npm start
 ## Repository Structure
 
 ```text
-├── architecture.md          # System blueprint & container topology
 ├── DESIGN.md                # Design System tokens & rationale
 ├── PLAN.md                  # 5-phase engineering roadmap
 ├── docs/
-│   ├── adr/                 # Architecture Decision Records (001–005)
-│   ├── specs/               # Technical specs per GitLab issue
-│   ├── delivery-process.md  # GitLab Free 17-stage Kanban workflow
-│   └── management.md        # KPIs & governance
+│   ├── architecture/        # Living Platform Architecture (hub, topics 01–11, ADRs)
+│   ├── features/            # Living Feature Specs (current behavior "Photo")
+│   ├── specs/               # Transient refinement specs per GitLab issue
+│   ├── delivery-process.md  # GitLab Free 17-stage Kanban workflow & KPIs
+│   ├── glossary.md          # Canonical domain glossary
+│   └── lean-inception.md    # MVP product discovery & personas
 ├── src/
 │   ├── Partnership.Domain/
 │   ├── Partnership.Application/

@@ -1,7 +1,7 @@
 ---
 type: project
 created: 2026-12-05
-updated: 2026-12-05
+updated: 2026-12-31
 ---
 
 # PartnerShip Project Conventions
@@ -16,5 +16,6 @@ updated: 2026-12-05
 - **Living Feature Specs ("Photo"):** Permanent current behavior lives in `docs/features/` (elastic 2-level hierarchy, no inline `Related Stories` footer; history via `git log`). Never mutate `docs/features/` during `Refin`/`Prototype`; consolidate deltas during `/dev finish <id>` via `/refin sync <id>` (`fix/*`/`hotfix/*` only if business behavior changes) and inspect environments via `/photo` (`dev`=`origin/dev`, `staging`=`origin/main`, `preprod`=`v*-rc.*`, `prod`=`v*.*.*`).
 - **Functional / Business Stories ("Delta"):** Follow `.gitlab/issue_templates/Feature.md` (Connextra + Target Feature Spec + `Delta on Current Behavior` + BDD Gherkin + Business Rules + Out of Scope).
 - **Technical Stories / Chores:** Follow `.gitlab/issue_templates/Chore.md` (`Objective` + `Motivation / Impact` + `Checklist`).
-- **Kit Mode:** `plugin` (consumed via global ShuhariSpec plugin; zero kit replication).
+- **Kit Mode:** `plugin` (ShuhariSpec `1.2.1` consumed via global plugin; zero kit replication).
+- **Living Platform Architecture:** Canonical platform docs & ADRs live exclusively in `docs/architecture/` (`architecture.md`, topics `01`–`11`, `adr/ADR-001`..`ADR-005`), with live `PUBLIC-URLS` synced into `README.md` and `docs/architecture/08-environments-and-deploy.md`.
 - **Delivery Process:** Follow `docs/delivery-process.md` and ShuhariSpec symmetric stage commands (`/idea`, `/refin`, `/photo`, `/proto`, `/dev`, `/qa`, `/release`, `/flow`).

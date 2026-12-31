@@ -38,7 +38,7 @@ QUICK_TUNNEL_URL_RE = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com", re.I
 MARKDOWN_LINK_RE = re.compile(r"\[[^\]]*\]\((https?://[^)\s]+)\)")
 PUBLIC_URLS_START_MARKER = "<!-- PUBLIC-URLS:START -->"
 PUBLIC_URLS_END_MARKER = "<!-- PUBLIC-URLS:END -->"
-PUBLIC_URLS_DOC_PATHS = ("README.md", "docs/containers-infra.md")
+PUBLIC_URLS_DOC_PATHS = ("README.md", "docs/architecture/08-environments-and-deploy.md")
 DEFAULT_GITLAB_PROJECT_PATH = "wladimir_l_com/partnership"
 GITLAB_DOCS_BRANCH = "main"
 
@@ -762,7 +762,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--no-sync-docs",
         action="store_true",
-        help="Skip automatic README.md / docs/containers-infra.md and GitLab main URL sync",
+        help="Skip automatic README.md / docs/architecture/08-environments-and-deploy.md and GitLab main URL sync",
     )
     parser.add_argument(
         "--sync-docs",

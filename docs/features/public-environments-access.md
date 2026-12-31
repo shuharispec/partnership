@@ -10,7 +10,7 @@
 ## 1. Purpose & Scope
 Provides opt-in, `$0` public HTTPS access to all four isolated PartnerShip Docker environments (`dev`, `staging`, `preprod`, `prod`) using a hybrid **Cloudflare Tunnel** (`cloudflare/cloudflared`) topology, alongside edge security hardening across Docker Compose, Nginx, and the `.NET 8` API.
 
-- **In Scope:** Opt-in `--public` exposure via `scripts/deploy/env_up.py`, zero-account Quick Tunnels (`*.trycloudflare.com`), optional Named Tunnels (`CLOUDFLARE_TUNNEL_TOKEN` + `PUBLIC_URL`), active URL discovery (`env_up.py all urls`), automatic registry image pulls for promoted environments (`staging`, `preprod`, `prod`) with `--no-pull` opt-out, automatic incremental documentation sync of active public URLs to `README.md`, `docs/containers-infra.md`, and remote GitLab `main` (`[skip ci]`), fail-fast production secret checks, `127.0.0.1`-only host port bindings, Nginx edge security headers + `/health/ready` proxy, API `UseForwardedHeaders()`, and native fixed-window rate limiting on public authentication endpoints.
+- **In Scope:** Opt-in `--public` exposure via `scripts/deploy/env_up.py`, zero-account Quick Tunnels (`*.trycloudflare.com`), optional Named Tunnels (`CLOUDFLARE_TUNNEL_TOKEN` + `PUBLIC_URL`), active URL discovery (`env_up.py all urls`), automatic registry image pulls for promoted environments (`staging`, `preprod`, `prod`) with `--no-pull` opt-out, automatic incremental documentation sync of active public URLs to `README.md`, `docs/architecture/08-environments-and-deploy.md`, and remote GitLab `main` (`[skip ci]`), fail-fast production secret checks, `127.0.0.1`-only host port bindings, Nginx edge security headers + `/health/ready` proxy, API `UseForwardedHeaders()`, and native fixed-window rate limiting on public authentication endpoints.
 - **Out of Scope / Boundaries:** 24/7 cloud VPS hosting (Oracle Cloud Always Free + Caddy, tracked separately in `#47`), custom domain DNS registration, Cloudflare Access policy provisioning, and multi-region CDN caching.
 
 ## 2. Actors & Permissions
@@ -47,7 +47,7 @@ Provides opt-in, `$0` public HTTPS access to all four isolated PartnerShip Docke
 - **Then** Nginx injects `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and `Strict-Transport-Security`, forwards `X-Forwarded-For` and `X-Forwarded-Proto` to the API, and the API enforces per-IP fixed-window rate limiting returning `429 Too Many Requests` (`application/problem+json`) when exceeded.
 
 ### Behavior 6: Automatic public URL documentation sync (local + GitLab `main`)
-- **Given** `README.md` and `docs/containers-infra.md` contain `<!-- PUBLIC-URLS:START -->` … `<!-- PUBLIC-URLS:END -->` blocks
+- **Given** `README.md` and `docs/architecture/08-environments-and-deploy.md` contain `<!-- PUBLIC-URLS:START -->` … `<!-- PUBLIC-URLS:END -->` blocks
 - **When** the operator runs `env_up.py <env> --public` (passing HTTPS smoke checks), `env_up.py <env> down`, or `env_up.py <env|all> urls --sync-docs` without `--no-sync-docs`
 - **Then** `env_up.py` incrementally merges only the affected environment row(s) (`Online` with URL/mode/UTC timestamp or `Offline`), updates local docs, and publishes a single atomic `[skip ci]` commit to GitLab `main` via `glab api` whenever status/URL/mode changed (falling back to a non-blocking warning if offline).
 
