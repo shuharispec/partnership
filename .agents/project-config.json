@@ -2,10 +2,15 @@
   "schemaVersion": 1,
   "projectName": "partnership",
   "projectType": "legacy",
+  "role": "standalone",
   "profile": "app",
   "workingLanguage": "pt-BR",
-  "installedKitVersion": "1.0.0",
+  "installedKitVersion": "1.2.1",
   "kitMode": "plugin",
+  "architecture": {
+    "enabled": true,
+    "profileSubset": "full"
+  },
   "kanban": {
     "provider": "gitlab",
     "project": "shuharispec/partnership"

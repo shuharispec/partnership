@@ -29,3 +29,9 @@ TestResults/
 *.swp
 .DS_Store
 Thumbs.db
+
+# ShuhariSpec local/private & Python cache
+.private/
+.agents/team-contacts.local.json
+**/__pycache__/
+*.pyc
