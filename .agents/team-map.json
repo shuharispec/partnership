@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "projectName": "partnership",
+  "workingLanguage": "pt-BR",
+  "channels": [
+    {
+      "id": "gitlab",
+      "tool": "gitlab",
+      "name": "GitLab Issues & Merge Requests",
+      "purpose": "Kanban stage transitions, code review, and [Role] handoff notes",
+      "publicRef": "shuharispec/partnership",
+      "skillAdapter": "gitlab-issues"
+    }
+  ],
+  "users": [
+    {
+      "id": "wladimir-lotufo",
+      "name": "Wladimir Lotufo Filho",
+      "kind": "internal",
+      "active": true,
+      "roles": ["Business", "PO", "UX", "TechLead", "Dev", "QA", "SM", "DevOps"],
+      "handles": {
+        "gitlab": "@wladimir_l_com"
+      },
+      "preferredChannels": ["gitlab"]
+    }
+  ],
+  "communicationPlan": [
+    {
+      "id": "dev-to-qa",
+      "eventType": "handoff",
+      "trigger": "Development -> QABacklog",
+      "channelId": "gitlab",
+      "responsibleRoles": ["Dev"],
+      "notifiedRoles": ["QA"],
+      "cadenceOrSla": "On MR / deploy:dev",
+      "messageTemplate": "[Dev] {issue} ready for QA: {url} {mentions}"
+    }
+  ]
+}

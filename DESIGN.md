@@ -195,7 +195,7 @@ components:
 
 # Partnership Ledger (Homer Parity) — Design System Specification
 
-> **Source of Truth:** This document defines the visual language, design tokens, and UI governance for the **Partnership** Angular SPA (`src/frontend/`), audited in [Spec #23](./docs/specs/issue-23.md). It links directly from [architecture.md](./architecture.md) and is synchronized with [tailwind.config.js](./src/frontend/tailwind.config.js) and [COMPONENTS.md](./src/frontend/COMPONENTS.md).
+> **Source of Truth:** This document defines the visual language, design tokens, and UI governance for the **Partnership** Angular SPA (`src/frontend/`), audited in [Spec #23](./docs/specs/issue-23.md). It links directly from [docs/architecture/04-frontend-and-design-system.md](./docs/architecture/04-frontend-and-design-system.md) and is synchronized with [tailwind.config.js](./src/frontend/tailwind.config.js) and [COMPONENTS.md](./src/frontend/COMPONENTS.md).
 
 ## Overview
 

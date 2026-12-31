@@ -1,0 +1,6 @@
+{
+  "adapter": "jsonl",
+  "queue_path": "docs/metrics/kaizen-queue.jsonl",
+  "project": "shuharispec/partnership",
+  "shuharispec_project": "shuharispec/shuharispec"
+}

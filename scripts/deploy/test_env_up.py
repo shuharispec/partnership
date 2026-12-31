@@ -242,9 +242,11 @@ class EnvUpTests(unittest.TestCase):
         empty_block = env_up.render_public_urls_block({})
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "docs").mkdir(parents=True)
+            (root / "docs" / "architecture").mkdir(parents=True)
             (root / "README.md").write_text(f"# README\n{empty_block}\n", encoding="utf-8")
-            (root / "docs" / "containers-infra.md").write_text(f"# Infra\n{empty_block}\n", encoding="utf-8")
+            (root / "docs" / "architecture" / "08-environments-and-deploy.md").write_text(
+                f"# Environments\n{empty_block}\n", encoding="utf-8"
+            )
 
             changed = env_up.sync_local_public_urls_docs(
                 root,
@@ -257,11 +259,11 @@ class EnvUpTests(unittest.TestCase):
                     }
                 },
             )
-            self.assertEqual(changed, ["README.md", "docs/containers-infra.md"])
+            self.assertEqual(changed, ["README.md", "docs/architecture/08-environments-and-deploy.md"])
             self.assertIn("https://demo-staging.trycloudflare.com", (root / "README.md").read_text(encoding="utf-8"))
             self.assertIn(
                 "https://demo-staging.trycloudflare.com",
-                (root / "docs" / "containers-infra.md").read_text(encoding="utf-8"),
+                (root / "docs" / "architecture" / "08-environments-and-deploy.md").read_text(encoding="utf-8"),
             )
 
     def test_sync_remote_gitlab_public_urls_docs_sends_atomic_skip_ci_commit(self) -> None:
@@ -296,7 +298,10 @@ class EnvUpTests(unittest.TestCase):
         self.assertIn("[skip ci]", str(captured_payload["commit_message"]))
         actions = captured_payload["actions"]
         assert isinstance(actions, list)
-        self.assertEqual([a["file_path"] for a in actions], ["README.md", "docs/containers-infra.md"])
+        self.assertEqual(
+            [a["file_path"] for a in actions],
+            ["README.md", "docs/architecture/08-environments-and-deploy.md"],
+        )
 
     def test_sync_remote_gitlab_warns_gracefully_when_offline(self) -> None:
         def fake_run(cmd: list[str], **kwargs: object) -> mock.Mock:

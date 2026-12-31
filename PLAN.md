@@ -5,7 +5,7 @@
 > **Core Constraints:**
 > - **Public & License-Clean:** Permissive OSS licenses only (`MIT`, `Apache-2.0`, `BSD`, `PostgreSQL License`) — zero commercial/proprietary license traps.
 > - **Zero-Cost Infrastructure:** Runs locally in `< 400 MB RAM` via `docker compose up` with zero paid API keys, and deploys cleanly to free-tier hosting (PaaS or Always-Free VPS).
-> - **Documentation Hub:** See [architecture.md](./architecture.md) for the complete system blueprint, container topology, testing, management, monitoring, and ADRs.
+> - **Documentation Hub:** See [docs/architecture/architecture.md](./docs/architecture/architecture.md) for the complete system blueprint, container topology, testing, management, monitoring, and ADRs.
 
 ---
 
@@ -180,11 +180,11 @@ flowchart LR
 - **AI in .NET:** `Microsoft.Extensions.AI` (MIT) / `Semantic Kernel` (MIT) behind an `IPartnerFitEvaluator` interface (surfaced in the Angular Partner details view):
   - Default: **Rule-based / Mock provider** (works offline with `$0` and zero API keys)
   - Optional: **Ollama** (MIT, local container) or free-tier external API via env var
-- **CI/CD & Free Hosting:** `GitLab CI` + `GitLab Container Registry` ([ADR-005](./docs/adr/005-gitlab-ci-cd-alignment.md)) running backend, frontend, Docker build, and `Playwright`; deployable to free-tier PaaS (Render/Koyeb + Neon + Cloudflare Pages) or Oracle Cloud Always Free
+- **CI/CD & Free Hosting:** `GitLab CI` + `GitLab Container Registry` ([ADR-005](./docs/architecture/adr/ADR-005-gitlab-ci-cd-alignment.md)) running backend, frontend, Docker build, and `Playwright`; deployable to free-tier PaaS (Render/Koyeb + Neon + Cloudflare Pages) or Oracle Cloud Always Free
 
 ### Deliverables
 - [ ] OpenTelemetry traces, metrics & logs visible in `.NET Aspire Dashboard`
 - [ ] `IPartnerFitEvaluator` working end-to-end (API + Angular UI) with zero-cost default provider
 - [ ] Automated CI/CD pipeline green on `main` + free-tier deployment documented/verified
-- [ ] Complete architecture documentation rooted at [architecture.md](./architecture.md) + ADRs in [docs/adr/](./docs/adr/README.md)
+- [x] Complete architecture documentation rooted at [docs/architecture/architecture.md](./docs/architecture/architecture.md) + ADRs in [docs/architecture/adr/](./docs/architecture/adr/README.md)
 - [ ] Public repository with `MIT` license and 1-command local Docker setup
